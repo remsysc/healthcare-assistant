@@ -1,0 +1,10 @@
+{
+  "name": "HealthCare Assistant App",
+  "short_name": "HealthCare App",
+  "description": "Barangay Health Center assistant for prescriptions, medication reminders, consultations, and emergency guides.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#0f766e",
+  "icons": []
+}

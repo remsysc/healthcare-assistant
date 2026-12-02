@@ -1,0 +1,348 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  CITIZEN
+  BHW
+  PROFESSIONAL
+  ADMIN
+}
+
+enum UserStatus {
+  ACTIVE
+  DEACTIVATED
+}
+
+enum Sex {
+  MALE
+  FEMALE
+  OTHER
+}
+
+enum AppointmentStatus {
+  REQUESTED
+  CONFIRMED
+  IN_PROGRESS
+  COMPLETED
+  RESCHEDULED
+  CANCELLED
+  NO_SHOW
+}
+
+enum ReferralStatus {
+  OPEN
+  COMPLETED
+  CANCELLED
+}
+
+enum PrescriptionStatus {
+  ACTIVE
+  COMPLETED
+  REVOKED
+}
+
+enum DoseStatus {
+  PENDING
+  TAKEN
+  SKIPPED
+  SNOOZED
+}
+
+enum NotificationType {
+  MEDICATION_REMINDER
+  APPOINTMENT_UPDATE
+  SYSTEM
+}
+
+enum NotificationChannel {
+  IN_APP
+  WEB_PUSH
+  EMAIL
+}
+
+enum NotificationStatus {
+  QUEUED
+  SENT
+  FAILED
+  READ
+}
+
+enum ResourceCategory {
+  FIRST_AID
+  CPR
+  EMERGENCY_RESPONSE
+  GENERAL
+}
+
+model User {
+  id           String     @id @default(uuid())
+  email        String     @unique
+  passwordHash String
+  fullName     String
+  role         UserRole
+  status       UserStatus @default(ACTIVE)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  sessions                  Session[]
+  patientProfile            PatientProfile?       @relation("UserPatientProfile")
+  createdPatients           PatientProfile[]      @relation("CreatedPatients")
+  availabilitySlots         AvailabilitySlot[]    @relation("ProfessionalSlots")
+  professionalAppointments  Appointment[]         @relation("ProfessionalAppointments")
+  createdAppointments       Appointment[]         @relation("CreatedAppointments")
+  professionalConsultations Consultation[]        @relation("ProfessionalConsultations")
+  createdReferrals          Referral[]            @relation("CreatedReferrals")
+  issuedPrescriptions       Prescription[]        @relation("ProfessionalPrescriptions")
+  notifications             Notification[]
+  pushSubscriptions         PushSubscription[]
+  authoredResources         EducationalResource[] @relation("AuthoredResources")
+  auditLogs                 AuditLog[]            @relation("ActorAuditLogs")
+
+  @@index([role, status])
+}
+
+model Session {
+  id        String   @id
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model PatientProfile {
+  id                    String    @id @default(uuid())
+  userId                String?   @unique
+  patientCode           String    @unique
+  fullName              String
+  birthDate             DateTime
+  sex                   Sex
+  phone                 String?
+  address               String?
+  bloodType             String?
+  allergies             String[]  @default([])
+  chronicConditions     String[]  @default([])
+  emergencyContactName  String?
+  emergencyContactPhone String?
+  claimCodeHash         String?
+  claimCodeExpiresAt    DateTime?
+  createdById           String
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  user          User?               @relation("UserPatientProfile", fields: [userId], references: [id], onDelete: SetNull)
+  createdBy     User                @relation("CreatedPatients", fields: [createdById], references: [id], onDelete: Restrict)
+  appointments  Appointment[]
+  consultations Consultation[]
+  referrals     Referral[]
+  prescriptions Prescription[]
+  doseLogs      MedicationDoseLog[]
+
+  @@index([fullName, birthDate])
+}
+
+model AvailabilitySlot {
+  id             String   @id @default(uuid())
+  professionalId String
+  startTime      DateTime
+  endTime        DateTime
+  isBooked       Boolean  @default(false)
+  createdAt      DateTime @default(now())
+
+  professional User         @relation("ProfessionalSlots", fields: [professionalId], references: [id], onDelete: Restrict)
+  appointment  Appointment?
+
+  @@index([professionalId, startTime, isBooked])
+}
+
+model Appointment {
+  id             String            @id @default(uuid())
+  patientId      String
+  professionalId String
+  slotId         String?           @unique
+  status         AppointmentStatus @default(REQUESTED)
+  reason         String
+  notes          String?
+  scheduledAt    DateTime
+  createdById    String
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  patient      PatientProfile    @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  professional User              @relation("ProfessionalAppointments", fields: [professionalId], references: [id], onDelete: Restrict)
+  slot         AvailabilitySlot? @relation(fields: [slotId], references: [id], onDelete: SetNull)
+  createdBy    User              @relation("CreatedAppointments", fields: [createdById], references: [id], onDelete: Restrict)
+  consultation Consultation?
+
+  @@index([patientId, scheduledAt])
+  @@index([professionalId, status, scheduledAt])
+}
+
+model Consultation {
+  id             String   @id @default(uuid())
+  appointmentId  String?  @unique
+  patientId      String
+  professionalId String
+  bpSystolic     Int?
+  bpDiastolic    Int?
+  tempC          Float?
+  heartRate      Int?
+  weightKg       Float?
+  heightCm       Float?
+  chiefComplaint String
+  diagnosis      String
+  clinicalNotes  String
+  createdAt      DateTime @default(now())
+
+  appointment   Appointment?   @relation(fields: [appointmentId], references: [id], onDelete: SetNull)
+  patient       PatientProfile @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  professional  User           @relation("ProfessionalConsultations", fields: [professionalId], references: [id], onDelete: Restrict)
+  prescriptions Prescription[]
+
+  @@index([patientId, createdAt])
+}
+
+model Referral {
+  id             String         @id @default(uuid())
+  patientId      String
+  createdById    String
+  reason         String
+  targetFacility String
+  status         ReferralStatus @default(OPEN)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  patient   PatientProfile @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  createdBy User           @relation("CreatedReferrals", fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@index([patientId, status])
+}
+
+model Prescription {
+  id             String             @id @default(uuid())
+  referenceCode  String             @unique
+  consultationId String?
+  patientId      String
+  professionalId String
+  status         PrescriptionStatus @default(ACTIVE)
+  issuedAt       DateTime           @default(now())
+  expiresAt      DateTime?
+  notes          String?
+
+  consultation Consultation?      @relation(fields: [consultationId], references: [id], onDelete: SetNull)
+  patient      PatientProfile     @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  professional User               @relation("ProfessionalPrescriptions", fields: [professionalId], references: [id], onDelete: Restrict)
+  items        PrescriptionItem[]
+
+  @@index([patientId, status, issuedAt])
+}
+
+model PrescriptionItem {
+  id              String    @id @default(uuid())
+  prescriptionId  String
+  medicationName  String
+  dosage          String
+  frequency       String
+  scheduleTimes   String[]
+  startDate       DateTime
+  endDate         DateTime?
+  instructions    String?
+  reminderEnabled Boolean   @default(true)
+
+  prescription Prescription        @relation(fields: [prescriptionId], references: [id], onDelete: Cascade)
+  doseLogs     MedicationDoseLog[]
+
+  @@index([reminderEnabled, startDate, endDate])
+}
+
+model MedicationDoseLog {
+  id                 String     @id @default(uuid())
+  prescriptionItemId String
+  patientId          String
+  scheduledFor       DateTime
+  status             DoseStatus @default(PENDING)
+  actedAt            DateTime?
+  snoozeUntil        DateTime?
+  createdAt          DateTime   @default(now())
+
+  prescriptionItem PrescriptionItem @relation(fields: [prescriptionItemId], references: [id], onDelete: Cascade)
+  patient          PatientProfile   @relation(fields: [patientId], references: [id], onDelete: Restrict)
+
+  @@unique([prescriptionItemId, scheduledFor])
+  @@index([patientId, scheduledFor, status])
+}
+
+model Notification {
+  id             String              @id @default(uuid())
+  userId         String
+  type           NotificationType
+  channel        NotificationChannel
+  title          String
+  body           String
+  payloadJson    Json?
+  status         NotificationStatus  @default(QUEUED)
+  idempotencyKey String              @unique
+  sentAt         DateTime?
+  readAt         DateTime?
+  createdAt      DateTime            @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status, createdAt])
+}
+
+model PushSubscription {
+  id        String   @id @default(uuid())
+  userId    String
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model EducationalResource {
+  id          String           @id @default(uuid())
+  slug        String           @unique
+  category    ResourceCategory
+  title       String
+  summary     String
+  stepsJson   Json
+  isPublished Boolean          @default(true)
+  authorId    String
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  author User @relation("AuthoredResources", fields: [authorId], references: [id], onDelete: Restrict)
+
+  @@index([category, isPublished])
+}
+
+model AuditLog {
+  id           String    @id @default(uuid())
+  actorId      String?
+  actorRole    UserRole?
+  action       String
+  resourceType String
+  resourceId   String
+  metadataJson Json?
+  ipAddress    String?
+  createdAt    DateTime  @default(now())
+
+  actor User? @relation("ActorAuditLogs", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([actorId, createdAt])
+  @@index([resourceType, resourceId])
+}
