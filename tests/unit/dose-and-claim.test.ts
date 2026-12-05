@@ -5,7 +5,18 @@ import {
   buildDoseNotificationIdempotencyKey,
   calculateAdherenceRate,
 } from "@/core/medications/idempotency";
-import { assertPatientClaimable } from "@/core/patients/claim-policy";
+import {
+  assertCanIssueClaimCode,
+  assertPatientClaimable,
+  CLAIM_CODE_ALPHABET,
+  CLAIM_CODE_LENGTH,
+  CLAIM_CODE_TTL_MS,
+  computeClaimCodeExpiry,
+  getClaimState,
+  isValidClaimCode,
+  normalizeClaimCode,
+} from "@/core/patients/claim-policy";
+import { generateClaimCode } from "@/modules/patients/code-generator";
 
 describe("Medication dose lifecycle and idempotency", () => {
   const now = new Date("2026-12-02T08:00:00.000Z");
@@ -84,5 +95,61 @@ describe("Walk-in patient claim policy", () => {
         now
       )
     ).toThrow(ValidationError);
+  });
+
+  it("derives ClaimState across UNCLAIMED, CLAIM_CODE_ACTIVE, CLAIMED, and expired states", () => {
+    expect(
+      getClaimState(
+        { userId: null, claimCodeHash: null, claimCodeExpiresAt: null },
+        now
+      )
+    ).toBe("UNCLAIMED");
+
+    expect(
+      getClaimState(
+        {
+          userId: null,
+          claimCodeHash: "hash",
+          claimCodeExpiresAt: new Date("2026-12-03T08:00:00.000Z"),
+        },
+        now
+      )
+    ).toBe("CLAIM_CODE_ACTIVE");
+
+    expect(
+      getClaimState(
+        {
+          userId: null,
+          claimCodeHash: "hash",
+          claimCodeExpiresAt: new Date("2026-12-01T08:00:00.000Z"),
+        },
+        now
+      )
+    ).toBe("UNCLAIMED");
+
+    expect(
+      getClaimState(
+        { userId: "user-1", claimCodeHash: null, claimCodeExpiresAt: null },
+        now
+      )
+    ).toBe("CLAIMED");
+  });
+
+  it("computes 7-day expiry, normalizes claim codes, and guards reissuance", () => {
+    const expiry = computeClaimCodeExpiry(now);
+    expect(expiry.getTime() - now.getTime()).toBe(CLAIM_CODE_TTL_MS);
+
+    expect(normalizeClaimCode(" abcd-ef23 ")).toBe("ABCDEF23");
+    expect(isValidClaimCode("abcd-ef23")).toBe(true);
+    expect(isValidClaimCode("abc")).toBe(false);
+
+    expect(() => assertCanIssueClaimCode({ userId: null })).not.toThrow();
+    expect(() => assertCanIssueClaimCode({ userId: "user-1" })).toThrow(ConflictError);
+
+    const generated = generateClaimCode();
+    expect(generated).toHaveLength(CLAIM_CODE_LENGTH);
+    for (const char of generated) {
+      expect(CLAIM_CODE_ALPHABET).toContain(char);
+    }
   });
 });

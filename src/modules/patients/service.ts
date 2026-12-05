@@ -1,0 +1,412 @@
+import type { Prisma } from "@prisma/client";
+import { assertAuthorized, type ActorContext } from "@/core/auth/rbac";
+import { ConflictError, NotFoundError, ValidationError } from "@/core/errors";
+import {
+  assertCanIssueClaimCode,
+  assertPatientClaimable,
+  computeClaimCodeExpiry,
+} from "@/core/patients/claim-policy";
+import { db } from "@/lib/db";
+import { recordAuditEvent } from "@/modules/audit/service";
+import { hashPassword, verifyPassword } from "@/modules/auth/password";
+import {
+  generateClaimCode,
+  generateNextPatientCode,
+  isUniqueConstraintError,
+} from "@/modules/patients/code-generator";
+import {
+  PATIENT_CLINICAL_FIELDS,
+  type ClaimPatientInput,
+  type CreateWalkInPatientInput,
+  type UpdatePatientInput,
+} from "@/modules/patients/schemas";
+import {
+  PATIENT_DETAIL_CONSULTATION_SELECT,
+  PATIENT_DETAIL_PRESCRIPTION_SELECT,
+  PATIENT_DETAIL_REFERRAL_SELECT,
+  PUBLIC_PATIENT_SELECT,
+  type ClaimCodeIssueResult,
+  type PatientDetailResult,
+  type PatientRequestMeta,
+  type PublicPatientProfile,
+  type WalkInRegistrationResult,
+} from "@/modules/patients/types";
+
+const MAX_PATIENT_CODE_RETRIES = 3;
+
+export async function createWalkInPatient(
+  actor: ActorContext,
+  input: CreateWalkInPatientInput,
+  meta: PatientRequestMeta
+): Promise<WalkInRegistrationResult> {
+  assertAuthorized(actor, "patient:create_walkin");
+
+  const claimCode = generateClaimCode();
+  const claimCodeHash = await hashPassword(claimCode);
+  const now = new Date();
+  const claimCodeExpiresAt = computeClaimCodeExpiry(now);
+
+  for (let attempt = 0; attempt < MAX_PATIENT_CODE_RETRIES; attempt += 1) {
+    try {
+      const patient = await db.$transaction(async (tx) => {
+        const patientCode = await generateNextPatientCode(tx, now);
+        const created = await tx.patientProfile.create({
+          data: {
+            userId: null,
+            patientCode,
+            fullName: input.fullName,
+            birthDate: input.birthDate,
+            sex: input.sex,
+            phone: input.phone ?? null,
+            address: input.address ?? null,
+            bloodType: input.bloodType ?? null,
+            allergies: input.allergies,
+            chronicConditions: input.chronicConditions,
+            emergencyContactName: input.emergencyContactName ?? null,
+            emergencyContactPhone: input.emergencyContactPhone ?? null,
+            claimCodeHash,
+            claimCodeExpiresAt,
+            createdById: actor.userId,
+          },
+          select: PUBLIC_PATIENT_SELECT,
+        });
+
+        await recordAuditEvent(tx, {
+          actorId: actor.userId,
+          actorRole: actor.role,
+          action: "PATIENT_CREATED",
+          resourceType: "PatientProfile",
+          resourceId: created.id,
+          metadata: { patientCode: created.patientCode, walkIn: true },
+          ipAddress: meta.ipAddress,
+        });
+
+        await recordAuditEvent(tx, {
+          actorId: actor.userId,
+          actorRole: actor.role,
+          action: "CLAIM_CODE_ISSUED",
+          resourceType: "PatientProfile",
+          resourceId: created.id,
+          metadata: {
+            patientCode: created.patientCode,
+            expiresAt: claimCodeExpiresAt.toISOString(),
+            initial: true,
+          },
+          ipAddress: meta.ipAddress,
+        });
+
+        return created;
+      });
+
+      return { patient, claimCode, claimCodeExpiresAt };
+    } catch (error) {
+      const isLastAttempt = attempt === MAX_PATIENT_CODE_RETRIES - 1;
+      if (isUniqueConstraintError(error, "patientCode") && !isLastAttempt) {
+        continue;
+      }
+      throw error;
+    }
+  }
+
+  throw new ConflictError("Unable to allocate a unique patient code");
+}
+
+export async function getPatientDetail(
+  actor: ActorContext,
+  patientId: string,
+  meta: PatientRequestMeta
+): Promise<PatientDetailResult> {
+  if (actor.role !== "CITIZEN") {
+    assertAuthorized(actor, "patient:read");
+  }
+
+  const record = await db.patientProfile.findUnique({
+    where: { id: patientId },
+    select: {
+      ...PUBLIC_PATIENT_SELECT,
+      consultations: {
+        orderBy: { createdAt: "desc" },
+        select: PATIENT_DETAIL_CONSULTATION_SELECT,
+      },
+      prescriptions: {
+        orderBy: { issuedAt: "desc" },
+        select: PATIENT_DETAIL_PRESCRIPTION_SELECT,
+      },
+      referrals: {
+        orderBy: { createdAt: "desc" },
+        select: PATIENT_DETAIL_REFERRAL_SELECT,
+      },
+    },
+  });
+
+  if (!record) {
+    throw new NotFoundError("Patient profile not found");
+  }
+
+  assertAuthorized(actor, "patient:read", record.userId);
+
+  const { consultations, prescriptions, referrals, ...patient } = record;
+
+  await recordAuditEvent(db, {
+    actorId: actor.userId,
+    actorRole: actor.role,
+    action: "PATIENT_RECORD_VIEWED",
+    resourceType: "PatientProfile",
+    resourceId: patient.id,
+    metadata: { patientCode: patient.patientCode },
+    ipAddress: meta.ipAddress,
+  });
+
+  return {
+    patient,
+    consultations,
+    prescriptions,
+    referrals,
+  };
+}
+
+function buildUpdateData(input: UpdatePatientInput): Prisma.PatientProfileUpdateInput {
+  const data: Prisma.PatientProfileUpdateInput = {};
+  if (input.fullName !== undefined) data.fullName = input.fullName;
+  if (input.birthDate !== undefined) data.birthDate = input.birthDate;
+  if (input.sex !== undefined) data.sex = input.sex;
+  if (input.phone !== undefined) data.phone = input.phone;
+  if (input.address !== undefined) data.address = input.address;
+  if (input.bloodType !== undefined) data.bloodType = input.bloodType;
+  if (input.allergies !== undefined) data.allergies = input.allergies;
+  if (input.chronicConditions !== undefined) {
+    data.chronicConditions = input.chronicConditions;
+  }
+  if (input.emergencyContactName !== undefined) {
+    data.emergencyContactName = input.emergencyContactName;
+  }
+  if (input.emergencyContactPhone !== undefined) {
+    data.emergencyContactPhone = input.emergencyContactPhone;
+  }
+  return data;
+}
+
+export async function updatePatientProfile(
+  actor: ActorContext,
+  patientId: string,
+  input: UpdatePatientInput,
+  meta: PatientRequestMeta
+): Promise<{ patient: PublicPatientProfile }> {
+  const hasClinicalFields = PATIENT_CLINICAL_FIELDS.some(
+    (field) => input[field] !== undefined
+  );
+  const requiredAction = hasClinicalFields
+    ? "patient:update_clinical"
+    : "patient:update_contact";
+
+  if (actor.role !== "CITIZEN" || requiredAction === "patient:update_clinical") {
+    assertAuthorized(actor, requiredAction);
+  }
+
+  const existing = await db.patientProfile.findUnique({
+    where: { id: patientId },
+    select: { id: true, userId: true, patientCode: true },
+  });
+
+  if (!existing) {
+    throw new NotFoundError("Patient profile not found");
+  }
+
+  assertAuthorized(actor, requiredAction, existing.userId);
+
+  const updateData = buildUpdateData(input);
+  const updatedFields = Object.keys(updateData);
+
+  const patient = await db.$transaction(async (tx) => {
+    const updated = await tx.patientProfile.update({
+      where: { id: existing.id },
+      data: updateData,
+      select: PUBLIC_PATIENT_SELECT,
+    });
+
+    await recordAuditEvent(tx, {
+      actorId: actor.userId,
+      actorRole: actor.role,
+      action: "PATIENT_RECORD_UPDATED",
+      resourceType: "PatientProfile",
+      resourceId: existing.id,
+      metadata: {
+        patientCode: existing.patientCode,
+        updatedFields,
+      },
+      ipAddress: meta.ipAddress,
+    });
+
+    return updated;
+  });
+
+  return { patient };
+}
+
+export async function regenerateClaimCode(
+  actor: ActorContext,
+  patientId: string,
+  meta: PatientRequestMeta
+): Promise<ClaimCodeIssueResult> {
+  assertAuthorized(actor, "patient:issue_claim_code");
+
+  const existing = await db.patientProfile.findUnique({
+    where: { id: patientId },
+    select: { id: true, userId: true, patientCode: true },
+  });
+
+  if (!existing) {
+    throw new NotFoundError("Patient profile not found");
+  }
+
+  assertCanIssueClaimCode(existing);
+
+  const claimCode = generateClaimCode();
+  const claimCodeHash = await hashPassword(claimCode);
+  const now = new Date();
+  const claimCodeExpiresAt = computeClaimCodeExpiry(now);
+
+  await db.$transaction(async (tx) => {
+    const updated = await tx.patientProfile.updateMany({
+      where: { id: existing.id, userId: null },
+      data: { claimCodeHash, claimCodeExpiresAt },
+    });
+
+    if (updated.count !== 1) {
+      throw new ConflictError("Patient profile is already linked to an account");
+    }
+
+    await recordAuditEvent(tx, {
+      actorId: actor.userId,
+      actorRole: actor.role,
+      action: "CLAIM_CODE_ISSUED",
+      resourceType: "PatientProfile",
+      resourceId: existing.id,
+      metadata: {
+        patientCode: existing.patientCode,
+        expiresAt: claimCodeExpiresAt.toISOString(),
+        regenerated: true,
+      },
+      ipAddress: meta.ipAddress,
+    });
+  });
+
+  return {
+    patientId: existing.id,
+    patientCode: existing.patientCode,
+    claimCode,
+    claimCodeExpiresAt,
+  };
+}
+
+export async function claimPatientProfile(
+  actor: ActorContext,
+  input: ClaimPatientInput,
+  meta: PatientRequestMeta
+): Promise<{ patient: PublicPatientProfile }> {
+  assertAuthorized(actor, "patient:claim");
+
+  const alreadyLinked = await db.patientProfile.findUnique({
+    where: { userId: actor.userId },
+    select: { id: true },
+  });
+
+  if (alreadyLinked) {
+    throw new ConflictError("Your account is already linked to a patient profile");
+  }
+
+  const candidate = await db.patientProfile.findUnique({
+    where: { patientCode: input.patientCode },
+    select: {
+      id: true,
+      patientCode: true,
+      userId: true,
+      claimCodeHash: true,
+      claimCodeExpiresAt: true,
+    },
+  });
+
+  if (!candidate) {
+    throw new ValidationError("Invalid patient code or claim code");
+  }
+
+  const now = new Date();
+  assertPatientClaimable(candidate, now);
+
+  const matches = await verifyPassword(
+    input.claimCode,
+    candidate.claimCodeHash as string
+  );
+  if (!matches) {
+    throw new ValidationError("Invalid patient code or claim code");
+  }
+
+  try {
+    const patient = await db.$transaction(async (tx) => {
+      const existingForUser = await tx.patientProfile.findUnique({
+        where: { userId: actor.userId },
+        select: { id: true },
+      });
+      if (existingForUser) {
+        throw new ConflictError("Your account is already linked to a patient profile");
+      }
+
+      const updated = await tx.patientProfile.updateMany({
+        where: {
+          id: candidate.id,
+          userId: null,
+          claimCodeHash: candidate.claimCodeHash,
+          claimCodeExpiresAt: { gt: now },
+        },
+        data: {
+          userId: actor.userId,
+          claimCodeHash: null,
+          claimCodeExpiresAt: null,
+        },
+      });
+
+      if (updated.count !== 1) {
+        throw new ConflictError(
+          "Patient profile could not be claimed; it may already be linked or the code was rotated"
+        );
+      }
+
+      const claimed = await tx.patientProfile.findUniqueOrThrow({
+        where: { id: candidate.id },
+        select: PUBLIC_PATIENT_SELECT,
+      });
+
+      await recordAuditEvent(tx, {
+        actorId: actor.userId,
+        actorRole: actor.role,
+        action: "PATIENT_CLAIMED",
+        resourceType: "PatientProfile",
+        resourceId: claimed.id,
+        metadata: { patientCode: claimed.patientCode },
+        ipAddress: meta.ipAddress,
+      });
+
+      return claimed;
+    });
+
+    return { patient };
+  } catch (error) {
+    if (isUniqueConstraintError(error, "userId")) {
+      throw new ConflictError("Your account is already linked to a patient profile");
+    }
+    throw error;
+  }
+}
+
+export async function listRecentPatientsForStaff(
+  actor: ActorContext,
+  limit = 25
+): Promise<PublicPatientProfile[]> {
+  assertAuthorized(actor, "patient:search");
+
+  return db.patientProfile.findMany({
+    orderBy: { createdAt: "desc" },
+    take: limit,
+    select: PUBLIC_PATIENT_SELECT,
+  });
+}

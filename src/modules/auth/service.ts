@@ -1,6 +1,5 @@
 import { Prisma, UserRole, UserStatus } from "@prisma/client";
 import { ConflictError, NotFoundError, UnauthorizedError } from "@/core/errors";
-import { formatPatientCode } from "@/core/patients/patient-code";
 import { db } from "@/lib/db";
 import { recordAuditEvent } from "@/modules/audit/service";
 import { hashPassword, verifyPassword } from "@/modules/auth/password";
@@ -11,26 +10,16 @@ import {
   revokeSessionToken,
   type PublicUser,
 } from "@/modules/auth/session";
+import { generateNextPatientCode } from "@/modules/patients/code-generator";
+import {
+  PUBLIC_PATIENT_SELECT,
+  type PublicPatientProfile,
+} from "@/modules/patients/types";
+
+export type { PublicPatientProfile };
 
 export interface AuthRequestMeta {
   ipAddress: string | null;
-}
-
-export interface PublicPatientProfile {
-  id: string;
-  patientCode: string;
-  fullName: string;
-  birthDate: Date;
-  sex: string;
-  phone: string | null;
-  address: string | null;
-  bloodType: string | null;
-  allergies: string[];
-  chronicConditions: string[];
-  emergencyContactName: string | null;
-  emergencyContactPhone: string | null;
-  createdAt: Date;
-  updatedAt: Date;
 }
 
 const PUBLIC_USER_SELECT = {
@@ -42,46 +31,8 @@ const PUBLIC_USER_SELECT = {
   createdAt: true,
 } satisfies Prisma.UserSelect;
 
-const PUBLIC_PATIENT_SELECT = {
-  id: true,
-  patientCode: true,
-  fullName: true,
-  birthDate: true,
-  sex: true,
-  phone: true,
-  address: true,
-  bloodType: true,
-  allergies: true,
-  chronicConditions: true,
-  emergencyContactName: true,
-  emergencyContactPhone: true,
-  createdAt: true,
-  updatedAt: true,
-} satisfies Prisma.PatientProfileSelect;
-
 const DUMMY_ARGON2_HASH =
   "$argon2id$v=19$m=65536,t=3,p=1$AAAAAAAAAAAAAAAAAAAAAA$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
-
-async function generateNextPatientCode(
-  tx: Prisma.TransactionClient,
-  now: Date
-): Promise<string> {
-  const year = now.getUTCFullYear();
-  const prefix = `BHC-${year}-`;
-  const latest = await tx.patientProfile.findFirst({
-    where: { patientCode: { startsWith: prefix } },
-    orderBy: { patientCode: "desc" },
-    select: { patientCode: true },
-  });
-
-  if (!latest) {
-    return formatPatientCode(year, 1);
-  }
-
-  const suffix = Number(latest.patientCode.slice(prefix.length));
-  const nextSequence = Number.isInteger(suffix) && suffix >= 1 ? suffix + 1 : 1;
-  return formatPatientCode(year, nextSequence);
-}
 
 export async function registerCitizen(
   input: RegisterInput,
