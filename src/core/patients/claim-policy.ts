@@ -2,7 +2,7 @@ import { ConflictError, ValidationError } from "@/core/errors";
 
 export const CLAIM_CODE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 export const CLAIM_CODE_LENGTH = 8;
-export const CLAIM_CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+export const CLAIM_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
 export type ClaimState = "UNCLAIMED" | "CLAIM_CODE_ACTIVE" | "CLAIMED";
 

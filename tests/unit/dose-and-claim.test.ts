@@ -146,6 +146,7 @@ describe("Walk-in patient claim policy", () => {
     expect(() => assertCanIssueClaimCode({ userId: null })).not.toThrow();
     expect(() => assertCanIssueClaimCode({ userId: "user-1" })).toThrow(ConflictError);
 
+    expect(CLAIM_CODE_ALPHABET).toHaveLength(32);
     const generated = generateClaimCode();
     expect(generated).toHaveLength(CLAIM_CODE_LENGTH);
     for (const char of generated) {
