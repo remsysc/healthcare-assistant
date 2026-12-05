@@ -7,6 +7,7 @@ Single-center Barangay Health Center web application (PWA) built as a TypeScript
 - [Product Requirements Document (PRD)](./docs/PRD.md)
 - [Technical Specification (SPEC)](./docs/SPEC.md)
 - [Architecture Layout](./docs/ARCHITECTURE.md)
+- [Sprint Plan](./docs/SPRINTS.md)
 - [System Diagrams](./docs/HealthCare_Assistant_App_Diagrams.pdf)
 
 ## Tech Stack
@@ -34,5 +35,15 @@ npm run dev
 npx prisma validate
 npm run typecheck
 npm test
+npm run test:integration
 npm run build
 ```
+
+## Local Dev Seed Accounts
+
+`npm run db:seed` creates four local development accounts with password `HealthCare123!` (override via `SEED_DEFAULT_PASSWORD`):
+
+- `admin@barangay-health.local` (`ADMIN`)
+- `bhw@barangay-health.local` (`BHW`)
+- `doctor@barangay-health.local` (`PROFESSIONAL`)
+- `citizen@barangay-health.local` (`CITIZEN`, linked to `BHC-2026-0001`)
