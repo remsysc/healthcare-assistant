@@ -1,17 +1,95 @@
-import { PrismaClient, ResourceCategory, UserRole, UserStatus } from "@prisma/client";
+import { PrismaClient, ResourceCategory, Sex, UserRole, UserStatus } from "@prisma/client";
+import { hashPassword } from "../src/modules/auth/password";
 
 const prisma = new PrismaClient();
 
+const PLACEHOLDER_HASH = "SEED_PLACEHOLDER_HASH_REPLACE_BEFORE_LOGIN";
+
+async function upsertDemoUser(input: {
+  email: string;
+  fullName: string;
+  role: UserRole;
+  passwordHash: string;
+}) {
+  const existing = await prisma.user.findUnique({
+    where: { email: input.email },
+    select: { id: true, passwordHash: true },
+  });
+
+  if (!existing) {
+    return prisma.user.create({
+      data: {
+        email: input.email,
+        passwordHash: input.passwordHash,
+        fullName: input.fullName,
+        role: input.role,
+        status: UserStatus.ACTIVE,
+      },
+    });
+  }
+
+  if (existing.passwordHash === PLACEHOLDER_HASH) {
+    return prisma.user.update({
+      where: { id: existing.id },
+      data: { passwordHash: input.passwordHash, status: UserStatus.ACTIVE },
+    });
+  }
+
+  return prisma.user.findUniqueOrThrow({ where: { id: existing.id } });
+}
+
 async function main() {
-  const admin = await prisma.user.upsert({
-    where: { email: "admin@barangay-health.local" },
-    update: {},
+  const defaultPassword = process.env.SEED_DEFAULT_PASSWORD ?? "HealthCare123!";
+  const passwordHash = await hashPassword(defaultPassword);
+
+  const admin = await upsertDemoUser({
+    email: "admin@barangay-health.local",
+    fullName: "System Administrator",
+    role: UserRole.ADMIN,
+    passwordHash,
+  });
+
+  const bhw = await upsertDemoUser({
+    email: "bhw@barangay-health.local",
+    fullName: "Maria Santos (BHW)",
+    role: UserRole.BHW,
+    passwordHash,
+  });
+
+  await upsertDemoUser({
+    email: "doctor@barangay-health.local",
+    fullName: "Dr. Jose Reyes",
+    role: UserRole.PROFESSIONAL,
+    passwordHash,
+  });
+
+  const citizen = await upsertDemoUser({
+    email: "citizen@barangay-health.local",
+    fullName: "Juan Dela Cruz",
+    role: UserRole.CITIZEN,
+    passwordHash,
+  });
+
+  await prisma.patientProfile.upsert({
+    where: { patientCode: "BHC-2026-0001" },
+    update: {
+      userId: citizen.id,
+      fullName: citizen.fullName,
+    },
     create: {
-      email: "admin@barangay-health.local",
-      passwordHash: "SEED_PLACEHOLDER_HASH_REPLACE_BEFORE_LOGIN",
-      fullName: "System Administrator",
-      role: UserRole.ADMIN,
-      status: UserStatus.ACTIVE,
+      userId: citizen.id,
+      patientCode: "BHC-2026-0001",
+      fullName: citizen.fullName,
+      birthDate: new Date("1962-05-14T00:00:00.000Z"),
+      sex: Sex.MALE,
+      phone: "+639171234567",
+      address: "Purok 2, Barangay San Isidro",
+      bloodType: "O+",
+      allergies: ["Penicillin"],
+      chronicConditions: ["Hypertension"],
+      emergencyContactName: "Elena Dela Cruz",
+      emergencyContactPhone: "+639179876543",
+      createdById: bhw.id,
     },
   });
 
@@ -22,10 +100,28 @@ async function main() {
       title: "Adult Hands-Only CPR",
       summary: "Immediate chest compression protocol for unresponsive adults.",
       stepsJson: [
-        { step: 1, title: "Check Scene & Responsiveness", detail: "Ensure the area is safe. Tap shoulders and shout to check responsiveness and breathing." },
-        { step: 2, title: "Call Emergency Services", detail: "Dial local emergency hotline or instruct a bystander to get an AED." },
-        { step: 3, title: "Begin Chest Compressions", detail: "Place heel of hand on center of chest, push hard and fast at 100 to 120 compressions per minute." },
-        { step: 4, title: "Continue Until Help Arrives", detail: "Minimize interruptions and switch compressors every 2 minutes if fatigued." }
+        {
+          step: 1,
+          title: "Check Scene & Responsiveness",
+          detail:
+            "Ensure the area is safe. Tap shoulders and shout to check responsiveness and breathing.",
+        },
+        {
+          step: 2,
+          title: "Call Emergency Services",
+          detail: "Dial local emergency hotline or instruct a bystander to get an AED.",
+        },
+        {
+          step: 3,
+          title: "Begin Chest Compressions",
+          detail:
+            "Place heel of hand on center of chest, push hard and fast at 100 to 120 compressions per minute.",
+        },
+        {
+          step: 4,
+          title: "Continue Until Help Arrives",
+          detail: "Minimize interruptions and switch compressors every 2 minutes if fatigued.",
+        },
       ],
     },
     {
@@ -34,10 +130,26 @@ async function main() {
       title: "Severe Bleeding Control",
       summary: "Direct pressure and wound dressing steps for active bleeding.",
       stepsJson: [
-        { step: 1, title: "Put On Protective Gloves", detail: "Use clean disposable gloves before touching open wounds." },
-        { step: 2, title: "Apply Firm Direct Pressure", detail: "Press clean gauze or cloth firmly over the wound continuously." },
-        { step: 3, title: "Add Layers Without Removing", detail: "If blood soaks through, place fresh dressing on top and maintain pressure." },
-        { step: 4, title: "Seek Medical Care", detail: "Refer immediately if bleeding does not stop after 10 minutes of firm pressure." }
+        {
+          step: 1,
+          title: "Put On Protective Gloves",
+          detail: "Use clean disposable gloves before touching open wounds.",
+        },
+        {
+          step: 2,
+          title: "Apply Firm Direct Pressure",
+          detail: "Press clean gauze or cloth firmly over the wound continuously.",
+        },
+        {
+          step: 3,
+          title: "Add Layers Without Removing",
+          detail: "If blood soaks through, place fresh dressing on top and maintain pressure.",
+        },
+        {
+          step: 4,
+          title: "Seek Medical Care",
+          detail: "Refer immediately if bleeding does not stop after 10 minutes of firm pressure.",
+        },
       ],
     },
     {
@@ -46,10 +158,26 @@ async function main() {
       title: "Heat Stroke Emergency Response",
       summary: "Rapid cooling and triage actions for heat-related emergencies.",
       stepsJson: [
-        { step: 1, title: "Move to Shaded Cool Area", detail: "Relocate the person away from direct sun and loosen tight clothing." },
-        { step: 2, title: "Cool Rapidly", detail: "Apply wet cloths or ice packs to neck, armpits, and groin while fanning." },
-        { step: 3, title: "Monitor Consciousness", detail: "Do not force fluids if the person is confused, vomiting, or unconscious." },
-        { step: 4, title: "Transfer to Health Facility", detail: "Arrange urgent transport to the nearest hospital or clinic." }
+        {
+          step: 1,
+          title: "Move to Shaded Cool Area",
+          detail: "Relocate the person away from direct sun and loosen tight clothing.",
+        },
+        {
+          step: 2,
+          title: "Cool Rapidly",
+          detail: "Apply wet cloths or ice packs to neck, armpits, and groin while fanning.",
+        },
+        {
+          step: 3,
+          title: "Monitor Consciousness",
+          detail: "Do not force fluids if the person is confused, vomiting, or unconscious.",
+        },
+        {
+          step: 4,
+          title: "Transfer to Health Facility",
+          detail: "Arrange urgent transport to the nearest hospital or clinic.",
+        },
       ],
     },
   ];
