@@ -33,6 +33,7 @@ npm run dev
 
 ```bash
 npx prisma validate
+npm run lint
 npm run typecheck
 npm test
 npm run test:integration
