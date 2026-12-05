@@ -1,5 +1,7 @@
 import { AlertTriangle, HeartPulse, UserCheck } from "lucide-react";
 import { redirect } from "next/navigation";
+import { CitizenContactForm } from "@/components/patients/citizen-contact-form";
+import { ClaimProfileForm } from "@/components/patients/claim-profile-form";
 import { getRoleHomePath } from "@/core/auth/routes";
 import { getCurrentUserWithProfile } from "@/modules/auth/service";
 import { requireSession } from "@/modules/auth/session";
@@ -77,11 +79,17 @@ export default async function CitizenWorkspacePage() {
                 </p>
               </div>
             </div>
+
+            <CitizenContactForm
+              patientId={patientProfile.id}
+              initialPhone={patientProfile.phone}
+              initialAddress={patientProfile.address}
+              initialEmergencyContactName={patientProfile.emergencyContactName}
+              initialEmergencyContactPhone={patientProfile.emergencyContactPhone}
+            />
           </div>
         ) : (
-          <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">
-            No patient profile is linked to this account yet. Walk-in claim code linking arrives in Week 2.
-          </div>
+          <ClaimProfileForm />
         )}
       </section>
     </div>

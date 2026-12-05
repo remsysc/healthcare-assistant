@@ -33,7 +33,7 @@ const ROLE_MODULES: Record<UserRole, NavModuleItem[]> = {
   ],
   BHW: [
     { label: "BHW Workspace", sprint: "Active", icon: Users, active: true },
-    { label: "Walk-In & Claim Code", sprint: "Week 2", icon: UserCheck },
+    { label: "Walk-In & Claim Code", sprint: "Active", icon: UserCheck },
     { label: "Lost Rx & PDF", sprint: "Week 3", icon: FileText },
     { label: "Emergency Guides", sprint: "Week 7", icon: BookOpenCheck },
   ],
