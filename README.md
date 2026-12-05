@@ -15,13 +15,13 @@ Single-center Barangay Health Center web application (PWA) built as a TypeScript
 - **Framework:** Next.js (App Router, TypeScript strict) + Tailwind CSS + Lucide Icons
 - **Database:** PostgreSQL 16 + Prisma ORM
 - **Validation & Testing:** Zod + Vitest
-- **Local Services:** Docker Compose (PostgreSQL + Mailpit)
+- **Local Services:** Podman Compose (PostgreSQL 16 + Mailpit)
 
 ## Local Setup
 
 ```bash
 cp .env.example .env
-docker compose up -d
+podman-compose up -d
 npm install
 npx prisma generate
 npx prisma migrate dev

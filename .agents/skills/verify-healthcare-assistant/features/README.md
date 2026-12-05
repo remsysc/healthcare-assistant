@@ -4,7 +4,7 @@ This directory is the maintained source for verifying user-facing behavior in He
 
 ## Baseline preconditions
 
-- Launch an isolated instance with `node .agents/skills/verify-healthcare-assistant/scripts/verify-app.mjs launch --run-id <run-id> --port <port> --pg-port <pg-port>`.
+- Launch an isolated `podman-compose` stack and Next.js server with `node .agents/skills/verify-healthcare-assistant/scripts/verify-app.mjs launch --run-id <run-id> --port <port> --pg-port <pg-port> --smtp-port <smtp-port> --mailpit-port <mailpit-port>`.
 - Confirm `node .agents/skills/verify-healthcare-assistant/scripts/verify-app.mjs doctor --run-id <run-id>` exits `0` with `ok: true`.
 - Seeded demo accounts (`HealthCare123!`) are `admin@barangay-health.local`, `bhw@barangay-health.local`, `doctor@barangay-health.local`, and `citizen@barangay-health.local` (linked to `BHC-2026-0001`).
 - Never drive an instance or database not started by this verification run.

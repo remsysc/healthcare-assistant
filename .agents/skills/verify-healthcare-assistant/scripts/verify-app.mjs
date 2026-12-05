@@ -15,6 +15,8 @@ import path from "node:path";
 const REPO_ROOT = process.cwd();
 const DEFAULT_PORT = 3101;
 const DEFAULT_PG_PORT = 5501;
+const DEFAULT_SMTP_PORT = 1125;
+const DEFAULT_MAILPIT_PORT = 8125;
 
 function parseArgs(argv) {
   const [command, ...rest] = argv;
@@ -143,6 +145,54 @@ async function stopPid(pid) {
   }
 }
 
+function buildComposeYaml(pgPort, smtpPort, mailpitPort) {
+  return [
+    "services:",
+    "  postgres:",
+    "    image: docker.io/library/postgres:16-alpine",
+    "    environment:",
+    "      POSTGRES_DB: healthcare_assistant",
+    "      POSTGRES_USER: postgres",
+    "      POSTGRES_PASSWORD: postgres",
+    "    ports:",
+    `      - "127.0.0.1:${pgPort}:5432"`,
+    "    volumes:",
+    "      - postgres_data:/var/lib/postgresql/data",
+    "",
+    "  mailpit:",
+    "    image: docker.io/axllent/mailpit:latest",
+    "    ports:",
+    `      - "127.0.0.1:${smtpPort}:1025"`,
+    `      - "127.0.0.1:${mailpitPort}:8025"`,
+    "",
+    "volumes:",
+    "  postgres_data:",
+    "",
+  ].join("\n");
+}
+
+function runPsql(pgPort, query) {
+  return runSync(
+    "psql",
+    [
+      "-h",
+      "127.0.0.1",
+      "-p",
+      String(pgPort),
+      "-U",
+      "postgres",
+      "-d",
+      "healthcare_assistant",
+      "-At",
+      "-F",
+      "|",
+      "-c",
+      query,
+    ],
+    { PGPASSWORD: "postgres" }
+  ).trim();
+}
+
 async function cleanupRun(runId) {
   const scratchDir = getScratchDir(runId);
   const statePath = getStatePath(runId);
@@ -151,14 +201,26 @@ async function cleanupRun(runId) {
     const state = JSON.parse(readFileSync(statePath, "utf8"));
     evidenceDir = state.evidenceDir ?? evidenceDir;
     await stopPid(state.nextPid);
-    if (state.pgDataDir && existsSync(state.pgDataDir)) {
+    if (state.composeFile && existsSync(state.composeFile)) {
       try {
-        runSync("pg_ctl", ["-D", state.pgDataDir, "stop", "-m", "fast"]);
+        runSync("podman-compose", [
+          "-p",
+          state.composeProject,
+          "-f",
+          state.composeFile,
+          "down",
+          "-v",
+          "--remove-orphans",
+        ]);
       } catch {
-        await stopPid(state.pgPid);
+        return {
+          cleaned: true,
+          runId,
+          scratchDirRemoved: false,
+          evidenceDir,
+          evidencePreserved: existsSync(evidenceDir),
+        };
       }
-    } else {
-      await stopPid(state.pgPid);
     }
   }
   if (existsSync(scratchDir)) {
@@ -177,6 +239,8 @@ async function handleLaunch(flags) {
   const runId = typeof flags["run-id"] === "string" ? flags["run-id"] : `run-${Date.now()}`;
   const port = Number(flags.port ?? DEFAULT_PORT);
   const pgPort = Number(flags["pg-port"] ?? DEFAULT_PG_PORT);
+  const smtpPort = Number(flags["smtp-port"] ?? DEFAULT_SMTP_PORT);
+  const mailpitPort = Number(flags["mailpit-port"] ?? DEFAULT_MAILPIT_PORT);
   const skipBuild = Boolean(flags["skip-build"]);
   const evidenceDir =
     typeof flags["evidence-dir"] === "string"
@@ -187,11 +251,16 @@ async function handleLaunch(flags) {
   if (existsSync(scratchDir)) {
     throw new Error(`Scratch directory ${scratchDir} already exists. Run cleanup or choose a new --run-id.`);
   }
-  if (await isPortListening(port)) {
-    throw new Error(`Port ${port} is already in use. Refusing to drive an unowned instance.`);
-  }
-  if (await isPortListening(pgPort)) {
-    throw new Error(`PostgreSQL port ${pgPort} is already in use. Choose another --pg-port.`);
+
+  for (const [label, candidatePort] of [
+    ["HTTP", port],
+    ["PostgreSQL", pgPort],
+    ["SMTP", smtpPort],
+    ["Mailpit UI", mailpitPort],
+  ]) {
+    if (await isPortListening(candidatePort)) {
+      throw new Error(`${label} port ${candidatePort} is already in use. Refusing to drive an unowned instance.`);
+    }
   }
 
   const buildIdPath = path.join(REPO_ROOT, ".next", "BUILD_ID");
@@ -200,74 +269,67 @@ async function handleLaunch(flags) {
   }
   const buildId = readFileSync(buildIdPath, "utf8").trim();
 
-  const pgDataDir = path.join(scratchDir, "pgdata");
-  const pgSockDir = path.join(scratchDir, "sock");
   const cookiesDir = path.join(scratchDir, "cookies");
   const logsDir = path.join(scratchDir, "logs");
+  const composeFile = path.join(scratchDir, "compose.yml");
+  const composeProject = `hc-verify-${runId.toLowerCase().replace(/[^a-z0-9_-]/g, "-")}`;
 
-  mkdirSync(pgSockDir, { recursive: true });
   mkdirSync(cookiesDir, { recursive: true });
   mkdirSync(logsDir, { recursive: true });
   mkdirSync(evidenceDir, { recursive: true });
+  writeFileSync(composeFile, buildComposeYaml(pgPort, smtpPort, mailpitPort), "utf8");
 
   const baseUrl = `http://127.0.0.1:${port}`;
-  const databaseUrl = `postgresql://postgres:postgres@localhost:${pgPort}/healthcare_assistant?host=${pgSockDir}&schema=public`;
+  const mailpitUrl = `http://127.0.0.1:${mailpitPort}`;
+  const databaseUrl = `postgresql://postgres:postgres@127.0.0.1:${pgPort}/healthcare_assistant?schema=public`;
   const appEnv = {
     DATABASE_URL: databaseUrl,
     APP_URL: baseUrl,
     PORT: String(port),
     SESSION_SECRET: "verify-session-secret-at-least-32-chars",
     INTERNAL_CRON_SECRET: "verify-internal-cron-secret-32chars",
+    SMTP_HOST: "127.0.0.1",
+    SMTP_PORT: String(smtpPort),
   };
 
-  let pgPid = null;
   let nextPid = null;
 
   try {
-    runSync("initdb", [
-      "-D",
-      pgDataDir,
-      "-U",
-      "postgres",
-      "--auth=trust",
-      "--no-locale",
-      "-E",
-      "UTF8",
-    ]);
-
-    const pgLogFd = openSync(path.join(logsDir, "postgres.log"), "a");
-    const pgChild = spawn("postgres", ["-D", pgDataDir, "-k", pgSockDir, "-p", String(pgPort)], {
-      cwd: REPO_ROOT,
-      detached: true,
-      stdio: ["ignore", pgLogFd, pgLogFd],
-    });
-    pgChild.unref();
-    pgPid = pgChild.pid ?? null;
+    runSync("podman-compose", ["-p", composeProject, "-f", composeFile, "up", "-d"]);
 
     await waitFor(
       () => {
         try {
-          runSync("pg_isready", ["-h", pgSockDir, "-p", String(pgPort)]);
+          runSync(
+            "pg_isready",
+            ["-h", "127.0.0.1", "-p", String(pgPort), "-U", "postgres"],
+            { PGPASSWORD: "postgres" }
+          );
+          runPsql(pgPort, "SELECT 1;");
           return true;
         } catch {
           return false;
         }
       },
-      10000,
-      200,
-      "PostgreSQL readiness"
+      30000,
+      500,
+      "PostgreSQL container readiness"
     );
 
-    runSync("psql", [
-      "-h",
-      pgSockDir,
-      "-p",
-      String(pgPort),
-      "-U",
-      "postgres",
-      "-c",
-      "CREATE DATABASE healthcare_assistant;",
-    ]);
+    await waitFor(
+      async () => {
+        try {
+          const res = await fetch(`${mailpitUrl}/api/v1/info`);
+          return res.status === 200;
+        } catch {
+          return false;
+        }
+      },
+      20000,
+      300,
+      "Mailpit readiness"
+    );
+
     runSync("npx", ["prisma", "migrate", "deploy"], appEnv);
     runSync("npm", ["run", "db:seed"], appEnv);
 
@@ -299,19 +361,10 @@ async function handleLaunch(flags) {
       "Next.js health endpoint"
     );
 
-    const seedCheck = runSync("psql", [
-      "-h",
-      pgSockDir,
-      "-p",
-      String(pgPort),
-      "-U",
-      "postgres",
-      "-d",
-      "healthcare_assistant",
-      "-At",
-      "-c",
-      'SELECT COUNT(*) FROM "User" WHERE status = \'ACTIVE\';',
-    ]).trim();
+    const seedCheck = runPsql(
+      pgPort,
+      'SELECT COUNT(*) FROM "User" WHERE status = \'ACTIVE\';'
+    );
 
     if (Number(seedCheck) < 4) {
       throw new Error(`Expected 4 seeded active users, found ${seedCheck}`);
@@ -321,15 +374,17 @@ async function handleLaunch(flags) {
       runId,
       port,
       pgPort,
+      smtpPort,
+      mailpitPort,
       baseUrl,
+      mailpitUrl,
+      composeProject,
+      composeFile,
       scratchDir,
       evidenceDir,
-      pgDataDir,
-      pgSockDir,
       cookiesDir,
       logsDir,
       databaseUrl,
-      pgPid,
       nextPid,
       buildId,
       startedAt: new Date().toISOString(),
@@ -338,14 +393,19 @@ async function handleLaunch(flags) {
     console.log(JSON.stringify(state, null, 2));
   } catch (error) {
     await stopPid(nextPid);
-    if (existsSync(pgDataDir)) {
-      try {
-        runSync("pg_ctl", ["-D", pgDataDir, "stop", "-m", "fast"]);
-      } catch {
-        await stopPid(pgPid);
-      }
-    } else {
-      await stopPid(pgPid);
+    try {
+      runSync("podman-compose", [
+        "-p",
+        composeProject,
+        "-f",
+        composeFile,
+        "down",
+        "-v",
+        "--remove-orphans",
+      ]);
+    } catch {
+      rmSync(scratchDir, { recursive: true, force: true });
+      throw error;
     }
     rmSync(scratchDir, { recursive: true, force: true });
     throw error;
@@ -360,8 +420,9 @@ async function handleDoctor(flags) {
   const state = readState(runId);
 
   const checks = {
-    pgProcessAlive: isPidAlive(state.pgPid),
     nextProcessAlive: isPidAlive(state.nextPid),
+    pgReady: false,
+    mailpitStatus: 0,
     healthStatus: 0,
     healthService: null,
     unauthMeStatus: 0,
@@ -369,9 +430,27 @@ async function handleDoctor(flags) {
     seededPatientCodePresent: false,
   };
 
-  if (!checks.pgProcessAlive || !checks.nextProcessAlive) {
+  if (!checks.nextProcessAlive) {
     console.error(JSON.stringify({ ok: false, checks }, null, 2));
     process.exit(1);
+  }
+
+  try {
+    runSync(
+      "pg_isready",
+      ["-h", "127.0.0.1", "-p", String(state.pgPort), "-U", "postgres"],
+      { PGPASSWORD: "postgres" }
+    );
+    checks.pgReady = true;
+  } catch {
+    checks.pgReady = false;
+  }
+
+  try {
+    const mailpitRes = await fetch(`${state.mailpitUrl}/api/v1/info`);
+    checks.mailpitStatus = mailpitRes.status;
+  } catch {
+    checks.mailpitStatus = 0;
   }
 
   const healthResponse = await fetch(`${state.baseUrl}/api/v1/health`);
@@ -384,45 +463,30 @@ async function handleDoctor(flags) {
   const meResponse = await fetch(`${state.baseUrl}/api/v1/auth/me`);
   checks.unauthMeStatus = meResponse.status;
 
-  checks.seededUserCount = Number(
-    runSync("psql", [
-      "-h",
-      state.pgSockDir,
-      "-p",
-      String(state.pgPort),
-      "-U",
-      "postgres",
-      "-d",
-      "healthcare_assistant",
-      "-At",
-      "-c",
-      'SELECT COUNT(*) FROM "User" WHERE status = \'ACTIVE\';',
-    ]).trim()
-  );
-
-  const patientExists = runSync("psql", [
-    "-h",
-    state.pgSockDir,
-    "-p",
-    String(state.pgPort),
-    "-U",
-    "postgres",
-    "-d",
-    "healthcare_assistant",
-    "-At",
-    "-c",
-    'SELECT COUNT(*) FROM "PatientProfile" WHERE "patientCode" = \'BHC-2026-0001\';',
-  ]).trim();
-  checks.seededPatientCodePresent = Number(patientExists) === 1;
+  if (checks.pgReady) {
+    checks.seededUserCount = Number(
+      runPsql(state.pgPort, 'SELECT COUNT(*) FROM "User" WHERE status = \'ACTIVE\';')
+    );
+    const patientExists = runPsql(
+      state.pgPort,
+      'SELECT COUNT(*) FROM "PatientProfile" WHERE "patientCode" = \'BHC-2026-0001\';'
+    );
+    checks.seededPatientCodePresent = Number(patientExists) === 1;
+  }
 
   const ok =
+    checks.nextProcessAlive &&
+    checks.pgReady &&
+    checks.mailpitStatus === 200 &&
     checks.healthStatus === 200 &&
     checks.healthService === "healthcare-assistant" &&
     checks.unauthMeStatus === 401 &&
     checks.seededUserCount >= 4 &&
     checks.seededPatientCodePresent;
 
-  console.log(JSON.stringify({ ok, runId, baseUrl: state.baseUrl, buildId: state.buildId, checks }, null, 2));
+  console.log(
+    JSON.stringify({ ok, runId, baseUrl: state.baseUrl, buildId: state.buildId, checks }, null, 2)
+  );
   if (!ok) {
     process.exit(1);
   }
@@ -553,21 +617,7 @@ async function handleSql(flags) {
   }
 
   const state = readState(runId);
-  const output = runSync("psql", [
-    "-h",
-    state.pgSockDir,
-    "-p",
-    String(state.pgPort),
-    "-U",
-    "postgres",
-    "-d",
-    "healthcare_assistant",
-    "-At",
-    "-F",
-    "|",
-    "-c",
-    query,
-  ]).trim();
+  const output = runPsql(state.pgPort, query);
 
   let savedTo = null;
   if (savePath) {
