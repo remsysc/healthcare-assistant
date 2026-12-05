@@ -9,7 +9,7 @@ This skill drives an isolated production build of HealthCare Assistant against a
 
 ## Surface and isolation
 
-- **Primary surface:** Next.js App Router web UI (`/`, `/login`, `/register`, `/citizen`, `/bhw`, `/professional`, `/admin`) and `/api/v1/*` JSON endpoints.
+- **Primary surface:** Next.js App Router web UI (`/`, `/login`, `/register`, `/citizen`, `/bhw`, `/professional`, `/admin`), `/api/v1/auth/*`, `/api/v1/patients/*`, and `/api/v1/health` JSON endpoints.
 - **Isolation:** Each run uses its own `--run-id`, compose project (`hc-verify-<run-id>`), HTTP port (`--port`, default `3101`), PostgreSQL port (`--pg-port`, default `5501`), SMTP port (`--smtp-port`, default `1125`), and Mailpit UI port (`--mailpit-port`, default `8125`), with scratch state under `/tmp/hc-verify-<run-id>/`.
 - **Refuse shared targets:** `verify-app.mjs launch` fails fast if any target port or `/tmp/hc-verify-<run-id>` is already in use. Never drive a user's dev server or shared database.
 
@@ -68,7 +68,7 @@ node .agents/skills/verify-healthcare-assistant/scripts/verify-app.mjs cleanup -
 
 ## Helpers
 
-- [verify-app.mjs](./scripts/verify-app.mjs) implements `launch`, `doctor`, `request`, `sql`, and `cleanup` using Node 26 built-ins, `podman-compose`, and `psql`/`pg_isready`.
+- [verify-app.mjs](./scripts/verify-app.mjs) implements `launch`, `doctor`, `request`, `sql`, and `cleanup` using Node 26 built-ins, `podman-compose`, and `psql`/`pg_isready`. Supports `--help` per subcommand, `--dry-run` on `launch`/`cleanup`, and `-` for stdin on `request --body -` and `sql --query -`.
 
 ## Limitations and stand-in caveats
 

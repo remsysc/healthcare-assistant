@@ -36,4 +36,6 @@ Each feature file starts with an H1 title and one paragraph describing the user-
 - [Role login and logout](./role-login-and-logout.md) covers unauthenticated rejection, invalid credentials, citizen login, `/api/v1/auth/me`, logout revocation, and `AuditLog` entries.
 - [Citizen registration](./citizen-registration.md) covers citizen signup with optional patient profile creation, duplicate email `409` rejection, and `BHC-YYYY-NNNN` code generation.
 - [Role workspace isolation](./role-workspace-isolation.md) covers unauthenticated `/login` redirects, cross-role redirect isolation, and role-specific workspace HTML rendering.
+- [Walk-in patient registration and profile](./walk-in-patient-registration-and-profile.md) covers BHW walk-in creation, patient detail and profile updates, role/field-level RBAC, and `AuditLog` entries.
+- [Walk-in claim-code linking](./walk-in-claim-code-linking.md) covers BHW claim-code regeneration, unlinked citizen claim UI, transactional binding, and `400`/`403`/`409` guards.
 - [System health](./system-health.md) covers `/api/v1/health` JSON output and public overview page `/` rendering.

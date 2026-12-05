@@ -17,18 +17,110 @@ const DEFAULT_PORT = 3101;
 const DEFAULT_PG_PORT = 5501;
 const DEFAULT_SMTP_PORT = 1125;
 const DEFAULT_MAILPIT_PORT = 8125;
+const CLI_INVOCATION = "node .agents/skills/verify-healthcare-assistant/scripts/verify-app.mjs";
+
+const TOP_LEVEL_HELP = [
+  "Usage: verify-app.mjs <command> [options]",
+  "",
+  "Commands:",
+  "  launch    Start isolated podman-compose (postgres + mailpit) and Next.js server",
+  "  doctor    Verify running Next.js, PostgreSQL, Mailpit, and seeded users",
+  "  request   Send HTTP request with isolated per-actor cookie jar",
+  "  sql       Run read-only SQL query against the isolated PostgreSQL instance",
+  "  cleanup   Stop Next.js, tear down podman-compose, and remove scratch state",
+  "",
+  `Run "${CLI_INVOCATION} <command> --help" for options and examples.`,
+].join("\n");
+
+const COMMAND_HELP = {
+  launch: [
+    `Usage: ${CLI_INVOCATION} launch [options]`,
+    "",
+    "Options:",
+    "  --run-id <id>         Unique run identifier (default: run-<timestamp>)",
+    `  --port <port>         Next.js HTTP port (default: ${DEFAULT_PORT})`,
+    `  --pg-port <port>      PostgreSQL port (default: ${DEFAULT_PG_PORT})`,
+    `  --smtp-port <port>    Mailpit SMTP port (default: ${DEFAULT_SMTP_PORT})`,
+    `  --mailpit-port <port> Mailpit HTTP UI port (default: ${DEFAULT_MAILPIT_PORT})`,
+    "  --evidence-dir <dir>  Output directory for --save artifacts (default: /tmp/hc-verify-evidence/<run-id>)",
+    "  --skip-build          Reuse existing .next/BUILD_ID instead of running npm run build",
+    "  --dry-run             Validate ports and scratch path without starting containers or Next.js",
+    "  --help, -h            Show this help message",
+    "",
+    "Examples:",
+    `  ${CLI_INVOCATION} launch --run-id verify-1`,
+    `  ${CLI_INVOCATION} launch --run-id verify-1 --port 3101 --pg-port 5501 --skip-build`,
+    `  ${CLI_INVOCATION} launch --run-id verify-1 --dry-run`,
+  ].join("\n"),
+  doctor: [
+    `Usage: ${CLI_INVOCATION} doctor --run-id <id>`,
+    "",
+    "Options:",
+    "  --run-id <id>  Required run identifier created by launch",
+    "  --help, -h     Show this help message",
+    "",
+    "Examples:",
+    `  ${CLI_INVOCATION} doctor --run-id verify-1`,
+  ].join("\n"),
+  request: [
+    `Usage: ${CLI_INVOCATION} request --run-id <id> --path <url-path> [options]`,
+    "",
+    "Options:",
+    "  --run-id <id>    Required run identifier",
+    "  --path <path>    Required request path (e.g. /api/v1/health or /citizen)",
+    "  --method <verb>  HTTP method (default: GET)",
+    "  --actor <name>   Cookie jar actor name for isolated session persistence",
+    "  --body <json|->  JSON request body string, or '-' to read from stdin",
+    "  --save <relpath> Save structured proof JSON under evidenceDir",
+    "  --help, -h       Show this help message",
+    "",
+    "Examples:",
+    `  ${CLI_INVOCATION} request --run-id verify-1 --method GET --path /api/v1/health`,
+    `  ${CLI_INVOCATION} request --run-id verify-1 --actor citizen --method POST --path /api/v1/auth/login --body '{"email":"citizen@barangay-health.local","password":"HealthCare123!"}'`,
+    `  echo '{"email":"a@b.com","password":"Password123!","fullName":"Ana"}' | ${CLI_INVOCATION} request --run-id verify-1 --method POST --path /api/v1/auth/register --body -`,
+  ].join("\n"),
+  sql: [
+    `Usage: ${CLI_INVOCATION} sql --run-id <id> --query <sql|-> [options]`,
+    "",
+    "Options:",
+    "  --run-id <id>    Required run identifier",
+    "  --query <sql|->  SQL query string, or '-' to read from stdin",
+    "  --save <relpath> Save structured query result JSON under evidenceDir",
+    "  --help, -h       Show this help message",
+    "",
+    "Examples:",
+    `  ${CLI_INVOCATION} sql --run-id verify-1 --query 'SELECT COUNT(*) FROM "User";'`,
+    `  echo 'SELECT action FROM "AuditLog" ORDER BY "createdAt" DESC LIMIT 5;' | ${CLI_INVOCATION} sql --run-id verify-1 --query -`,
+  ].join("\n"),
+  cleanup: [
+    `Usage: ${CLI_INVOCATION} cleanup --run-id <id> [options]`,
+    "",
+    "Options:",
+    "  --run-id <id>  Required run identifier",
+    "  --dry-run      Report what would be stopped and removed without mutating anything",
+    "  --help, -h     Show this help message",
+    "",
+    "Examples:",
+    `  ${CLI_INVOCATION} cleanup --run-id verify-1 --dry-run`,
+    `  ${CLI_INVOCATION} cleanup --run-id verify-1`,
+  ].join("\n"),
+};
 
 function parseArgs(argv) {
   const [command, ...rest] = argv;
   const flags = {};
   for (let i = 0; i < rest.length; i += 1) {
     const token = rest[i];
+    if (token === "-h" || token === "--help") {
+      flags.help = true;
+      continue;
+    }
     if (!token || !token.startsWith("--")) {
       throw new Error(`Unexpected argument: ${token ?? ""}`);
     }
     const key = token.slice(2);
     const next = rest[i + 1];
-    if (!next || next.startsWith("--")) {
+    if (next === undefined || (next.startsWith("--") && next !== "--")) {
       flags[key] = true;
     } else {
       flags[key] = next;
@@ -49,7 +141,9 @@ function getStatePath(runId) {
 function readState(runId) {
   const statePath = getStatePath(runId);
   if (!existsSync(statePath)) {
-    throw new Error(`No verification state found at ${statePath}. Run launch first.`);
+    throw new Error(
+      `No verification state found at ${statePath}.\nExample: ${CLI_INVOCATION} launch --run-id ${runId}`
+    );
   }
   return JSON.parse(readFileSync(statePath, "utf8"));
 }
@@ -242,6 +336,7 @@ async function handleLaunch(flags) {
   const smtpPort = Number(flags["smtp-port"] ?? DEFAULT_SMTP_PORT);
   const mailpitPort = Number(flags["mailpit-port"] ?? DEFAULT_MAILPIT_PORT);
   const skipBuild = Boolean(flags["skip-build"]);
+  const dryRun = Boolean(flags["dry-run"]);
   const evidenceDir =
     typeof flags["evidence-dir"] === "string"
       ? path.resolve(flags["evidence-dir"])
@@ -249,7 +344,9 @@ async function handleLaunch(flags) {
 
   const scratchDir = getScratchDir(runId);
   if (existsSync(scratchDir)) {
-    throw new Error(`Scratch directory ${scratchDir} already exists. Run cleanup or choose a new --run-id.`);
+    throw new Error(
+      `Scratch directory ${scratchDir} already exists.\nExample: ${CLI_INVOCATION} cleanup --run-id ${runId}`
+    );
   }
 
   for (const [label, candidatePort] of [
@@ -264,7 +361,32 @@ async function handleLaunch(flags) {
   }
 
   const buildIdPath = path.join(REPO_ROOT, ".next", "BUILD_ID");
-  if (!skipBuild || !existsSync(buildIdPath)) {
+  const composeProject = `hc-verify-${runId.toLowerCase().replace(/[^a-z0-9_-]/g, "-")}`;
+  const wouldBuild = !skipBuild || !existsSync(buildIdPath);
+
+  if (dryRun) {
+    console.log(
+      JSON.stringify(
+        {
+          dryRun: true,
+          runId,
+          port,
+          pgPort,
+          smtpPort,
+          mailpitPort,
+          composeProject,
+          scratchDir,
+          evidenceDir,
+          wouldBuild,
+        },
+        null,
+        2
+      )
+    );
+    return;
+  }
+
+  if (wouldBuild) {
     runSync("npm", ["run", "build"]);
   }
   const buildId = readFileSync(buildIdPath, "utf8").trim();
@@ -272,7 +394,6 @@ async function handleLaunch(flags) {
   const cookiesDir = path.join(scratchDir, "cookies");
   const logsDir = path.join(scratchDir, "logs");
   const composeFile = path.join(scratchDir, "compose.yml");
-  const composeProject = `hc-verify-${runId.toLowerCase().replace(/[^a-z0-9_-]/g, "-")}`;
 
   mkdirSync(cookiesDir, { recursive: true });
   mkdirSync(logsDir, { recursive: true });
@@ -415,7 +536,9 @@ async function handleLaunch(flags) {
 async function handleDoctor(flags) {
   const runId = typeof flags["run-id"] === "string" ? flags["run-id"] : "";
   if (!runId) {
-    throw new Error("--run-id is required");
+    throw new Error(
+      `--run-id is required.\nExample: ${CLI_INVOCATION} doctor --run-id verify-1`
+    );
   }
   const state = readState(runId);
 
@@ -535,11 +658,17 @@ async function handleRequest(flags) {
   const method = typeof flags.method === "string" ? flags.method.toUpperCase() : "GET";
   const reqPath = typeof flags.path === "string" ? flags.path : "";
   const actor = typeof flags.actor === "string" ? flags.actor : null;
-  const body = typeof flags.body === "string" ? flags.body : undefined;
+  let body = typeof flags.body === "string" ? flags.body : undefined;
   const savePath = typeof flags.save === "string" ? flags.save : null;
 
   if (!runId || !reqPath) {
-    throw new Error("--run-id and --path are required");
+    throw new Error(
+      `--run-id and --path are required.\nExample: ${CLI_INVOCATION} request --run-id verify-1 --method GET --path /api/v1/health`
+    );
+  }
+
+  if (body === "-") {
+    body = readFileSync(0, "utf8").trim();
   }
 
   const state = readState(runId);
@@ -609,11 +738,17 @@ async function handleRequest(flags) {
 
 async function handleSql(flags) {
   const runId = typeof flags["run-id"] === "string" ? flags["run-id"] : "";
-  const query = typeof flags.query === "string" ? flags.query : "";
+  let query = typeof flags.query === "string" ? flags.query : "";
   const savePath = typeof flags.save === "string" ? flags.save : null;
 
+  if (query === "-") {
+    query = readFileSync(0, "utf8").trim();
+  }
+
   if (!runId || !query) {
-    throw new Error("--run-id and --query are required");
+    throw new Error(
+      `--run-id and --query are required.\nExample: ${CLI_INVOCATION} sql --run-id verify-1 --query 'SELECT COUNT(*) FROM "User";'`
+    );
   }
 
   const state = readState(runId);
@@ -643,14 +778,56 @@ async function handleSql(flags) {
 async function handleCleanup(flags) {
   const runId = typeof flags["run-id"] === "string" ? flags["run-id"] : "";
   if (!runId) {
-    throw new Error("--run-id is required");
+    throw new Error(
+      `--run-id is required.\nExample: ${CLI_INVOCATION} cleanup --run-id verify-1`
+    );
   }
+
+  if (flags["dry-run"]) {
+    const scratchDir = getScratchDir(runId);
+    const statePath = getStatePath(runId);
+    const exists = existsSync(statePath);
+    const state = exists ? JSON.parse(readFileSync(statePath, "utf8")) : null;
+    console.log(
+      JSON.stringify(
+        {
+          dryRun: true,
+          runId,
+          exists,
+          wouldStopPid: state?.nextPid ?? null,
+          wouldTeardownComposeProject: state?.composeProject ?? null,
+          wouldRemoveScratchDir: existsSync(scratchDir) ? scratchDir : null,
+          evidenceDir: state?.evidenceDir ?? path.join("/tmp", "hc-verify-evidence", runId),
+        },
+        null,
+        2
+      )
+    );
+    return;
+  }
+
   const result = await cleanupRun(runId);
   console.log(JSON.stringify(result, null, 2));
 }
 
 async function main() {
-  const { command, flags } = parseArgs(process.argv.slice(2));
+  const argv = process.argv.slice(2);
+  if (argv.length === 0 || argv[0] === "--help" || argv[0] === "-h") {
+    console.log(TOP_LEVEL_HELP);
+    process.exit(argv.length === 0 ? 1 : 0);
+  }
+
+  const { command, flags } = parseArgs(argv);
+  if (flags.help) {
+    const helpText = COMMAND_HELP[command];
+    if (!helpText) {
+      console.error(`Unknown command: ${command}\n\n${TOP_LEVEL_HELP}`);
+      process.exit(1);
+    }
+    console.log(helpText);
+    return;
+  }
+
   if (command === "launch") {
     await handleLaunch(flags);
     return;
@@ -671,7 +848,7 @@ async function main() {
     await handleCleanup(flags);
     return;
   }
-  throw new Error("Usage: verify-app.mjs <launch|doctor|request|sql|cleanup> [options]");
+  throw new Error(`Unknown command "${command}".\n\n${TOP_LEVEL_HELP}`);
 }
 
 main().catch((error) => {
