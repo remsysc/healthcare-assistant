@@ -1,6 +1,7 @@
 import { Activity, ShieldCheck, Users } from "lucide-react";
 import { redirect } from "next/navigation";
 import { AdminConsole } from "@/components/admin/admin-console";
+import { ClinicBoardManager } from "@/components/clinic-board/clinic-board-manager";
 import { ResourceEditorPanel } from "@/components/resources/resource-editor-panel";
 import { getRoleHomePath } from "@/core/auth/routes";
 import { db } from "@/lib/db";
@@ -80,6 +81,7 @@ export default async function AdminWorkspacePage() {
       </section>
 
       <AdminConsole currentUserId={session.user.userId} />
+      <ClinicBoardManager />
       <ResourceEditorPanel />
     </div>
   );

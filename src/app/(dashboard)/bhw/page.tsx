@@ -1,6 +1,7 @@
 import { FileText, UserPlus, Users } from "lucide-react";
 import { redirect } from "next/navigation";
 import { BhwAppointmentsPanel } from "@/components/appointments/bhw-appointments-panel";
+import { ClinicBoardManager } from "@/components/clinic-board/clinic-board-manager";
 import { BhwSearchAndRxPanel } from "@/components/patients/bhw-search-and-rx-panel";
 import {
   BhwWalkInPanel,
@@ -141,6 +142,7 @@ export default async function BhwWorkspacePage() {
       />
 
       <BhwWalkInPanel initialPatients={serializedPatients} />
+      <ClinicBoardManager />
     </div>
   );
 }

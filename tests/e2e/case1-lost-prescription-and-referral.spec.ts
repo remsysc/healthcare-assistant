@@ -9,7 +9,7 @@ test("Case 1: BHW searches lost prescription, exports PDF, verifies QR page, reg
   await loginViaUi(page, "bhw@barangay-health.local", "HealthCare123!", "/bhw");
 
   await page.locator("#bhw-patient-search-input").fill("BHC-2026-0001");
-  await page.getByRole("button", { name: "Search" }).click();
+  await page.getByRole("button", { name: "Search", exact: true }).click();
   await page.getByRole("button", { name: /Juan Dela Cruz/ }).click();
 
   await expect(page.getByText("Penicillin")).toBeVisible();
@@ -33,7 +33,7 @@ test("Case 1: BHW searches lost prescription, exports PDF, verifies QR page, reg
 
   await page.goto("/bhw");
   await page.locator("#bhw-patient-search-input").fill("BHC-2026-0001");
-  await page.getByRole("button", { name: "Search" }).click();
+  await page.getByRole("button", { name: "Search", exact: true }).click();
   await page.getByRole("button", { name: /Juan Dela Cruz/ }).click();
 
   await page
