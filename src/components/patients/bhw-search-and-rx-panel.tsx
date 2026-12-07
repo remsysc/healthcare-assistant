@@ -43,6 +43,12 @@ interface PatientReferral {
   createdAt: string;
 }
 
+interface AdherenceWindowSummary {
+  adherenceRate: number;
+  takenCount: number;
+  totalCount: number;
+}
+
 interface SelectedPatientDetail {
   patient: {
     id: string;
@@ -56,6 +62,10 @@ interface SelectedPatientDetail {
   };
   prescriptions: PatientPrescription[];
   referrals: PatientReferral[];
+  adherence?: {
+    adherence7d: AdherenceWindowSummary;
+    adherence30d: AdherenceWindowSummary;
+  };
 }
 
 export function BhwSearchAndRxPanel() {
@@ -256,6 +266,35 @@ export function BhwSearchAndRxPanel() {
               <p className="text-xs font-semibold">
                 Allergies: {selectedDetail.patient.allergies.join(", ")}
               </p>
+            </div>
+          ) : null}
+
+          {selectedDetail.adherence ? (
+            <div className="grid gap-2 sm:grid-cols-2 text-xs">
+              <div className="rounded-lg border border-slate-200 bg-white p-3">
+                <p className="font-semibold uppercase text-slate-600">
+                  7-day medication adherence
+                </p>
+                <p className="mt-1 text-base font-bold text-slate-900">
+                  {selectedDetail.adherence.adherence7d.adherenceRate}%
+                </p>
+                <p className="text-slate-600">
+                  {selectedDetail.adherence.adherence7d.takenCount} of{" "}
+                  {selectedDetail.adherence.adherence7d.totalCount} due doses taken
+                </p>
+              </div>
+              <div className="rounded-lg border border-slate-200 bg-white p-3">
+                <p className="font-semibold uppercase text-slate-600">
+                  30-day medication adherence
+                </p>
+                <p className="mt-1 text-base font-bold text-slate-900">
+                  {selectedDetail.adherence.adherence30d.adherenceRate}%
+                </p>
+                <p className="text-slate-600">
+                  {selectedDetail.adherence.adherence30d.takenCount} of{" "}
+                  {selectedDetail.adherence.adherence30d.totalCount} due doses taken
+                </p>
+              </div>
             </div>
           ) : null}
 

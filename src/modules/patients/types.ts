@@ -1,4 +1,5 @@
 import type { Prisma } from "@prisma/client";
+import type { AdherenceSummary } from "@/core/medications/schedule-calc";
 
 export const PUBLIC_PATIENT_SELECT = {
   id: true,
@@ -104,6 +105,10 @@ export interface PatientDetailResult {
   consultations: PatientConsultationSummary[];
   prescriptions: PatientPrescriptionSummary[];
   referrals: PatientReferralSummary[];
+  adherence?: {
+    adherence7d: AdherenceSummary;
+    adherence30d: AdherenceSummary;
+  };
 }
 
 export interface WalkInRegistrationResult {

@@ -9,6 +9,7 @@ import {
 import { db } from "@/lib/db";
 import { recordAuditEvent } from "@/modules/audit/service";
 import { hashPassword, verifyPassword } from "@/modules/auth/password";
+import { getPatientAdherenceMetrics } from "@/modules/reminders/service";
 import {
   generateClaimCode,
   generateNextPatientCode,
@@ -156,6 +157,31 @@ export async function getPatientDetail(
     metadata: { patientCode: patient.patientCode },
     ipAddress: meta.ipAddress,
   });
+
+  if (actor.role === "BHW" || actor.role === "PROFESSIONAL") {
+    const adherence = await getPatientAdherenceMetrics(patient.id);
+    await recordAuditEvent(db, {
+      actorId: actor.userId,
+      actorRole: actor.role,
+      action: "ADHERENCE_SUMMARY_VIEWED",
+      resourceType: "PatientProfile",
+      resourceId: patient.id,
+      metadata: {
+        patientCode: patient.patientCode,
+        adherence7dRate: adherence.adherence7d.adherenceRate,
+        adherence30dRate: adherence.adherence30d.adherenceRate,
+      },
+      ipAddress: meta.ipAddress,
+    });
+
+    return {
+      patient,
+      consultations,
+      prescriptions,
+      referrals,
+      adherence,
+    };
+  }
 
   return {
     patient,

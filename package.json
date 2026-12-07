@@ -15,7 +15,8 @@
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:seed": "tsx prisma/seed.ts",
-    "worker:reminders": "tsx scripts/reminder-worker.ts"
+    "worker:reminders": "tsx scripts/reminder-worker.ts",
+    "bench:nfr": "tsx scripts/benchmark-nfr.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.19.0",

@@ -41,6 +41,10 @@ export function ProfessionalConsultationPanel({
   const [selectedPatientId, setSelectedPatientId] = useState(
     patients[0]?.id ?? ""
   );
+  const [patientAdherence, setPatientAdherence] = useState<{
+    adherence7d: { adherenceRate: number; takenCount: number; totalCount: number };
+    adherence30d: { adherenceRate: number; takenCount: number; totalCount: number };
+  } | null>(null);
   const [selectedAppointmentId, setSelectedAppointmentId] = useState("");
   const [bpSystolic, setBpSystolic] = useState("");
   const [bpDiastolic, setBpDiastolic] = useState("");
@@ -84,6 +88,39 @@ export function ProfessionalConsultationPanel({
   useEffect(() => {
     void loadInProgress();
   }, [loadInProgress]);
+
+  useEffect(() => {
+    if (!selectedPatientId) {
+      setPatientAdherence(null);
+      return;
+    }
+    let active = true;
+    async function loadAdherence() {
+      try {
+        const res = await fetch(`/api/v1/patients/${selectedPatientId}`);
+        if (!res.ok || !active) {
+          return;
+        }
+        const data = (await res.json()) as {
+          adherence?: {
+            adherence7d: { adherenceRate: number; takenCount: number; totalCount: number };
+            adherence30d: { adherenceRate: number; takenCount: number; totalCount: number };
+          };
+        };
+        if (active) {
+          setPatientAdherence(data.adherence ?? null);
+        }
+      } catch {
+        if (active) {
+          setPatientAdherence(null);
+        }
+      }
+    }
+    void loadAdherence();
+    return () => {
+      active = false;
+    };
+  }, [selectedPatientId]);
 
   const selectedPatient = patients.find((p) => p.id === selectedPatientId) ?? null;
 
@@ -272,6 +309,30 @@ export function ProfessionalConsultationPanel({
               </p>
             </div>
           </div>
+          {patientAdherence ? (
+            <div className="sm:col-span-2 grid gap-2 sm:grid-cols-2 text-xs">
+              <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+                <p className="font-semibold uppercase text-slate-600">
+                  7-day adherence
+                </p>
+                <p className="mt-0.5 font-bold text-slate-900">
+                  {patientAdherence.adherence7d.adherenceRate}% (
+                  {patientAdherence.adherence7d.takenCount}/
+                  {patientAdherence.adherence7d.totalCount} taken)
+                </p>
+              </div>
+              <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+                <p className="font-semibold uppercase text-slate-600">
+                  30-day adherence
+                </p>
+                <p className="mt-0.5 font-bold text-slate-900">
+                  {patientAdherence.adherence30d.adherenceRate}% (
+                  {patientAdherence.adherence30d.takenCount}/
+                  {patientAdherence.adherence30d.totalCount} taken)
+                </p>
+              </div>
+            </div>
+          ) : null}
         </div>
       ) : null}
 
