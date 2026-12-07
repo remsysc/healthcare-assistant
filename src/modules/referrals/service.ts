@@ -90,6 +90,9 @@ export async function listReferrals(
     });
 
     if (!ownPatient) {
+      if (query.patientId) {
+        assertAuthorized(actor, "referral:read", null);
+      }
       assertAuthorized(actor, "referral:read", actor.userId);
       return { referrals: [] };
     }

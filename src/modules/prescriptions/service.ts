@@ -68,6 +68,9 @@ export async function listPrescriptions(
     });
 
     if (!ownProfile) {
+      if (query.patientId) {
+        assertAuthorized(actor, "prescription:read", null);
+      }
       assertAuthorized(actor, "prescription:read", actor.userId);
       return { prescriptions: [] };
     }

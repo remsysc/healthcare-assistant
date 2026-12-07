@@ -225,6 +225,9 @@ export async function listConsultations(
     });
 
     if (!ownProfile) {
+      if (query.patientId) {
+        assertAuthorized(actor, "consultation:read", null);
+      }
       assertAuthorized(actor, "consultation:read", actor.userId);
       return { consultations: [] };
     }

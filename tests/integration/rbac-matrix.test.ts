@@ -26,7 +26,7 @@ import { GET as patientsGet, POST as patientsPost } from "@/app/api/v1/patients/
 import { GET as referralsGet, POST as referralsPost } from "@/app/api/v1/referrals/route";
 import { GET as slotsGet, POST as slotsPost } from "@/app/api/v1/slots/route";
 import { GET as appointmentsGet, POST as appointmentsPost } from "@/app/api/v1/appointments/route";
-import { POST as consultationsPost } from "@/app/api/v1/consultations/route";
+import { GET as consultationsGet, POST as consultationsPost } from "@/app/api/v1/consultations/route";
 import { GET as prescriptionsGet } from "@/app/api/v1/prescriptions/route";
 import { GET as scheduleGet } from "@/app/api/v1/medications/schedule/route";
 import { POST as resourcesPost } from "@/app/api/v1/resources/route";
@@ -237,5 +237,31 @@ describe("P0 RBAC matrix across all route handlers", () => {
         )
       ).status
     ).toBe(403);
+  });
+
+  it("rejects unlinked citizens passing a foreign patientId with 403 across all patient-scoped GET endpoints", async () => {
+    const foreignPatient = await db.patientProfile.create({
+      data: {
+        patientCode: "BHC-2026-9999",
+        fullName: "Foreign Patient",
+        birthDate: new Date("1980-01-01T00:00:00.000Z"),
+        sex: "FEMALE",
+        createdById: bhwId,
+      },
+    });
+
+    await actAs(citizenId);
+    const pid = foreignPatient.id;
+    const responses = await Promise.all([
+      referralsGet(new Request(`http://localhost:3000/api/v1/referrals?patientId=${pid}`)),
+      appointmentsGet(new Request(`http://localhost:3000/api/v1/appointments?patientId=${pid}`)),
+      consultationsGet(new Request(`http://localhost:3000/api/v1/consultations?patientId=${pid}`)),
+      prescriptionsGet(new Request(`http://localhost:3000/api/v1/prescriptions?patientId=${pid}`)),
+      scheduleGet(new Request(`http://localhost:3000/api/v1/medications/schedule?patientId=${pid}`)),
+    ]);
+
+    for (const res of responses) {
+      expect(res.status).toBe(403);
+    }
   });
 });

@@ -181,6 +181,9 @@ export async function listAppointments(
     });
 
     if (!ownPatient) {
+      if (query.patientId) {
+        assertAuthorized(actor, "appointment:read", null);
+      }
       assertAuthorized(actor, "appointment:read", actor.userId);
       return { appointments: [] };
     }
