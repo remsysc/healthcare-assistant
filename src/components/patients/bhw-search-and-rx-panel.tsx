@@ -5,7 +5,6 @@ import {
   FileDown,
   Search,
   Send,
-  ShieldCheck,
 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 
@@ -225,10 +224,6 @@ export function BhwSearchAndRxPanel() {
             </p>
           </div>
         </div>
-        <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-surface-container-low px-3 py-1 font-label text-xs font-semibold text-on-surface-variant">
-          <ShieldCheck className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-          <span>PHI Access Logged (RA 10173)</span>
-        </span>
       </div>
 
       <form onSubmit={handleSearch} className="flex flex-col gap-3 sm:flex-row">

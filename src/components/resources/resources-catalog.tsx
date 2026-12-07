@@ -2,7 +2,6 @@
 
 import {
   AlertCircle,
-  CheckCircle2,
   PhoneCall,
   Printer,
   RotateCcw,
@@ -34,6 +33,18 @@ const CATEGORIES = [
   "EMERGENCY_RESPONSE",
   "GENERAL",
 ] as const;
+
+const CATEGORY_LABELS: Record<string, string> = {
+  ALL: "All Guides",
+  FIRST_AID: "First Aid",
+  CPR: "CPR",
+  EMERGENCY_RESPONSE: "Emergency Response",
+  GENERAL: "General",
+};
+
+function formatCategoryLabel(category: string): string {
+  return CATEGORY_LABELS[category] ?? category.replaceAll("_", " ");
+}
 
 function getCategoryBadge(category: string): string {
   if (category === "CPR") {
@@ -98,18 +109,18 @@ export function ResourcesCatalog() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-5 print:hidden">
         <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
           <div>
             <span className="font-label text-xs font-semibold uppercase tracking-wider text-tertiary">
-              Public Offline Emergency Library
+              Public Emergency Library
             </span>
             <h1 className="mt-1 font-display text-2xl font-bold text-on-surface sm:text-3xl">
               First Aid, CPR &amp; Emergency Guides
             </h1>
             <p className="mt-1 text-sm text-on-surface-variant">
               Step-by-step protocols aligned with DOH and AHA standards&mdash;free
-              for Barangay San Isidro residents, even offline.
+              for Barangay San Isidro residents.
             </p>
           </div>
           <div className="relative w-full sm:w-80">
@@ -148,7 +159,7 @@ export function ResourcesCatalog() {
                     : "border border-outline-variant/70 bg-surface-container-lowest text-on-surface-variant hover:border-primary-container hover:text-primary"
                 }`}
               >
-                {cat === "ALL" ? "All Guides" : cat.replace("_", " ")}
+                {formatCategoryLabel(cat)}
               </button>
             );
           })}
@@ -205,15 +216,12 @@ export function ResourcesCatalog() {
         <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
           <section
             aria-label="Available guides"
-            className="space-y-3 lg:col-span-4"
+            className="space-y-3 lg:col-span-4 print:hidden"
           >
             <div className="flex items-center justify-between px-1">
               <h2 className="font-label text-xs font-semibold uppercase tracking-wider text-on-surface-variant tabular-nums">
-                Offline Library ({resources.length})
+                Emergency Guides ({resources.length})
               </h2>
-              <span className="font-label text-xs font-semibold text-tertiary">
-                Cached
-              </span>
             </div>
 
             {resources.map((res) => {
@@ -224,10 +232,10 @@ export function ResourcesCatalog() {
                   type="button"
                   aria-pressed={isSelected}
                   onClick={() => setSelectedSlug(res.slug)}
-                  className={`w-full rounded-2xl bg-surface-container-lowest p-5 text-left shadow-xs transition-all ${
+                  className={`w-full rounded-2xl border p-5 text-left shadow-xs transition-all ${
                     isSelected
-                      ? "border-2 border-primary-container"
-                      : "border border-outline-variant/60 hover:border-primary-container"
+                      ? "border-primary-container bg-primary-fixed/15 ring-2 ring-primary-container/20"
+                      : "border-outline-variant/60 bg-surface-container-lowest hover:border-primary-container"
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
@@ -236,11 +244,7 @@ export function ResourcesCatalog() {
                         res.category
                       )}`}
                     >
-                      {res.category.replace("_", " ")}
-                    </span>
-                    <span className="inline-flex items-center gap-1 font-label text-xs font-semibold text-tertiary">
-                      <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Offline</span>
+                      {formatCategoryLabel(res.category)}
                     </span>
                   </div>
                   <h3 className="mt-3 font-display text-base font-bold text-on-surface">
@@ -257,7 +261,7 @@ export function ResourcesCatalog() {
           {selected ? (
             <section
               aria-label="Step-by-step guide viewer"
-              className="space-y-6 rounded-2xl border border-outline-variant/60 bg-surface-container-lowest p-6 shadow-xs sm:p-7 lg:col-span-8"
+              className="space-y-6 rounded-2xl border border-outline-variant/60 bg-surface-container-lowest p-6 shadow-xs sm:p-7 lg:col-span-8 print:col-span-12 print:border-0 print:p-0"
             >
               <div className="flex flex-col justify-between gap-4 rounded-2xl bg-error p-5 text-on-error sm:flex-row sm:items-center">
                 <div className="flex items-center gap-3.5">
@@ -287,7 +291,7 @@ export function ResourcesCatalog() {
                       selected.category
                     )}`}
                   >
-                    {selected.category.replace("_", " ")}
+                    {formatCategoryLabel(selected.category)}
                   </span>
                   <span className="inline-flex items-center gap-1 font-label text-xs font-semibold text-tertiary">
                     <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
@@ -330,7 +334,7 @@ export function ResourcesCatalog() {
                 <button
                   type="button"
                   onClick={() => window.print()}
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-4 py-2 font-label text-xs font-semibold text-on-surface transition-colors hover:bg-surface-container-low"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-4 py-2 font-label text-xs font-semibold text-on-surface transition-colors hover:bg-surface-container-low print:hidden"
                 >
                   <Printer className="h-4 w-4" aria-hidden="true" />
                   <span>Print Guide</span>

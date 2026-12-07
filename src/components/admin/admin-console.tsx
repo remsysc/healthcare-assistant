@@ -42,6 +42,18 @@ interface AdminHealthPayload {
   notificationsByStatus: Array<{ status: string; count: number }>;
 }
 
+const ROLE_LABELS: Record<string, string> = {
+  CITIZEN: "Resident",
+  BHW: "BHW",
+  PROFESSIONAL: "Clinician",
+  ADMIN: "Admin",
+};
+
+const STATUS_LABELS: Record<string, string> = {
+  ACTIVE: "Active",
+  DEACTIVATED: "Deactivated",
+};
+
 function getRoleBadge(role: string): string {
   if (role === "ADMIN") {
     return "bg-primary-fixed text-on-primary-fixed";
@@ -266,7 +278,14 @@ export function AdminConsole({ currentUserId }: { currentUserId: string }) {
               </p>
             </div>
           </div>
-        ) : null}
+        ) : (
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-busy="true">
+            <div className="h-20 animate-pulse rounded-xl bg-surface-container-low" />
+            <div className="h-20 animate-pulse rounded-xl bg-surface-container-low" />
+            <div className="h-20 animate-pulse rounded-xl bg-surface-container-low" />
+            <div className="h-20 animate-pulse rounded-xl bg-surface-container-low" />
+          </div>
+        )}
       </section>
 
       <section
@@ -279,7 +298,7 @@ export function AdminConsole({ currentUserId }: { currentUserId: string }) {
               <Users className="h-5 w-5" aria-hidden="true" />
             </div>
             <h2 className="font-display text-lg font-bold text-on-surface">
-              User &amp; RBAC management
+              User &amp; role management
             </h2>
           </div>
 
@@ -305,66 +324,90 @@ export function AdminConsole({ currentUserId }: { currentUserId: string }) {
               className="min-h-11 rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-2 text-xs text-on-surface"
             >
               <option value="">All roles</option>
-              <option value="CITIZEN">CITIZEN</option>
+              <option value="CITIZEN">Resident</option>
               <option value="BHW">BHW</option>
-              <option value="PROFESSIONAL">PROFESSIONAL</option>
-              <option value="ADMIN">ADMIN</option>
+              <option value="PROFESSIONAL">Clinician</option>
+              <option value="ADMIN">Admin</option>
             </select>
             <select
               aria-label="Filter users by status"
               value={userStatusFilter}
               onChange={(e) => setUserStatusFilter(e.target.value)}
-              className="min-h-11 rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-2 text-xs text-on-surface"
+              className="min-h-11 rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-2 text-sm text-on-surface"
             >
               <option value="">All statuses</option>
-              <option value="ACTIVE">ACTIVE</option>
-              <option value="DEACTIVATED">DEACTIVATED</option>
+              <option value="ACTIVE">Active</option>
+              <option value="DEACTIVATED">Deactivated</option>
             </select>
           </div>
         </div>
 
-        <form onSubmit={handleCreateUser} className="grid gap-2.5 sm:grid-cols-5">
-          <input
-            type="email"
-            required
-            placeholder="Email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className="min-h-11 rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3 py-2.5 text-xs text-on-surface"
-          />
-          <input
-            type="text"
-            required
-            placeholder="Full name"
-            value={fullName}
-            onChange={(e) => setFullName(e.target.value)}
-            className="min-h-11 rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3 py-2.5 text-xs text-on-surface"
-          />
-          <input
-            type="password"
-            required
-            minLength={8}
-            placeholder="Password (min 8)"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className="min-h-11 rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3 py-2.5 text-xs text-on-surface"
-          />
-          <select
-            aria-label="New user role"
-            value={role}
-            onChange={(e) =>
-              setRole(e.target.value as "CITIZEN" | "BHW" | "PROFESSIONAL" | "ADMIN")
-            }
-            className="min-h-11 rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-2.5 text-xs text-on-surface"
-          >
-            <option value="CITIZEN">CITIZEN</option>
-            <option value="BHW">BHW</option>
-            <option value="PROFESSIONAL">PROFESSIONAL</option>
-            <option value="ADMIN">ADMIN</option>
-          </select>
+        <form onSubmit={handleCreateUser} className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <div className="space-y-1">
+            <label htmlFor="admin-new-email" className="block font-label text-xs font-semibold text-on-surface-variant">
+              Email
+            </label>
+            <input
+              id="admin-new-email"
+              type="email"
+              required
+              placeholder="Email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="min-h-11 w-full rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3 py-2.5 text-sm text-on-surface"
+            />
+          </div>
+          <div className="space-y-1">
+            <label htmlFor="admin-new-name" className="block font-label text-xs font-semibold text-on-surface-variant">
+              Full name
+            </label>
+            <input
+              id="admin-new-name"
+              type="text"
+              required
+              placeholder="Full name"
+              value={fullName}
+              onChange={(e) => setFullName(e.target.value)}
+              className="min-h-11 w-full rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3 py-2.5 text-sm text-on-surface"
+            />
+          </div>
+          <div className="space-y-1">
+            <label htmlFor="admin-new-password" className="block font-label text-xs font-semibold text-on-surface-variant">
+              Password (min 8)
+            </label>
+            <input
+              id="admin-new-password"
+              type="password"
+              required
+              minLength={8}
+              placeholder="Password (min 8)"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="min-h-11 w-full rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3 py-2.5 text-sm text-on-surface"
+            />
+          </div>
+          <div className="space-y-1">
+            <label htmlFor="admin-new-role" className="block font-label text-xs font-semibold text-on-surface-variant">
+              Role
+            </label>
+            <select
+              id="admin-new-role"
+              aria-label="New user role"
+              value={role}
+              onChange={(e) =>
+                setRole(e.target.value as "CITIZEN" | "BHW" | "PROFESSIONAL" | "ADMIN")
+              }
+              className="min-h-11 w-full rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-2.5 text-sm text-on-surface"
+            >
+              <option value="CITIZEN">Resident</option>
+              <option value="BHW">BHW</option>
+              <option value="PROFESSIONAL">Clinician</option>
+              <option value="ADMIN">Admin</option>
+            </select>
+          </div>
           <button
             type="submit"
-            className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-primary-container px-4 py-2 font-label text-xs font-semibold text-on-primary shadow-xs hover:bg-primary"
+            className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-primary-container px-4 py-2 font-label text-xs font-semibold text-on-primary shadow-xs hover:bg-primary"
           >
             <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Create user</span>
@@ -391,19 +434,32 @@ export function AdminConsole({ currentUserId }: { currentUserId: string }) {
 
         <div className="divide-y divide-outline-variant/50">
           {users.length === 0 ? (
-            <p className="py-3 text-xs text-on-surface-variant">
-              No users match the active filter.
-            </p>
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-outline-variant/70 bg-surface-container-low/40 p-4 text-sm text-on-surface-variant">
+              <span>No users match the active filter.</span>
+              {(userSearch || userRoleFilter || userStatusFilter) ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setUserSearch("");
+                    setUserRoleFilter("");
+                    setUserStatusFilter("");
+                  }}
+                  className="inline-flex min-h-10 items-center rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 font-label text-xs font-semibold text-on-surface hover:bg-surface-container-low"
+                >
+                  Clear filters
+                </button>
+              ) : null}
+            </div>
           ) : (
             users.map((user) => (
               <div
                 key={user.id}
-                className="flex flex-wrap items-center justify-between gap-3 py-3.5 first:pt-1 last:pb-0 text-xs"
+                className="flex flex-wrap items-center justify-between gap-3 py-3.5 text-sm first:pt-1 last:pb-0"
               >
                 <div>
                   <p className="font-semibold text-on-surface">
                     {user.fullName}{" "}
-                    <span className="font-mono text-on-surface-variant">
+                    <span className="font-mono text-xs text-on-surface-variant">
                       ({user.email})
                     </span>
                   </p>
@@ -413,16 +469,22 @@ export function AdminConsole({ currentUserId }: { currentUserId: string }) {
                         user.role
                       )}`}
                     >
-                      {user.role}
+                      {ROLE_LABELS[user.role] ?? user.role}
                     </span>
                     <span
-                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-label text-xs font-semibold ${
+                      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-label text-xs font-semibold ${
                         user.status === "ACTIVE"
                           ? "bg-tertiary-fixed text-on-tertiary-fixed"
                           : "bg-error-container text-on-error-container"
                       }`}
                     >
-                      {user.status}
+                      <span
+                        className={`h-1.5 w-1.5 rounded-full ${
+                          user.status === "ACTIVE" ? "bg-tertiary" : "bg-error"
+                        }`}
+                        aria-hidden="true"
+                      />
+                      <span>{STATUS_LABELS[user.status] ?? user.status}</span>
                     </span>
                   </div>
                 </div>
@@ -478,7 +540,7 @@ export function AdminConsole({ currentUserId }: { currentUserId: string }) {
               <FileText className="h-5 w-5" aria-hidden="true" />
             </div>
             <h2 className="font-display text-lg font-bold text-on-surface">
-              Append-Only Audit Log (RA 10173)
+              Activity Log
             </h2>
             <span className="inline-flex items-center gap-1 rounded-full border border-outline-variant/60 bg-surface-container-low px-2.5 py-0.5 font-label text-xs font-semibold text-on-surface-variant">
               <Lock className="h-3 w-3" aria-hidden="true" />
@@ -490,65 +552,95 @@ export function AdminConsole({ currentUserId }: { currentUserId: string }) {
           </span>
         </div>
 
-        <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
-          <input
-            type="text"
-            aria-label="Filter audit logs by action"
-            placeholder="Filter action"
-            value={actionFilter}
-            onChange={(e) => {
-              setActionFilter(e.target.value);
-              setAuditPage(1);
-            }}
-            className="min-h-11 rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3 py-2 text-xs text-on-surface"
-          />
-          <input
-            type="text"
-            aria-label="Filter audit logs by resource type"
-            placeholder="Resource type"
-            value={resourceFilter}
-            onChange={(e) => {
-              setResourceFilter(e.target.value);
-              setAuditPage(1);
-            }}
-            className="min-h-11 rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3 py-2 text-xs text-on-surface"
-          />
-          <select
-            aria-label="Filter audit logs by actor"
-            value={actorFilter}
-            onChange={(e) => {
-              setActorFilter(e.target.value);
-              setAuditPage(1);
-            }}
-            className="min-h-11 rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-2 text-xs text-on-surface"
-          >
-            <option value="">All actors</option>
-            {allUsers.map((u) => (
-              <option key={u.id} value={u.id}>
-                {u.fullName} ({u.role})
-              </option>
-            ))}
-          </select>
-          <input
-            type="date"
-            aria-label="Audit logs from date"
-            value={fromDate}
-            onChange={(e) => {
-              setFromDate(e.target.value);
-              setAuditPage(1);
-            }}
-            className="min-h-11 rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3 py-2 text-xs text-on-surface"
-          />
-          <input
-            type="date"
-            aria-label="Audit logs to date"
-            value={toDate}
-            onChange={(e) => {
-              setToDate(e.target.value);
-              setAuditPage(1);
-            }}
-            className="min-h-11 rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3 py-2 text-xs text-on-surface"
-          />
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <div className="space-y-1">
+            <label htmlFor="audit-action" className="block font-label text-xs font-semibold text-on-surface-variant">
+              Action
+            </label>
+            <input
+              id="audit-action"
+              type="text"
+              aria-label="Filter audit logs by action"
+              placeholder="Filter action"
+              value={actionFilter}
+              onChange={(e) => {
+                setActionFilter(e.target.value);
+                setAuditPage(1);
+              }}
+              className="min-h-11 w-full rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3 py-2 text-sm text-on-surface"
+            />
+          </div>
+          <div className="space-y-1">
+            <label htmlFor="audit-resource" className="block font-label text-xs font-semibold text-on-surface-variant">
+              Resource type
+            </label>
+            <input
+              id="audit-resource"
+              type="text"
+              aria-label="Filter audit logs by resource type"
+              placeholder="Resource type"
+              value={resourceFilter}
+              onChange={(e) => {
+                setResourceFilter(e.target.value);
+                setAuditPage(1);
+              }}
+              className="min-h-11 w-full rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3 py-2 text-sm text-on-surface"
+            />
+          </div>
+          <div className="space-y-1">
+            <label htmlFor="audit-actor" className="block font-label text-xs font-semibold text-on-surface-variant">
+              Actor
+            </label>
+            <select
+              id="audit-actor"
+              aria-label="Filter audit logs by actor"
+              value={actorFilter}
+              onChange={(e) => {
+                setActorFilter(e.target.value);
+                setAuditPage(1);
+              }}
+              className="min-h-11 w-full rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-2 text-xs text-on-surface"
+            >
+              <option value="">All actors</option>
+              {allUsers.map((u) => (
+                <option key={u.id} value={u.id}>
+                  {u.fullName} ({u.role})
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="space-y-1">
+            <label htmlFor="audit-from" className="block font-label text-xs font-semibold text-on-surface-variant">
+              From date
+            </label>
+            <input
+              id="audit-from"
+              type="date"
+              aria-label="Audit logs from date"
+              value={fromDate}
+              onChange={(e) => {
+                setFromDate(e.target.value);
+                setAuditPage(1);
+              }}
+              className="min-h-11 w-full rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3 py-2 text-xs text-on-surface"
+            />
+          </div>
+          <div className="space-y-1">
+            <label htmlFor="audit-to" className="block font-label text-xs font-semibold text-on-surface-variant">
+              To date
+            </label>
+            <input
+              id="audit-to"
+              type="date"
+              aria-label="Audit logs to date"
+              value={toDate}
+              onChange={(e) => {
+                setToDate(e.target.value);
+                setAuditPage(1);
+              }}
+              className="min-h-11 w-full rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3 py-2 text-xs text-on-surface"
+            />
+          </div>
         </div>
 
         <div className="divide-y divide-outline-variant/50 text-xs">

@@ -181,7 +181,7 @@ export function RegisterForm() {
           <p className="font-label text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
             Resident Health Profile
           </p>
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
               <label
                 htmlFor="reg-birth-date"
@@ -217,92 +217,97 @@ export function RegisterForm() {
                 <option value="OTHER">Other</option>
               </select>
             </div>
-
-            <div className="space-y-1.5">
-              <label
-                htmlFor="reg-blood-type"
-                className="block font-label text-xs font-semibold text-on-surface"
-              >
-                Blood type
-              </label>
-              <input
-                id="reg-blood-type"
-                type="text"
-                placeholder="O+"
-                value={bloodType}
-                onChange={(e) => setBloodType(e.target.value)}
-                className="min-h-11 w-full rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3 py-2.5 text-sm text-on-surface placeholder:text-outline focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary-container/30"
-              />
-            </div>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <label
-                htmlFor="reg-phone"
-                className="block font-label text-xs font-semibold text-on-surface"
-              >
-                Phone
-              </label>
-              <input
-                id="reg-phone"
-                type="tel"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder="+63917..."
-                className="min-h-11 w-full rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3 py-2.5 text-sm text-on-surface placeholder:text-outline focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary-container/30"
-              />
+          <div className="space-y-3 rounded-xl border border-outline-variant/50 bg-surface-container-low/40 p-4">
+            <p className="font-label text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
+              Optional Contact &amp; Medical Details
+            </p>
+            <div className="grid gap-3 sm:grid-cols-3">
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="reg-blood-type"
+                  className="block font-label text-xs font-semibold text-on-surface"
+                >
+                  Blood type
+                </label>
+                <input
+                  id="reg-blood-type"
+                  type="text"
+                  placeholder="O+"
+                  value={bloodType}
+                  onChange={(e) => setBloodType(e.target.value)}
+                  className="min-h-11 w-full rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-2.5 text-sm text-on-surface placeholder:text-outline focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-container/30"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="reg-phone"
+                  className="block font-label text-xs font-semibold text-on-surface"
+                >
+                  Phone
+                </label>
+                <input
+                  id="reg-phone"
+                  type="tel"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="+63917..."
+                  className="min-h-11 w-full rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-2.5 text-sm text-on-surface placeholder:text-outline focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-container/30"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="reg-address"
+                  className="block font-label text-xs font-semibold text-on-surface"
+                >
+                  Address
+                </label>
+                <input
+                  id="reg-address"
+                  type="text"
+                  value={address}
+                  onChange={(e) => setAddress(e.target.value)}
+                  placeholder="Purok 2, Brgy. San Isidro"
+                  className="min-h-11 w-full rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-2.5 text-sm text-on-surface placeholder:text-outline focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-container/30"
+                />
+              </div>
             </div>
 
-            <div className="space-y-1.5">
-              <label
-                htmlFor="reg-address"
-                className="block font-label text-xs font-semibold text-on-surface"
-              >
-                Address
-              </label>
-              <input
-                id="reg-address"
-                type="text"
-                value={address}
-                onChange={(e) => setAddress(e.target.value)}
-                placeholder="Purok 2, Brgy. San Isidro, Cabuyao"
-                className="min-h-11 w-full rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3 py-2.5 text-sm text-on-surface placeholder:text-outline focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary-container/30"
-              />
-            </div>
-          </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="reg-ec-name"
+                  className="block font-label text-xs font-semibold text-on-surface"
+                >
+                  Emergency contact name
+                </label>
+                <input
+                  id="reg-ec-name"
+                  type="text"
+                  value={emergencyContactName}
+                  onChange={(e) => setEmergencyContactName(e.target.value)}
+                  className="min-h-11 w-full rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-2.5 text-sm text-on-surface focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-container/30"
+                />
+              </div>
 
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <label
-                htmlFor="reg-ec-name"
-                className="block font-label text-xs font-semibold text-on-surface"
-              >
-                Emergency contact name
-              </label>
-              <input
-                id="reg-ec-name"
-                type="text"
-                value={emergencyContactName}
-                onChange={(e) => setEmergencyContactName(e.target.value)}
-                className="min-h-11 w-full rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3 py-2.5 text-sm text-on-surface focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary-container/30"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <label
-                htmlFor="reg-ec-phone"
-                className="block font-label text-xs font-semibold text-on-surface"
-              >
-                Emergency contact phone
-              </label>
-              <input
-                id="reg-ec-phone"
-                type="tel"
-                value={emergencyContactPhone}
-                onChange={(e) => setEmergencyContactPhone(e.target.value)}
-                className="min-h-11 w-full rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3 py-2.5 text-sm text-on-surface focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary-container/30"
-              />
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="reg-ec-phone"
+                  className="block font-label text-xs font-semibold text-on-surface"
+                >
+                  Emergency contact phone
+                </label>
+                <input
+                  id="reg-ec-phone"
+                  type="tel"
+                  value={emergencyContactPhone}
+                  onChange={(e) => setEmergencyContactPhone(e.target.value)}
+                  className="min-h-11 w-full rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-2.5 text-sm text-on-surface focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-container/30"
+                />
+              </div>
             </div>
           </div>
         </div>

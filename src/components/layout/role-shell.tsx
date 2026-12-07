@@ -5,9 +5,9 @@ import {
   BellRing,
   BookOpenCheck,
   CalendarClock,
-  CheckCircle2,
   FileText,
   Home,
+  Pill,
   ShieldCheck,
   Stethoscope,
   UserCheck,
@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import type { UserRole } from "@/core/auth/rbac";
 import { getRoleHomePath } from "@/core/auth/routes";
 import { LogoutButton } from "@/components/auth/logout-button";
@@ -27,6 +27,7 @@ interface NavModuleItem {
   label: string;
   href: string;
   matchPath: string;
+  hash?: string;
   icon: LucideIcon;
   isDefaultSection?: boolean;
 }
@@ -37,19 +38,22 @@ const ROLE_MODULES: Record<UserRole, NavModuleItem[]> = {
       label: "Medication Schedule",
       href: "/citizen#schedule",
       matchPath: "/citizen",
+      hash: "#schedule",
       icon: BellRing,
       isDefaultSection: true,
     },
     {
       label: "Appointments",
       href: "/citizen#appointments",
-      matchPath: "/citizen#appointments",
+      matchPath: "/citizen",
+      hash: "#appointments",
       icon: CalendarClock,
     },
     {
       label: "Prescriptions",
       href: "/citizen#prescriptions",
-      matchPath: "/citizen#prescriptions",
+      matchPath: "/citizen",
+      hash: "#prescriptions",
       icon: FileText,
     },
     {
@@ -61,7 +65,8 @@ const ROLE_MODULES: Record<UserRole, NavModuleItem[]> = {
     {
       label: "Profile & Claim",
       href: "/citizen#profile",
-      matchPath: "/citizen#profile",
+      matchPath: "/citizen",
+      hash: "#profile",
       icon: UserCheck,
     },
   ],
@@ -70,20 +75,30 @@ const ROLE_MODULES: Record<UserRole, NavModuleItem[]> = {
       label: "Patient & Rx Lookup",
       href: "/bhw#search-rx",
       matchPath: "/bhw",
+      hash: "#search-rx",
       icon: FileText,
       isDefaultSection: true,
     },
     {
       label: "Clinic Queue",
       href: "/bhw#appointments",
-      matchPath: "/bhw#appointments",
+      matchPath: "/bhw",
+      hash: "#appointments",
       icon: CalendarClock,
     },
     {
       label: "Register Walk-In",
       href: "/bhw#walk-in",
-      matchPath: "/bhw#walk-in",
+      matchPath: "/bhw",
+      hash: "#walk-in",
       icon: Users,
+    },
+    {
+      label: "Clinic Board",
+      href: "/bhw#clinic-board",
+      matchPath: "/bhw",
+      hash: "#clinic-board",
+      icon: Pill,
     },
   ],
   PROFESSIONAL: [
@@ -91,13 +106,15 @@ const ROLE_MODULES: Record<UserRole, NavModuleItem[]> = {
       label: "Consultations & Rx",
       href: "/professional#consultations",
       matchPath: "/professional",
+      hash: "#consultations",
       icon: Stethoscope,
       isDefaultSection: true,
     },
     {
       label: "Availability & Queue",
       href: "/professional#slots",
-      matchPath: "/professional#slots",
+      matchPath: "/professional",
+      hash: "#slots",
       icon: CalendarClock,
     },
   ],
@@ -106,25 +123,36 @@ const ROLE_MODULES: Record<UserRole, NavModuleItem[]> = {
       label: "Operations Overview",
       href: "/admin#health",
       matchPath: "/admin",
+      hash: "#health",
       icon: Activity,
       isDefaultSection: true,
     },
     {
-      label: "User & RBAC Accounts",
+      label: "User Accounts",
       href: "/admin#users",
-      matchPath: "/admin#users",
+      matchPath: "/admin",
+      hash: "#users",
       icon: Users,
     },
     {
       label: "Audit Logs",
       href: "/admin#audit",
-      matchPath: "/admin#audit",
+      matchPath: "/admin",
+      hash: "#audit",
       icon: FileText,
+    },
+    {
+      label: "Clinic Board",
+      href: "/admin#clinic-board",
+      matchPath: "/admin",
+      hash: "#clinic-board",
+      icon: Pill,
     },
     {
       label: "Manage Guides",
       href: "/admin#resource-editor",
-      matchPath: "/admin#resource-editor",
+      matchPath: "/admin",
+      hash: "#resource-editor",
       icon: BookOpenCheck,
     },
   ],
@@ -132,32 +160,28 @@ const ROLE_MODULES: Record<UserRole, NavModuleItem[]> = {
 
 const ROLE_BADGE_META: Record<
   UserRole,
-  { tag: string; subtitle: string; footerText: string; badgeClass: string }
+  { tag: string; subtitle: string; badgeClass: string }
 > = {
   CITIZEN: {
     tag: "RESIDENT",
     subtitle: "Citizen / Patient",
-    footerText: "Offline Cache Ready",
     badgeClass:
       "bg-secondary-fixed/80 text-on-secondary-fixed border border-secondary-fixed-dim",
   },
   BHW: {
     tag: "BHW DESK",
     subtitle: "Barangay Health Worker",
-    footerText: "RA 10173 Audit Enabled",
     badgeClass: "bg-primary-fixed text-on-primary-fixed",
   },
   PROFESSIONAL: {
     tag: "CLINICIAN",
     subtitle: "Healthcare Professional",
-    footerText: "Clinical Audit Enabled",
     badgeClass:
       "bg-secondary-fixed/80 text-on-secondary-fixed border border-secondary-fixed-dim",
   },
   ADMIN: {
     tag: "ADMIN",
     subtitle: "System Administrator",
-    footerText: "RA 10173 Compliant",
     badgeClass: "bg-primary-fixed text-on-primary-fixed",
   },
 };
@@ -170,17 +194,61 @@ export function RoleShell({
   children: ReactNode;
 }) {
   const pathname = usePathname();
+  const [activeHash, setActiveHash] = useState("");
   const navItems = ROLE_MODULES[user.role];
   const meta = ROLE_BADGE_META[user.role];
+  const showSubtitle =
+    meta.subtitle.trim().toLowerCase() !== user.fullName.trim().toLowerCase();
+
+  useEffect(() => {
+    function syncHash() {
+      setActiveHash(window.location.hash);
+    }
+    syncHash();
+    window.addEventListener("hashchange", syncHash);
+
+    const sectionHashes = navItems
+      .map((item) => item.hash)
+      .filter((hash): hash is string => Boolean(hash));
+    const observedElements = sectionHashes
+      .map((hash) => document.getElementById(hash.slice(1)))
+      .filter((el): el is HTMLElement => el !== null);
+
+    let observer: IntersectionObserver | null = null;
+    if (observedElements.length > 0 && typeof IntersectionObserver !== "undefined") {
+      observer = new IntersectionObserver(
+        (entries) => {
+          const visible = entries
+            .filter((entry) => entry.isIntersecting)
+            .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+          if (visible[0]?.target.id) {
+            setActiveHash(`#${visible[0].target.id}`);
+          }
+        },
+        { rootMargin: "-96px 0px -60% 0px", threshold: 0.05 }
+      );
+      for (const el of observedElements) {
+        observer.observe(el);
+      }
+    }
+
+    return () => {
+      window.removeEventListener("hashchange", syncHash);
+      observer?.disconnect();
+    };
+  }, [pathname, navItems]);
 
   function isNavItemActive(item: NavModuleItem): boolean {
     if (item.matchPath === "/resources") {
       return pathname.startsWith("/resources");
     }
-    if (item.isDefaultSection) {
-      return pathname === item.matchPath;
+    if (pathname !== item.matchPath) {
+      return false;
     }
-    return false;
+    if (activeHash) {
+      return item.hash === activeHash;
+    }
+    return Boolean(item.isDefaultSection);
   }
 
   return (
@@ -216,6 +284,7 @@ export function RoleShell({
               <Link
                 key={item.label}
                 href={item.href}
+                onClick={() => setActiveHash(item.hash ?? "")}
                 aria-current={active ? "page" : undefined}
                 className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl px-3.5 py-2 font-label text-xs font-semibold transition-colors ${
                   active
@@ -246,9 +315,11 @@ export function RoleShell({
             <p className="truncate font-display text-sm font-bold text-on-surface">
               {user.fullName}
             </p>
-            <p className="mt-0.5 truncate text-xs text-on-surface-variant">
-              {meta.subtitle}
-            </p>
+            {showSubtitle ? (
+              <p className="mt-0.5 truncate text-xs text-on-surface-variant">
+                {meta.subtitle}
+              </p>
+            ) : null}
             <p className="mt-0.5 truncate text-xs text-on-surface-variant">
               {user.email}
             </p>
@@ -262,6 +333,7 @@ export function RoleShell({
                 <Link
                   key={item.label}
                   href={item.href}
+                  onClick={() => setActiveHash(item.hash ?? "")}
                   aria-current={active ? "page" : undefined}
                   className={`flex min-h-11 items-center gap-3 rounded-xl px-3.5 py-2.5 font-label text-sm font-semibold transition-colors ${
                     active
@@ -277,20 +349,18 @@ export function RoleShell({
           </nav>
         </div>
 
-        <div className="mt-6 space-y-3 border-t border-outline-variant/50 pt-5">
-          <div className="flex items-center gap-2.5 rounded-xl bg-tertiary-fixed/60 px-3.5 py-2.5 font-label text-xs font-semibold text-on-tertiary-fixed">
-            <CheckCircle2 className="h-4 w-4 shrink-0 text-tertiary" aria-hidden="true" />
-            <span>{meta.footerText}</span>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
+        <div className="mt-6 space-y-2 border-t border-outline-variant/50 pt-5">
+          <div className="grid grid-cols-2 gap-2">
             <NotificationBell />
             <Link
               href="/"
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-2 font-label text-xs font-semibold text-on-surface-variant transition-colors hover:bg-surface-container-low hover:text-primary"
+              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-2 font-label text-xs font-semibold text-on-surface-variant transition-colors hover:bg-surface-container-low hover:text-primary"
             >
               <Home className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Home</span>
             </Link>
+          </div>
+          <div className="[&>button]:w-full [&>button]:justify-center">
             <LogoutButton />
           </div>
         </div>

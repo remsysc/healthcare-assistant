@@ -30,17 +30,39 @@ interface CitizenAppointment {
   };
 }
 
-function getStatusBadge(status: string): string {
-  if (status === "CONFIRMED") {
-    return "bg-tertiary-fixed text-on-tertiary-fixed";
+const STATUS_LABELS: Record<string, string> = {
+  REQUESTED: "Requested",
+  CONFIRMED: "Confirmed",
+  IN_PROGRESS: "In Progress",
+  COMPLETED: "Completed",
+  RESCHEDULED: "Rescheduled",
+  CANCELLED: "Cancelled",
+  NO_SHOW: "No-Show",
+};
+
+function getStatusBadge(status: string): { pill: string; dot: string } {
+  if (status === "CONFIRMED" || status === "COMPLETED") {
+    return {
+      pill: "bg-tertiary-fixed text-on-tertiary-fixed",
+      dot: "bg-tertiary",
+    };
   }
-  if (status === "REQUESTED" || status === "RESCHEDULED") {
-    return "bg-secondary-fixed text-on-secondary-fixed";
+  if (status === "REQUESTED" || status === "RESCHEDULED" || status === "IN_PROGRESS") {
+    return {
+      pill: "bg-secondary-fixed text-on-secondary-fixed",
+      dot: "bg-secondary",
+    };
   }
   if (status === "CANCELLED" || status === "NO_SHOW") {
-    return "bg-error-container text-on-error-container";
+    return {
+      pill: "bg-error-container text-on-error-container",
+      dot: "bg-error",
+    };
   }
-  return "bg-surface-container-high text-on-surface-variant";
+  return {
+    pill: "bg-surface-container-high text-on-surface-variant",
+    dot: "bg-outline",
+  };
 }
 
 export function CitizenAppointmentsPanel() {
@@ -200,13 +222,20 @@ export function CitizenAppointmentsPanel() {
         </span>
       </div>
 
-      <form onSubmit={handleBook} className="grid gap-3 md:grid-cols-12">
-        <div className="md:col-span-5">
+      <form onSubmit={handleBook} className="grid items-end gap-3 md:grid-cols-12">
+        <div className="space-y-1 md:col-span-5">
+          <label
+            htmlFor="citizen-slot-select"
+            className="block font-label text-xs font-semibold text-on-surface-variant"
+          >
+            Open clinic session
+          </label>
           <select
+            id="citizen-slot-select"
             aria-label="Open availability slot"
             value={selectedSlotId}
             onChange={(e) => setSelectedSlotId(e.target.value)}
-            className="w-full rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3.5 py-3 text-sm text-on-surface focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary-container/30"
+            className="min-h-11 w-full rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3.5 py-2.5 text-sm text-on-surface focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary-container/30"
           >
             {slots.length === 0 ? (
               <option value="">No open slots available</option>
@@ -225,14 +254,21 @@ export function CitizenAppointmentsPanel() {
           </select>
         </div>
 
-        <div className="md:col-span-4">
+        <div className="space-y-1 md:col-span-4">
+          <label
+            htmlFor="citizen-visit-reason"
+            className="block font-label text-xs font-semibold text-on-surface-variant"
+          >
+            Reason for visit
+          </label>
           <input
+            id="citizen-visit-reason"
             type="text"
             required
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             placeholder="Reason for visit"
-            className="w-full rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3.5 py-3 text-sm text-on-surface placeholder:text-outline focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary-container/30"
+            className="min-h-11 w-full rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3.5 py-2.5 text-sm text-on-surface placeholder:text-outline focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary-container/30"
           />
         </div>
 
@@ -241,7 +277,7 @@ export function CitizenAppointmentsPanel() {
             type="submit"
             disabled={!online || busy || slots.length === 0}
             title={!online ? "Unavailable while offline — read-only mode" : undefined}
-            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary-container px-4 py-3 font-label text-sm font-semibold text-on-primary shadow-xs transition-colors hover:bg-primary disabled:opacity-60"
+            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary-container px-4 py-2.5 font-label text-sm font-semibold text-on-primary shadow-xs transition-colors hover:bg-primary disabled:opacity-60"
           >
             <Send className="h-4 w-4" aria-hidden="true" />
             <span>{busy ? "Booking..." : "Request appointment"}</span>
@@ -269,21 +305,30 @@ export function CitizenAppointmentsPanel() {
 
       <div className="divide-y divide-outline-variant/50">
         {appointments.length === 0 ? (
-          <p className="py-2 text-xs text-on-surface-variant">
-            No appointments booked yet.
-          </p>
+          <div className="rounded-xl border border-dashed border-outline-variant/70 bg-surface-container-low/40 p-4 text-sm text-on-surface-variant">
+            <p className="font-medium text-on-surface">No appointments booked yet.</p>
+            <p className="mt-0.5 text-xs">
+              {slots.length > 0
+                ? "Choose an open session above to request a visit."
+                : "No online sessions are open right now. Walk-ins are welcome Mon–Sat, 8:00 AM–5:00 PM."}
+            </p>
+          </div>
         ) : (
-          appointments.map((appt) => (
+          appointments.map((appt) => {
+            const badge = getStatusBadge(appt.status);
+            return (
             <div key={appt.id} className="space-y-3 py-4 first:pt-1 last:pb-0">
               <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <span
-                      className={`inline-flex items-center rounded-full px-2.5 py-0.5 font-label text-xs font-semibold ${getStatusBadge(
-                        appt.status
-                      )}`}
+                      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-label text-xs font-semibold ${badge.pill}`}
                     >
-                      {appt.status}
+                      <span
+                        className={`h-1.5 w-1.5 rounded-full ${badge.dot}`}
+                        aria-hidden="true"
+                      />
+                      <span>{STATUS_LABELS[appt.status] ?? appt.status}</span>
                     </span>
                     {appt.queueNumber !== null ? (
                       <span className="rounded-full bg-surface-container-low px-2.5 py-0.5 font-label text-xs font-semibold text-on-surface-variant tabular-nums">
@@ -366,7 +411,8 @@ export function CitizenAppointmentsPanel() {
                 </div>
               ) : null}
             </div>
-          ))
+            );
+          })
         )}
       </div>
     </section>

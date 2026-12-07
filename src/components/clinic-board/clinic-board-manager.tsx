@@ -286,60 +286,90 @@ export function ClinicBoardManager() {
           className="space-y-3 rounded-2xl border border-outline-variant/50 bg-surface-container-low/50 p-5"
         >
           <div className="grid gap-3 sm:grid-cols-3">
-            <select
-              aria-label="Stock category"
-              value={stockCategory}
-              onChange={(e) => setStockCategory(e.target.value as StockCategory)}
-              className="rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3.5 py-2.5 text-xs text-on-surface"
-            >
-              {STOCK_CATEGORIES.map((cat) => (
-                <option key={cat} value={cat}>
-                  {STOCK_CATEGORY_META[cat].label}
-                </option>
-              ))}
-            </select>
-            <input
-              type="text"
-              required
-              placeholder="Medicine or vaccine name"
-              value={stockName}
-              onChange={(e) => setStockName(e.target.value)}
-              className="rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3.5 py-2.5 text-xs text-on-surface"
-            />
-            <select
-              aria-label="Stock status"
-              value={stockStatus}
-              onChange={(e) => setStockStatus(e.target.value as StockStatus)}
-              className="rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3.5 py-2.5 text-xs text-on-surface"
-            >
-              {STOCK_STATUSES.map((st) => (
-                <option key={st} value={st}>
-                  {STOCK_STATUS_META[st].label}
-                </option>
-              ))}
-            </select>
+            <div className="space-y-1">
+              <label htmlFor="stock-cat" className="block font-label text-xs font-semibold text-on-surface-variant">
+                Category
+              </label>
+              <select
+                id="stock-cat"
+                aria-label="Stock category"
+                value={stockCategory}
+                onChange={(e) => setStockCategory(e.target.value as StockCategory)}
+                className="min-h-11 w-full rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3.5 py-2.5 text-sm text-on-surface"
+              >
+                {STOCK_CATEGORIES.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {STOCK_CATEGORY_META[cat].label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="space-y-1">
+              <label htmlFor="stock-name" className="block font-label text-xs font-semibold text-on-surface-variant">
+                Item name
+              </label>
+              <input
+                id="stock-name"
+                type="text"
+                required
+                placeholder="Medicine or vaccine name"
+                value={stockName}
+                onChange={(e) => setStockName(e.target.value)}
+                className="min-h-11 w-full rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3.5 py-2.5 text-sm text-on-surface"
+              />
+            </div>
+            <div className="space-y-1">
+              <label htmlFor="stock-status" className="block font-label text-xs font-semibold text-on-surface-variant">
+                Availability status
+              </label>
+              <select
+                id="stock-status"
+                aria-label="Stock status"
+                value={stockStatus}
+                onChange={(e) => setStockStatus(e.target.value as StockStatus)}
+                className="min-h-11 w-full rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3.5 py-2.5 text-sm text-on-surface"
+              >
+                {STOCK_STATUSES.map((st) => (
+                  <option key={st} value={st}>
+                    {STOCK_STATUS_META[st].label}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
-            <input
-              type="text"
-              required
-              placeholder="Allocation detail (e.g. Hypertension • 30-day supply)"
-              value={stockDescription}
-              onChange={(e) => setStockDescription(e.target.value)}
-              className="rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3.5 py-2.5 text-xs text-on-surface"
-            />
-            <input
-              type="text"
-              placeholder="Optional status note (e.g. Restocking Thu)"
-              value={stockStatusNote}
-              onChange={(e) => setStockStatusNote(e.target.value)}
-              className="rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3.5 py-2.5 text-xs text-on-surface"
-            />
+            <div className="space-y-1">
+              <label htmlFor="stock-desc" className="block font-label text-xs font-semibold text-on-surface-variant">
+                Allocation details
+              </label>
+              <input
+                id="stock-desc"
+                type="text"
+                required
+                placeholder="Allocation detail (e.g. Hypertension • 30-day supply)"
+                value={stockDescription}
+                onChange={(e) => setStockDescription(e.target.value)}
+                className="min-h-11 w-full rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3.5 py-2.5 text-sm text-on-surface"
+              />
+            </div>
+            <div className="space-y-1">
+              <label htmlFor="stock-note" className="block font-label text-xs font-semibold text-on-surface-variant">
+                Status note (optional)
+              </label>
+              <input
+                id="stock-note"
+                type="text"
+                placeholder="Optional status note (e.g. Restocking Thu)"
+                value={stockStatusNote}
+                onChange={(e) => setStockStatusNote(e.target.value)}
+                className="min-h-11 w-full rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3.5 py-2.5 text-sm text-on-surface"
+              />
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-            <label className="flex cursor-pointer items-center gap-2 font-label text-xs font-semibold text-on-surface">
+            <label className="flex min-h-11 cursor-pointer items-center gap-2 font-label text-xs font-semibold text-on-surface">
               <input
                 type="checkbox"
                 checked={stockPublished}
@@ -351,7 +381,7 @@ export function ClinicBoardManager() {
             <button
               type="submit"
               disabled={stockBusy}
-              className="min-h-10 rounded-xl bg-primary-container px-5 py-2 font-label text-xs font-semibold text-on-primary shadow-xs hover:bg-primary disabled:opacity-60"
+              className="min-h-11 rounded-xl bg-primary-container px-5 py-2 font-label text-xs font-semibold text-on-primary shadow-xs hover:bg-primary disabled:opacity-60"
             >
               {stockBusy ? "Saving..." : "Add stock item"}
             </button>
@@ -386,9 +416,13 @@ export function ClinicBoardManager() {
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <span
-                  className={`rounded-full px-2.5 py-0.5 font-label text-xs font-semibold ${STOCK_STATUS_META[item.status].badgeClass}`}
+                  className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-label text-xs font-semibold ${STOCK_STATUS_META[item.status].badgeClass}`}
                 >
-                  {formatStockBadgeLabel(item.status, item.statusNote)}
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full ${STOCK_STATUS_META[item.status].dotClass}`}
+                    aria-hidden="true"
+                  />
+                  <span>{formatStockBadgeLabel(item.status, item.statusNote)}</span>
                 </span>
                 <select
                   aria-label={`Status for ${item.name}`}
@@ -452,41 +486,59 @@ export function ClinicBoardManager() {
           className="space-y-3 rounded-2xl border border-outline-variant/50 bg-surface-container-low/50 p-5"
         >
           <div className="grid gap-3 sm:grid-cols-3">
-            <select
-              aria-label="Advisory category"
-              value={advisoryCategory}
-              onChange={(e) =>
-                setAdvisoryCategory(e.target.value as AdvisoryCategory)
-              }
-              className="rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3.5 py-2.5 text-xs text-on-surface"
-            >
-              {ADVISORY_CATEGORIES.map((cat) => (
-                <option key={cat} value={cat}>
-                  {ADVISORY_CATEGORY_META[cat].label}
-                </option>
-              ))}
-            </select>
-            <input
-              type="text"
+            <div className="space-y-1">
+              <label htmlFor="advisory-cat" className="block font-label text-xs font-semibold text-on-surface-variant">
+                Category
+              </label>
+              <select
+                id="advisory-cat"
+                aria-label="Advisory category"
+                value={advisoryCategory}
+                onChange={(e) =>
+                  setAdvisoryCategory(e.target.value as AdvisoryCategory)
+                }
+                className="min-h-11 w-full rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3.5 py-2.5 text-sm text-on-surface"
+              >
+                {ADVISORY_CATEGORIES.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {ADVISORY_CATEGORY_META[cat].label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="space-y-1 sm:col-span-2">
+              <label htmlFor="advisory-title" className="block font-label text-xs font-semibold text-on-surface-variant">
+                Headline
+              </label>
+              <input
+                id="advisory-title"
+                type="text"
+                required
+                placeholder="Advisory headline"
+                value={advisoryTitle}
+                onChange={(e) => setAdvisoryTitle(e.target.value)}
+                className="min-h-11 w-full rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3.5 py-2.5 text-sm text-on-surface"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-1">
+            <label htmlFor="advisory-body" className="block font-label text-xs font-semibold text-on-surface-variant">
+              Announcement details
+            </label>
+            <textarea
+              id="advisory-body"
               required
-              placeholder="Advisory headline"
-              value={advisoryTitle}
-              onChange={(e) => setAdvisoryTitle(e.target.value)}
-              className="rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3.5 py-2.5 text-xs text-on-surface sm:col-span-2"
+              rows={2}
+              placeholder="Schedule, location, and instructions for residents"
+              value={advisoryBody}
+              onChange={(e) => setAdvisoryBody(e.target.value)}
+              className="w-full rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3.5 py-2.5 text-sm text-on-surface"
             />
           </div>
 
-          <textarea
-            required
-            rows={2}
-            placeholder="Schedule, location, and instructions for residents"
-            value={advisoryBody}
-            onChange={(e) => setAdvisoryBody(e.target.value)}
-            className="w-full rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3.5 py-2.5 text-xs text-on-surface"
-          />
-
           <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-            <label className="flex cursor-pointer items-center gap-2 font-label text-xs font-semibold text-on-surface">
+            <label className="flex min-h-11 cursor-pointer items-center gap-2 font-label text-xs font-semibold text-on-surface">
               <input
                 type="checkbox"
                 checked={advisoryPublished}
@@ -498,7 +550,7 @@ export function ClinicBoardManager() {
             <button
               type="submit"
               disabled={advisoryBusy}
-              className="min-h-10 rounded-xl bg-primary-container px-5 py-2 font-label text-xs font-semibold text-on-primary shadow-xs hover:bg-primary disabled:opacity-60"
+              className="min-h-11 rounded-xl bg-primary-container px-5 py-2 font-label text-xs font-semibold text-on-primary shadow-xs hover:bg-primary disabled:opacity-60"
             >
               {advisoryBusy ? "Saving..." : "Post advisory"}
             </button>
