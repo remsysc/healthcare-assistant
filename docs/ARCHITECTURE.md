@@ -100,11 +100,15 @@ flowchart LR
 
 ```text
 healthcare-assistant/
+├── .agents/
+│   └── skills/
+│       └── verify-healthcare-assistant/   # Verification skill, CLI runner, and 13 feature maps
 ├── docs/
 │   ├── HealthCare_Assistant_App_Diagrams.pdf
 │   ├── PRD.md
 │   ├── SPEC.md
-│   └── ARCHITECTURE.md
+│   ├── ARCHITECTURE.md
+│   └── SPRINTS.md
 ├── prisma/
 │   ├── schema.prisma
 │   ├── migrations/
@@ -112,62 +116,82 @@ healthcare-assistant/
 ├── public/
 │   ├── manifest.webmanifest           # PWA install metadata
 │   ├── sw.js                          # Offline read-only cache + Web Push handler
-│   └── icons/                         # PWA & clinical status icons
+│   └── icons/                         # PWA app icons (192x192, 512x512)
 ├── src/
 │   ├── core/                          # Pure TypeScript domain core (zero framework imports)
 │   │   ├── auth/
-│   │   │   └── rbac.ts                # Role-permission matrix & ownership predicates
+│   │   │   ├── rbac.ts                # Role-permission matrix & ownership predicates
+│   │   │   └── routes.ts              # Role home path mapping
 │   │   ├── patients/
 │   │   │   ├── patient-code.ts
 │   │   │   └── claim-policy.ts        # Walk-in claim expiry & state checks
 │   │   ├── appointments/
 │   │   │   └── state-machine.ts       # Appointment lifecycle transitions & invariants
+│   │   ├── prescriptions/
+│   │   │   └── reference-code.ts      # RX-YYYY-NNNNNN formatting & validation
 │   │   ├── medications/
 │   │   │   ├── dose-machine.ts        # PENDING / TAKEN / SKIPPED / SNOOZED transitions
 │   │   │   ├── schedule-calc.ts       # Clinic-timezone due time window & adherence math
 │   │   │   └── idempotency.ts         # Deterministic Notification idempotency keys
+│   │   ├── resources/
+│   │   │   └── slug.ts                # Resource slug normalization & validation
+│   │   ├── pwa/
+│   │   │   └── cache-policy.ts        # Service Worker route cacheability rules
 │   │   └── errors.ts                  # Typed DomainError hierarchy
 │   ├── modules/                       # Use-cases, Prisma transactions & AuditLog recording
+│   │   ├── audit/                     # Append-only AuditLog writer
 │   │   ├── auth/                      # Register, login, logout, Argon2id, session lookup
 │   │   ├── patients/                  # Walk-in creation, claim flow, search, clinical profile
+│   │   ├── referrals/                 # Patient referral creation, listing, and status updates
 │   │   ├── appointments/              # Slot CRUD, atomic booking, transition orchestration
 │   │   ├── consultations/             # Consultation + vitals + prescription issuance
 │   │   ├── prescriptions/             # Retrieval, verification, PDF export orchestration
 │   │   ├── reminders/                 # Dose logging + 60s idempotent reminder dispatcher
+│   │   ├── notifications/             # In-app notification inbox & appointment alerts
+│   │   ├── push/                      # Browser VAPID push subscription management
 │   │   ├── resources/                 # Educational resources catalog & authoring
 │   │   └── admin/                     # User management, system health, audit log queries
 │   ├── lib/                           # Infrastructure adapters
+│   │   ├── api-response.ts            # Zod parsing & DomainError HTTP mapping
 │   │   ├── db.ts                      # Prisma client singleton
 │   │   ├── env.ts                     # Zod-validated environment configuration
 │   │   ├── pdf.ts                     # Prescription PDF + QR generator
 │   │   ├── mailer.ts                  # Nodemailer SMTP / Mailpit transport
 │   │   ├── web-push.ts                # VAPID push sender
-│   │   └── offline-cache.ts           # Client IndexedDB wrapper (PHI wiped on logout)
+│   │   ├── offline-cache.ts           # Client IndexedDB wrapper (PHI wiped on logout)
+│   │   └── use-online-status.ts       # Browser online/offline status hook
 │   ├── components/                    # Compact, icon-first responsive UI components
-│   │   ├── layout/                    # App shell, role nav, offline banner, notification bell
+│   │   ├── layout/                    # App shell, role nav, PWA banner, notification bell
+│   │   ├── auth/
 │   │   ├── patients/
 │   │   ├── appointments/
+│   │   ├── consultations/
 │   │   ├── prescriptions/
 │   │   ├── medications/
 │   │   ├── resources/
 │   │   └── admin/
 │   └── app/                           # Next.js App Router pages & /api/v1 Route Handlers
-│       ├── (auth)/                    # Login, register, claim walk-in record
+│       ├── (auth)/                    # Login, register
 │       ├── (dashboard)/               # Role-aware workspace views
 │       │   ├── citizen/               # Schedule, prescriptions, appointments, guides
 │       │   ├── bhw/                   # Patient search, lost Rx PDF, walk-in reg, guides
 │       │   ├── professional/          # Slots, consultation queue, Rx editor, guides
-│       │   └── admin/                 # Users & RBAC, audit logs, system health
+│       │   ├── admin/                 # Users & RBAC, audit logs, system health
+│       │   ├── resources/             # Emergency guides catalog & authoring
+│       │   └── prescriptions/verify/[referenceCode]/  # QR verification view
 │       └── api/
-│           ├── v1/                    # Public authenticated REST APIs
+│           ├── v1/                    # Public authenticated REST APIs (resources uses [slugOrId])
 │           └── internal/reminders/    # Secret-protected reminder dispatch endpoint
 ├── tests/
 │   ├── unit/                          # Vitest tests for src/core/
 │   ├── integration/                   # Vitest tests against test PostgreSQL
 │   └── e2e/                           # Playwright specs for Cases 1–5 + offline PWA
 ├── scripts/
-│   └── reminder-worker.ts             # Optional local 60s polling loop calling dispatcher
+│   ├── check-no-comments.mjs          # AST-based zero-comment enforcement check
+│   ├── benchmark-nfr.ts               # Clinic-scale NFR latency & throughput benchmark
+│   └── reminder-worker.ts             # Local 60s polling loop calling dispatcher
 ├── docker-compose.yml                 # Local PostgreSQL 16 + Mailpit
+├── playwright.config.ts               # Playwright E2E runner configuration
 ├── package.json
 └── tsconfig.json
 ```
@@ -189,8 +213,8 @@ healthcare-assistant/
 - Use-cases throw typed `DomainError` subclasses (`UnauthorizedError`, `ForbiddenError`, `NotFoundError`, `ConflictError`, `InvalidTransitionError`), mapped deterministically in one shared API error handler to `{ error: { code, message, details? } }`.
 
 ### 5.4 Local Development & Demo Topology
-- **Docker Compose** runs `postgres:16` (port `5432`) and `mailpit` (SMTP `1025`, Web UI `8025`) so email reminders are inspectable live during defense/demo with zero external credentials.
-- **Next.js App** runs locally via `pnpm dev` / `pnpm start` alongside `scripts/reminder-worker.ts` (or system cron hitting `/api/internal/reminders/dispatch`).
+- **Podman Compose / Docker Compose** runs `postgres:16-alpine` (port `5432`) and `mailpit` (SMTP `1025`, Web UI `8025`) so email reminders are inspectable live during defense/demo with zero external credentials.
+- **Next.js App** runs locally via `npm run dev` / `npm run start` alongside `npm run worker:reminders` (or system cron hitting `/api/internal/reminders/dispatch`).
 - **PWA Verification:** Tested via production build (`next build && next start`) in Chromium so Service Worker caching and offline read-only mode can be verified live.
 
 ---

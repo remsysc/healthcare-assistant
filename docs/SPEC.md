@@ -11,13 +11,13 @@
 | --- | --- | --- |
 | **Framework & UI** | Next.js (App Router, TypeScript `strict: true`), Tailwind CSS, Lucide Icons | Single full-stack deployable for UI pages, Server Actions, and REST Route Handlers; compact icon-first UI. |
 | **Database & ORM** | PostgreSQL 16 + Prisma ORM | ACID transactions for slot booking and claim-code linking; strong schema typing and migrations. |
-| **Authentication** | Session table + HTTP-only cookies (`SameSite=Lax`), Argon2id (`@node-rs/argon2`) | Explicit server-side session revocation when an Admin deactivates an account; zero JWT revocation gaps. |
+| **Authentication** | Session table + HTTP-only cookies (`SameSite=Lax`), Argon2id (Node built-in `node:crypto`) | Explicit server-side session revocation when an Admin deactivates an account; zero JWT revocation gaps. |
 | **Validation** | `zod` | Strict runtime schema validation at every HTTP Route Handler, Server Action, and env config boundary. |
 | **PDF Generation** | `pdf-lib` (or `@react-pdf/renderer`) + `qrcode` | Deterministic server-side `application/pdf` generation for lost prescription retrieval (Case 1) with QR verification payload. |
 | **Notifications** | In-App DB Inbox + `web-push` (VAPID) + `nodemailer` (SMTP / Mailpit in dev) | Multi-channel medication reminders and appointment alerts with zero paid SMS dependencies. |
 | **PWA & Offline** | Custom Service Worker (`public/sw.js`) or `@serwist/next` + `idb` (IndexedDB) | App shell precache, stale-while-revalidate for Educational Resources, and offline read-only cache for active prescriptions. |
 | **Testing** | Vitest + Testing Library + Playwright | Pure domain unit tests, PostgreSQL-backed API integration tests, and browser E2E verification across Cases 1–5. |
-| **Local Infra** | Docker Compose (`postgres:16`, `mailpit`) | Reproducible local database and email inspection without external services. |
+| **Local Infra** | Podman Compose / Docker Compose (`postgres:16-alpine`, `mailpit`) | Reproducible local database and email inspection without external services. |
 
 ---
 
@@ -210,7 +210,7 @@ Standard HTTP codes: `200`, `201`, `400` (validation), `401` (unauthenticated), 
 
 ### 5.6 Educational Resources (Case 3)
 - `GET /api/v1/resources?category=...&q=...` — (`BHW`, `CITIZEN`, `PROFESSIONAL`, `ADMIN`) List published guides (staff/admin may include drafts).
-- `GET /api/v1/resources/:slug` — View full step-by-step guide.
+- `GET /api/v1/resources/:slug` — View full step-by-step guide (implemented alongside `PATCH /api/v1/resources/:id` in `[slugOrId]/route.ts`).
 - `POST /api/v1/resources` / `PATCH /api/v1/resources/:id` — (`ADMIN`, `PROFESSIONAL`) Create, update, publish, or archive educational guides.
 
 ### 5.7 Admin Operations & Internal Reminder Tick (Case 5)
@@ -253,6 +253,6 @@ Standard HTTP codes: `200`, `201`, `400` (validation), `401` (unauthenticated), 
 | Level | Tooling | Scope & Pass Gate |
 | --- | --- | --- |
 | **Unit Tests** | Vitest | 100% of `src/core/`: Appointment state machine, Medication dose state machine, Claim-code hashing/expiry rules, RBAC policy matrix, Reminder time-window math & idempotency key builder. Runs with zero DB/HTTP. |
-| **Integration Tests** | Vitest + Docker Test PostgreSQL | Every `/api/v1/*` Route Handler: auth cookie validation, 401/403 RBAC checks, atomic slot double-booking rejection, walk-in claim transaction, `AuditLog` assertions on PHI reads/writes, PDF byte/header output, and reminder idempotency under double-invocation. |
+| **Integration Tests** | Vitest + Containerized Test PostgreSQL | Every `/api/v1/*` Route Handler: auth cookie validation, 401/403 RBAC checks, atomic slot double-booking rejection, walk-in claim transaction, `AuditLog` assertions on PHI reads/writes, PDF byte/header output, and reminder idempotency under double-invocation. |
 | **End-to-End Tests** | Playwright (headless Chromium) | Full browser flows matching Cases 1–5: (1) BHW searches & exports lost prescription PDF + registers walk-in & referral; (2) Citizen claims walk-in record, views schedule, logs dose `TAKEN`; (3) BHW/Citizen reads CPR guide offline; (4) Citizen books slot → Professional completes consultation & issues prescription; (5) Admin changes role & inspects audit logs. |
 | **Static Checks** | TypeScript (`tsc --noEmit`), ESLint, `next build` | Zero type errors, zero lint errors, clean production PWA build before any commit or demo. |

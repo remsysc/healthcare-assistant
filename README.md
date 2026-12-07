@@ -33,6 +33,7 @@ npm run dev
 
 ```bash
 npx prisma validate
+npm run check:comments
 npm run typecheck
 npm run lint
 npm test
@@ -41,3 +42,8 @@ npm run bench:nfr
 npm run build
 npm run test:e2e
 ```
+
+## Reminder Worker & Verification Skill
+
+- Run the reminder polling worker locally with `npm run worker:reminders` (or `-- --once` for a single tick).
+- Use `.agents/skills/verify-healthcare-assistant/` (`scripts/verify-app.mjs`) to launch an isolated `podman-compose` + `next start` stack and capture durable verification evidence.
