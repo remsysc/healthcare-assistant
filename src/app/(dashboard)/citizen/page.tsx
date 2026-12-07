@@ -2,6 +2,7 @@ import { AlertTriangle, HeartPulse, UserCheck } from "lucide-react";
 import { redirect } from "next/navigation";
 import { CitizenContactForm } from "@/components/patients/citizen-contact-form";
 import { ClaimProfileForm } from "@/components/patients/claim-profile-form";
+import { CitizenPrescriptionsPanel } from "@/components/prescriptions/citizen-prescriptions-panel";
 import { getRoleHomePath } from "@/core/auth/routes";
 import { getCurrentUserWithProfile } from "@/modules/auth/service";
 import { requireSession } from "@/modules/auth/session";
@@ -92,6 +93,8 @@ export default async function CitizenWorkspacePage() {
           <ClaimProfileForm />
         )}
       </section>
+
+      {patientProfile ? <CitizenPrescriptionsPanel /> : null}
     </div>
   );
 }

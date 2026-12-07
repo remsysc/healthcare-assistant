@@ -12,15 +12,26 @@ export type PermissionAction =
   | "patient:issue_claim_code"
   | "patient:claim"
   | "referral:create"
+  | "referral:read"
+  | "referral:update"
+  | "slot:read"
   | "slot:manage_own"
+  | "appointment:read"
   | "appointment:request"
   | "appointment:manage"
   | "consultation:create"
+  | "consultation:read"
   | "prescription:issue"
   | "prescription:read"
+  | "prescription:update"
   | "prescription:pdf"
+  | "prescription:verify"
+  | "medication:read_schedule"
   | "dose:log_own"
+  | "notification:manage_own"
+  | "push:manage"
   | "resource:read_published"
+  | "resource:read_drafts"
   | "resource:write"
   | "admin:manage_users"
   | "admin:read_audit_logs"
@@ -37,10 +48,18 @@ const ROLE_ACTIONS: Record<UserRole, ReadonlySet<PermissionAction>> = {
     "patient:read",
     "patient:update_contact",
     "patient:claim",
+    "referral:read",
+    "slot:read",
+    "appointment:read",
     "appointment:request",
+    "consultation:read",
     "prescription:read",
     "prescription:pdf",
+    "prescription:verify",
+    "medication:read_schedule",
     "dose:log_own",
+    "notification:manage_own",
+    "push:manage",
     "resource:read_published",
   ]),
   BHW: new Set([
@@ -51,10 +70,19 @@ const ROLE_ACTIONS: Record<UserRole, ReadonlySet<PermissionAction>> = {
     "patient:update_contact",
     "patient:issue_claim_code",
     "referral:create",
+    "referral:read",
+    "referral:update",
+    "slot:read",
+    "appointment:read",
     "appointment:request",
     "appointment:manage",
+    "consultation:read",
     "prescription:read",
     "prescription:pdf",
+    "prescription:verify",
+    "medication:read_schedule",
+    "notification:manage_own",
+    "push:manage",
     "resource:read_published",
   ]),
   PROFESSIONAL: new Set([
@@ -63,17 +91,34 @@ const ROLE_ACTIONS: Record<UserRole, ReadonlySet<PermissionAction>> = {
     "patient:update_clinical",
     "patient:update_contact",
     "referral:create",
+    "referral:read",
+    "referral:update",
+    "slot:read",
     "slot:manage_own",
+    "appointment:read",
     "appointment:manage",
     "consultation:create",
+    "consultation:read",
     "prescription:issue",
     "prescription:read",
+    "prescription:update",
     "prescription:pdf",
+    "prescription:verify",
+    "medication:read_schedule",
+    "notification:manage_own",
+    "push:manage",
     "resource:read_published",
+    "resource:read_drafts",
     "resource:write",
   ]),
   ADMIN: new Set([
+    "referral:read",
+    "slot:read",
+    "appointment:read",
+    "notification:manage_own",
+    "push:manage",
     "resource:read_published",
+    "resource:read_drafts",
     "resource:write",
     "admin:manage_users",
     "admin:read_audit_logs",
@@ -84,8 +129,13 @@ const ROLE_ACTIONS: Record<UserRole, ReadonlySet<PermissionAction>> = {
 const OWNERSHIP_REQUIRED_FOR_CITIZEN: ReadonlySet<PermissionAction> = new Set([
   "patient:read",
   "patient:update_contact",
+  "referral:read",
+  "appointment:read",
+  "consultation:read",
   "prescription:read",
   "prescription:pdf",
+  "prescription:verify",
+  "medication:read_schedule",
   "dose:log_own",
 ]);
 

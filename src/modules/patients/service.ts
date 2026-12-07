@@ -410,3 +410,70 @@ export async function listRecentPatientsForStaff(
     select: PUBLIC_PATIENT_SELECT,
   });
 }
+
+const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+export interface PatientSearchMatch extends PublicPatientProfile {
+  _count: {
+    prescriptions: number;
+    consultations: number;
+  };
+}
+
+export async function searchPatients(
+  actor: ActorContext,
+  rawQuery: string,
+  meta: PatientRequestMeta
+): Promise<{ patients: PatientSearchMatch[] }> {
+  assertAuthorized(actor, "patient:search");
+
+  const query = rawQuery.trim();
+  if (!query) {
+    throw new ValidationError("Search query is required");
+  }
+
+  const orFilters: Prisma.PatientProfileWhereInput[] = [
+    { patientCode: { contains: query, mode: "insensitive" } },
+    { fullName: { contains: query, mode: "insensitive" } },
+  ];
+
+  if (ISO_DATE_PATTERN.test(query)) {
+    const startOfDay = new Date(`${query}T00:00:00.000Z`);
+    if (!Number.isNaN(startOfDay.getTime())) {
+      const endOfDay = new Date(startOfDay.getTime() + 24 * 60 * 60 * 1000);
+      orFilters.push({
+        birthDate: {
+          gte: startOfDay,
+          lt: endOfDay,
+        },
+      });
+    }
+  }
+
+  const patients = await db.patientProfile.findMany({
+    where: { OR: orFilters },
+    orderBy: [{ updatedAt: "desc" }],
+    take: 25,
+    select: {
+      ...PUBLIC_PATIENT_SELECT,
+      _count: {
+        select: {
+          prescriptions: true,
+          consultations: true,
+        },
+      },
+    },
+  });
+
+  await recordAuditEvent(db, {
+    actorId: actor.userId,
+    actorRole: actor.role,
+    action: "PATIENT_SEARCHED",
+    resourceType: "PatientProfile",
+    resourceId: "search",
+    metadata: { query, resultCount: patients.length },
+    ipAddress: meta.ipAddress,
+  });
+
+  return { patients };
+}

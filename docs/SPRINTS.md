@@ -17,7 +17,7 @@ The repository starts with the `0.1.0` modular monolith skeleton.
 | --- | --- | --- | --- | --- | --- | --- |
 | Week 1 | P0 | FR-1, FR-8 | Login, register, session RBAC, append-only audit writer, role shell | Yes | Done | Verified (17 unit, 3 integration, live HTTP) |
 | Week 2 | P0 | FR-2 | Patient profiles, BHW walk-in registration, and claim-code linking | Yes | Done | Verified (19 unit, 6 integration, live HTTP) |
-| Week 3 | P0 | FR-3 (P0) | Lost prescription search, referral logging, and PDF prescription export | Yes | Pending | Pending |
+| Week 3 | P0 | FR-3 (P0) | Lost prescription search, referral logging, and PDF prescription export | Yes | Done | Verified (21 unit, 9 integration) |
 | Week 4 | P0 | FR-4 | Professional availability slots and full appointment lifecycle | Yes | Pending | Pending |
 | Week 5 | P0 | FR-5 | Clinical consultations, vitals entry, and prescription issuance | Yes | Pending | Pending |
 | Week 6 | P0 | FR-6 (P0) | Medication schedule, in-app reminder dispatcher, and dose adherence | Yes | Pending | Pending |

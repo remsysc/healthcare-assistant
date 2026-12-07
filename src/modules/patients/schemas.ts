@@ -97,6 +97,11 @@ export const claimPatientSchema = z.object({
     }),
 });
 
+export const searchPatientsQuerySchema = z.object({
+  q: z.string().trim().min(1, "Search query is required").max(120),
+});
+
 export type CreateWalkInPatientInput = z.infer<typeof createWalkInPatientSchema>;
 export type UpdatePatientInput = z.infer<typeof updatePatientSchema>;
 export type ClaimPatientInput = z.infer<typeof claimPatientSchema>;
+export type SearchPatientsQuery = z.infer<typeof searchPatientsQuerySchema>;

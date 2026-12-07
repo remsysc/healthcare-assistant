@@ -1,5 +1,6 @@
 import { Users } from "lucide-react";
 import { redirect } from "next/navigation";
+import { BhwSearchAndRxPanel } from "@/components/patients/bhw-search-and-rx-panel";
 import {
   BhwWalkInPanel,
   type SerializedPatientProfile,
@@ -72,6 +73,8 @@ export default async function BhwWorkspacePage() {
           </div>
         </div>
       </section>
+
+      <BhwSearchAndRxPanel />
 
       <BhwWalkInPanel initialPatients={serializedPatients} />
     </div>

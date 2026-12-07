@@ -56,7 +56,7 @@ async function main() {
     passwordHash,
   });
 
-  await upsertDemoUser({
+  const doctor = await upsertDemoUser({
     email: "doctor@barangay-health.local",
     fullName: "Dr. Jose Reyes",
     role: UserRole.PROFESSIONAL,
@@ -70,7 +70,7 @@ async function main() {
     passwordHash,
   });
 
-  await prisma.patientProfile.upsert({
+  const samplePatient = await prisma.patientProfile.upsert({
     where: { patientCode: "BHC-2026-0001" },
     update: {
       userId: citizen.id,
@@ -92,6 +92,94 @@ async function main() {
       createdById: bhw.id,
     },
   });
+
+  const existingPrescription = await prisma.prescription.findUnique({
+    where: { referenceCode: "RX-2026-000001" },
+    select: { id: true },
+  });
+
+  if (!existingPrescription) {
+    const startDate = new Date();
+    startDate.setUTCHours(0, 0, 0, 0);
+    const endDate = new Date(startDate.getTime() + 30 * 24 * 60 * 60 * 1000);
+
+    const consultation = await prisma.consultation.create({
+      data: {
+        patientId: samplePatient.id,
+        professionalId: doctor.id,
+        bpSystolic: 138,
+        bpDiastolic: 88,
+        tempC: 36.6,
+        heartRate: 76,
+        weightKg: 68.5,
+        heightCm: 165,
+        chiefComplaint: "Routine blood pressure follow-up",
+        diagnosis: "Stage 1 Hypertension, controlled",
+        clinicalNotes: "Continue daily antihypertensive regimen and low-sodium diet.",
+      },
+    });
+
+    await prisma.prescription.create({
+      data: {
+        referenceCode: "RX-2026-000001",
+        consultationId: consultation.id,
+        patientId: samplePatient.id,
+        professionalId: doctor.id,
+        status: "ACTIVE",
+        expiresAt: endDate,
+        notes: "Monitor blood pressure daily at the barangay health station.",
+        items: {
+          create: [
+            {
+              medicationName: "Amlodipine",
+              dosage: "5mg",
+              frequency: "Once daily",
+              scheduleTimes: ["08:00"],
+              startDate,
+              endDate,
+              instructions: "Take 1 tablet every morning after breakfast.",
+              reminderEnabled: true,
+            },
+            {
+              medicationName: "Losartan",
+              dosage: "50mg",
+              frequency: "Twice daily",
+              scheduleTimes: ["08:00", "20:00"],
+              startDate,
+              endDate,
+              instructions: "Take 1 tablet in the morning and 1 tablet in the evening.",
+              reminderEnabled: true,
+            },
+          ],
+        },
+      },
+    });
+  }
+
+  const existingSlotCount = await prisma.availabilitySlot.count({
+    where: { professionalId: doctor.id, startTime: { gt: new Date() } },
+  });
+
+  if (existingSlotCount === 0) {
+    const tomorrow = new Date();
+    tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
+    tomorrow.setUTCHours(1, 0, 0, 0);
+
+    await prisma.availabilitySlot.createMany({
+      data: [
+        {
+          professionalId: doctor.id,
+          startTime: tomorrow,
+          endTime: new Date(tomorrow.getTime() + 30 * 60 * 1000),
+        },
+        {
+          professionalId: doctor.id,
+          startTime: new Date(tomorrow.getTime() + 60 * 60 * 1000),
+          endTime: new Date(tomorrow.getTime() + 90 * 60 * 1000),
+        },
+      ],
+    });
+  }
 
   const guides = [
     {
