@@ -98,17 +98,17 @@ To protect delivery quality for a solo developer within one semester, the follow
   - Downloading a PDF returns `application/pdf` with non-empty binary content matching the stored prescription items.
   - Logging a referral persists a `Referral` record linked to the patient and creating BHW.
 
-### FR-4: Healthcare Professional Availability & Full Appointment Lifecycle (Case 4)
-- **Source:** Case 4 Sequence Diagram, Addition #2 (Full Appointment Lifecycle).
+### FR-4: Healthcare Professional Session Availability & Clinic Queue Lifecycle (Case 4)
+- **Source:** Case 4 Sequence Diagram, Addition #2 (Full Appointment Lifecycle), and Barangay Clinic Queue Flexibility Upgrade.
 - **Priority:** P0
 - **Requirements:**
-  - `PROFESSIONAL` defines open `AvailabilitySlot` windows (`startTime`, `endTime`).
-  - `CITIZEN` (or `BHW` on behalf of a walk-in patient) requests an appointment for an available slot (or requested time + reason), starting in `REQUESTED` state.
-  - Supported lifecycle states: `REQUESTED`, `CONFIRMED`, `IN_PROGRESS`, `COMPLETED`, `RESCHEDULED`, `CANCELLED`, `NO_SHOW`.
-  - Invalid state transitions (e.g., `COMPLETED` → `REQUESTED`) are rejected by the pure domain state machine.
+  - `PROFESSIONAL` defines flexible `AvailabilitySlot` session blocks (`startTime`, `endTime`, `capacity`, `allowWalkIns`, `label`) either individually or via shift splitting (`blockMinutes`) and multi-day repeat (`repeatDays`), and can adjust live capacity (`>= bookedCount`).
+  - `CITIZEN` books into open session blocks; `BHW` queues walk-in patients either into an open session block or directly to an active `PROFESSIONAL` without requiring a pre-published slot.
+  - Each appointment receives a daily `queueNumber`, triage `priority` (`NORMAL`, `PRIORITY`, `URGENT`), and optional check-in timestamp (`arrivedAt`), ordered in active staff queues by `IN_PROGRESS`, `priority`, `arrivedAt`, `scheduledAt`, and `queueNumber`.
+  - Supported lifecycle states: `REQUESTED`, `CONFIRMED`, `IN_PROGRESS`, `COMPLETED`, `RESCHEDULED`, `CANCELLED`, `NO_SHOW`. Workers can start walk-ins directly, revert an `IN_PROGRESS` visit back to `CONFIRMED`, or reinstate a late-arriving `NO_SHOW`.
   - Confirmed, rescheduled, or cancelled appointments notify the patient.
 - **Acceptance Criteria:**
-  - Double-booking the same `AvailabilitySlot` is rejected atomically (`409 Conflict`).
+  - Over-capacity booking on an `AvailabilitySlot` is rejected atomically (`409 Conflict`), and cancelling or rescheduling releases capacity atomically.
   - State transitions match the SPEC state diagram 100%, and invalid transitions fail with `422 Unprocessable Entity`.
 
 ### FR-5: Clinical Consultation, Vitals & Prescription Issuance (Case 4)
