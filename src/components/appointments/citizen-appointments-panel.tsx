@@ -2,6 +2,7 @@
 
 import { CalendarClock } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useOnlineStatus } from "@/lib/use-online-status";
 
 interface OpenSlot {
   id: string;
@@ -24,6 +25,7 @@ interface CitizenAppointment {
 }
 
 export function CitizenAppointmentsPanel() {
+  const online = useOnlineStatus();
   const [slots, setSlots] = useState<OpenSlot[]>([]);
   const [appointments, setAppointments] = useState<CitizenAppointment[]>([]);
   const [selectedSlotId, setSelectedSlotId] = useState("");
@@ -158,7 +160,8 @@ export function CitizenAppointmentsPanel() {
         />
         <button
           type="submit"
-          disabled={busy || slots.length === 0}
+          disabled={!online || busy || slots.length === 0}
+          title={!online ? "Unavailable while offline — read-only mode" : undefined}
           className="rounded-lg bg-teal-700 px-4 py-2 text-xs font-semibold text-white transition hover:bg-teal-800 disabled:opacity-60"
         >
           {busy ? "Booking..." : "Request appointment"}

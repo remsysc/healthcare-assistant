@@ -1,11 +1,35 @@
+const APP_SHELL_CACHE = "healthcare-shell-v2";
 const RESOURCE_CACHE = "healthcare-resources-v1";
+const PRECACHE_URLS = ["/", "/resources"];
+const CACHEABLE_PAGES = new Set([
+  "/",
+  "/resources",
+  "/citizen",
+  "/bhw",
+  "/professional",
+  "/admin",
+]);
 
-self.addEventListener("install", () => {
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    caches.open(APP_SHELL_CACHE).then((cache) => cache.addAll(PRECACHE_URLS))
+  );
   self.skipWaiting();
 });
 
 self.addEventListener("activate", (event) => {
-  event.waitUntil(self.clients.claim());
+  event.waitUntil(
+    caches
+      .keys()
+      .then((keys) =>
+        Promise.all(
+          keys
+            .filter((k) => k !== APP_SHELL_CACHE && k !== RESOURCE_CACHE)
+            .map((k) => caches.delete(k))
+        )
+      )
+      .then(() => self.clients.claim())
+  );
 });
 
 self.addEventListener("fetch", (event) => {
@@ -15,7 +39,14 @@ self.addEventListener("fetch", (event) => {
   }
 
   const url = new URL(request.url);
-  if (url.pathname.startsWith("/api/v1/resources")) {
+  if (url.origin !== self.location.origin) {
+    return;
+  }
+
+  if (
+    url.pathname === "/api/v1/resources" ||
+    url.pathname.startsWith("/api/v1/resources/")
+  ) {
     event.respondWith(
       caches.open(RESOURCE_CACHE).then(async (cache) => {
         const cached = await cache.match(request);
@@ -29,6 +60,31 @@ self.addEventListener("fetch", (event) => {
           .catch(() => cached);
 
         return cached || networkPromise;
+      })
+    );
+    return;
+  }
+
+  if (url.pathname.startsWith("/api/")) {
+    return;
+  }
+
+  if (CACHEABLE_PAGES.has(url.pathname)) {
+    event.respondWith(
+      caches.open(APP_SHELL_CACHE).then(async (cache) => {
+        try {
+          const networkResponse = await fetch(request);
+          if (networkResponse.ok) {
+            cache.put(request, networkResponse.clone());
+          }
+          return networkResponse;
+        } catch {
+          const cached = await cache.match(request);
+          if (cached) {
+            return cached;
+          }
+          return (await cache.match("/")) || Response.error();
+        }
       })
     );
   }

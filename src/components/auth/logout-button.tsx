@@ -3,6 +3,7 @@
 import { LogOut } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { clearAllOfflineSnapshots } from "@/lib/offline-cache";
 
 export function LogoutButton() {
   const router = useRouter();
@@ -11,6 +12,7 @@ export function LogoutButton() {
   async function handleLogout() {
     setPending(true);
     try {
+      await clearAllOfflineSnapshots();
       await fetch("/api/v1/auth/logout", { method: "POST" });
       router.push("/login");
       router.refresh();

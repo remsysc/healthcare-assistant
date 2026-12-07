@@ -2,6 +2,10 @@
 
 import { FileDown, FileText } from "lucide-react";
 import { useEffect, useState } from "react";
+import {
+  readCitizenOfflineSnapshot,
+  saveCitizenOfflineSnapshot,
+} from "@/lib/offline-cache";
 
 interface CitizenPrescription {
   id: string;
@@ -23,7 +27,7 @@ interface CitizenPrescription {
   }>;
 }
 
-export function CitizenPrescriptionsPanel() {
+export function CitizenPrescriptionsPanel({ userId }: { userId: string }) {
   const [prescriptions, setPrescriptions] = useState<CitizenPrescription[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -44,9 +48,15 @@ export function CitizenPrescriptionsPanel() {
           setError(data.error?.message ?? "Unable to load prescriptions.");
           return;
         }
-        setPrescriptions(data.prescriptions ?? []);
+        const list = data.prescriptions ?? [];
+        setPrescriptions(list);
+        await saveCitizenOfflineSnapshot(userId, { prescriptions: list });
       } catch {
-        if (active) {
+        const cached = await readCitizenOfflineSnapshot(userId);
+        if (active && Array.isArray(cached?.prescriptions)) {
+          setPrescriptions(cached.prescriptions as CitizenPrescription[]);
+          setError(null);
+        } else if (active) {
           setError("Network error while loading prescriptions.");
         }
       } finally {
@@ -59,7 +69,7 @@ export function CitizenPrescriptionsPanel() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [userId]);
 
   return (
     <section

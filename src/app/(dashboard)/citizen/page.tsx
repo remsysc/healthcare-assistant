@@ -98,8 +98,8 @@ export default async function CitizenWorkspacePage() {
 
       {patientProfile ? (
         <>
-          <CitizenMedicationSchedule />
-          <CitizenPrescriptionsPanel />
+          <CitizenMedicationSchedule userId={session.user.userId} />
+          <CitizenPrescriptionsPanel userId={session.user.userId} />
           <CitizenAppointmentsPanel />
         </>
       ) : null}

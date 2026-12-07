@@ -3,6 +3,11 @@
 import { BellRing, Check, Clock, SkipForward } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { PushSubscriptionToggle } from "@/components/medications/push-subscription-toggle";
+import {
+  readCitizenOfflineSnapshot,
+  saveCitizenOfflineSnapshot,
+} from "@/lib/offline-cache";
+import { useOnlineStatus } from "@/lib/use-online-status";
 
 interface DailyDoseItem {
   doseLogId: string | null;
@@ -35,8 +40,10 @@ interface ScheduleResponse {
   adherence30d: AdherenceMetrics;
 }
 
-export function CitizenMedicationSchedule() {
+export function CitizenMedicationSchedule({ userId }: { userId: string }) {
+  const online = useOnlineStatus();
   const [schedule, setSchedule] = useState<ScheduleResponse | null>(null);
+  const [cachedAt, setCachedAt] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -53,12 +60,21 @@ export function CitizenMedicationSchedule() {
         return;
       }
       setSchedule(data);
+      setCachedAt(null);
+      await saveCitizenOfflineSnapshot(userId, { schedule: data });
     } catch {
-      setError("Network error while loading medication schedule.");
+      const cached = await readCitizenOfflineSnapshot(userId);
+      if (cached?.schedule) {
+        setSchedule(cached.schedule as ScheduleResponse);
+        setCachedAt(cached.updatedAt);
+        setError(null);
+      } else {
+        setError("Network error while loading medication schedule.");
+      }
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [userId]);
 
   useEffect(() => {
     void loadSchedule();
@@ -110,6 +126,7 @@ export function CitizenMedicationSchedule() {
             </h2>
             <p className="text-xs text-slate-600">
               {schedule ? `Clinic date: ${schedule.date} (Asia/Manila)` : "Daily timeline"}
+              {cachedAt ? ` · Cached offline snapshot (${cachedAt.slice(0, 16)})` : ""}
             </p>
           </div>
         </div>
@@ -189,29 +206,32 @@ export function CitizenMedicationSchedule() {
                   <div className="flex flex-wrap items-center gap-1.5">
                     <button
                       type="button"
-                      disabled={busyDoseId === dose.doseLogId}
+                      disabled={!online || busyDoseId === dose.doseLogId}
+                      title={!online ? "Unavailable while offline — read-only mode" : undefined}
                       onClick={() => void handleLogDose(dose.doseLogId as string, "TAKEN")}
-                      className="inline-flex items-center gap-1 rounded bg-teal-700 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-teal-800"
+                      className="inline-flex items-center gap-1 rounded bg-teal-700 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-teal-800 disabled:opacity-50"
                     >
                       <Check className="h-3 w-3" aria-hidden="true" />
                       <span>Taken</span>
                     </button>
                     <button
                       type="button"
-                      disabled={busyDoseId === dose.doseLogId}
+                      disabled={!online || busyDoseId === dose.doseLogId}
+                      title={!online ? "Unavailable while offline — read-only mode" : undefined}
                       onClick={() =>
                         void handleLogDose(dose.doseLogId as string, "SNOOZED", 15)
                       }
-                      className="inline-flex items-center gap-1 rounded border border-amber-400 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-950 hover:bg-amber-100"
+                      className="inline-flex items-center gap-1 rounded border border-amber-400 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-950 hover:bg-amber-100 disabled:opacity-50"
                     >
                       <Clock className="h-3 w-3" aria-hidden="true" />
                       <span>Snooze 15m</span>
                     </button>
                     <button
                       type="button"
-                      disabled={busyDoseId === dose.doseLogId}
+                      disabled={!online || busyDoseId === dose.doseLogId}
+                      title={!online ? "Unavailable while offline — read-only mode" : undefined}
                       onClick={() => void handleLogDose(dose.doseLogId as string, "SKIPPED")}
-                      className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-800 hover:bg-slate-100"
+                      className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-800 hover:bg-slate-100 disabled:opacity-50"
                     >
                       <SkipForward className="h-3 w-3" aria-hidden="true" />
                       <span>Skip</span>
