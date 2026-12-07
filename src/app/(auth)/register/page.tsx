@@ -14,25 +14,33 @@ export default async function RegisterPage() {
   }
 
   return (
-    <div className="mx-auto max-w-xl space-y-5">
-      <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
-        <div className="mb-5 flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-teal-50 text-teal-800">
+    <div className="mx-auto max-w-xl py-4 sm:py-8">
+      <section className="rounded-2xl border border-outline-variant/60 bg-surface-container-lowest p-7 shadow-lg shadow-on-surface/5 sm:p-8">
+        <div className="mb-6 flex items-center gap-3">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary-fixed text-primary">
             <UserPlus className="h-5 w-5" aria-hidden="true" />
           </div>
           <div>
-            <h1 className="text-lg font-bold text-slate-900">Citizen registration</h1>
-            <p className="text-xs text-slate-600">
-              Create your account to view records, schedules, and appointments
+            <span className="font-label text-xs font-semibold uppercase tracking-wider text-primary-container">
+              Resident Portal
+            </span>
+            <h1 className="font-display text-xl font-bold text-on-surface">
+              Citizen registration
+            </h1>
+            <p className="text-xs text-on-surface-variant">
+              Create your Cabuyao resident account to view records, schedules, and appointments
             </p>
           </div>
         </div>
 
         <RegisterForm />
 
-        <p className="mt-4 text-center text-xs text-slate-600">
+        <p className="mt-5 border-t border-outline-variant/50 pt-4 text-center text-xs text-on-surface-variant">
           Already registered?{" "}
-          <Link href="/login" className="font-semibold text-teal-800 underline hover:text-teal-900">
+          <Link
+            href="/login"
+            className="font-semibold text-primary-container hover:underline"
+          >
             Sign in
           </Link>
         </p>

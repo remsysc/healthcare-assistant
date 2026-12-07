@@ -3,6 +3,7 @@ import {
   BellRing,
   BookOpenCheck,
   CalendarClock,
+  CheckCircle2,
   FileText,
   Home,
   ShieldCheck,
@@ -21,7 +22,6 @@ import type { SessionUser } from "@/modules/auth/session";
 
 interface NavModuleItem {
   label: string;
-  badge: string;
   href: string;
   icon: LucideIcon;
   primary?: boolean;
@@ -30,119 +30,128 @@ interface NavModuleItem {
 const ROLE_MODULES: Record<UserRole, NavModuleItem[]> = {
   CITIZEN: [
     {
-      label: "Profile & Record",
-      badge: "Home",
-      href: "/citizen",
-      icon: UserCheck,
+      label: "Medication Schedule",
+      href: "/citizen#schedule",
+      icon: BellRing,
       primary: true,
     },
     {
-      label: "Medication Schedule",
-      badge: "Doses",
-      href: "/citizen#schedule",
-      icon: BellRing,
-    },
-    {
       label: "Appointments",
-      badge: "Book",
       href: "/citizen#appointments",
       icon: CalendarClock,
     },
     {
+      label: "Prescriptions",
+      href: "/citizen#prescriptions",
+      icon: FileText,
+    },
+    {
       label: "Emergency Guides",
-      badge: "Guides",
       href: "/resources",
       icon: BookOpenCheck,
+    },
+    {
+      label: "Profile & Claim",
+      href: "/citizen",
+      icon: UserCheck,
     },
   ],
   BHW: [
     {
-      label: "BHW Workspace",
-      badge: "Home",
-      href: "/bhw",
-      icon: Users,
+      label: "Patient & Rx Lookup",
+      href: "/bhw#search-rx",
+      icon: FileText,
       primary: true,
     },
     {
-      label: "Lost Rx & Referrals",
-      badge: "Search",
-      href: "/bhw#search-rx",
-      icon: FileText,
-    },
-    {
-      label: "Appointments",
-      badge: "Queue",
+      label: "Clinic Queue",
       href: "/bhw#appointments",
       icon: CalendarClock,
     },
     {
+      label: "Register Walk-In",
+      href: "/bhw#walk-in",
+      icon: Users,
+    },
+    {
       label: "Emergency Guides",
-      badge: "Guides",
       href: "/resources",
       icon: BookOpenCheck,
     },
   ],
   PROFESSIONAL: [
     {
-      label: "Clinical Workspace",
-      badge: "Home",
-      href: "/professional",
+      label: "Consultations & Rx",
+      href: "/professional#consultations",
       icon: Stethoscope,
       primary: true,
     },
     {
-      label: "Availability Slots",
-      badge: "Slots",
+      label: "Availability & Queue",
       href: "/professional#slots",
       icon: CalendarClock,
     },
     {
-      label: "Consultations & Rx",
-      badge: "Care",
-      href: "/professional#consultations",
-      icon: FileText,
-    },
-    {
-      label: "Guide Authoring",
-      badge: "Guides",
+      label: "Clinical Guides",
       href: "/resources",
       icon: BookOpenCheck,
     },
   ],
   ADMIN: [
     {
-      label: "Admin Console",
-      badge: "Home",
-      href: "/admin",
-      icon: ShieldCheck,
+      label: "Operations Overview",
+      href: "/admin#health",
+      icon: Activity,
       primary: true,
     },
     {
-      label: "Users & RBAC",
-      badge: "Users",
+      label: "User & RBAC Accounts",
       href: "/admin#users",
       icon: Users,
     },
     {
-      label: "System Health",
-      badge: "Ops",
-      href: "/admin#health",
-      icon: Activity,
+      label: "Audit Logs",
+      href: "/admin#audit",
+      icon: FileText,
     },
     {
-      label: "Audit & Guides",
-      badge: "Audit",
-      href: "/admin#audit",
+      label: "Educational Guides",
+      href: "/resources",
       icon: BookOpenCheck,
     },
   ],
 };
 
-const ROLE_LABELS: Record<UserRole, string> = {
-  CITIZEN: "Citizen / Patient",
-  BHW: "Barangay Health Worker",
-  PROFESSIONAL: "Healthcare Professional",
-  ADMIN: "System Administrator",
+const ROLE_BADGE_META: Record<
+  UserRole,
+  { tag: string; subtitle: string; footerText: string; badgeClass: string }
+> = {
+  CITIZEN: {
+    tag: "RESIDENT",
+    subtitle: "Citizen / Patient",
+    footerText: "Offline Cache Ready",
+    badgeClass:
+      "bg-secondary-fixed/80 text-on-secondary-fixed border border-secondary-fixed-dim",
+  },
+  BHW: {
+    tag: "BHW DESK",
+    subtitle: "Barangay Health Worker",
+    footerText: "RA 10173 Audit Enabled",
+    badgeClass: "bg-primary-fixed text-on-primary-fixed",
+  },
+  PROFESSIONAL: {
+    tag: "CLINICIAN",
+    subtitle: "Healthcare Professional",
+    footerText: "Clinical Audit Enabled",
+    badgeClass:
+      "bg-secondary-fixed/80 text-on-secondary-fixed border border-secondary-fixed-dim",
+  },
+  ADMIN: {
+    tag: "ADMIN",
+    subtitle: "System Administrator",
+    footerText: "RA 10173 Compliant",
+    badgeClass: "bg-primary-fixed text-on-primary-fixed",
+  },
 };
 
 export function RoleShell({
@@ -153,78 +162,83 @@ export function RoleShell({
   children: ReactNode;
 }) {
   const navItems = ROLE_MODULES[user.role];
+  const meta = ROLE_BADGE_META[user.role];
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
-        <div className="flex flex-wrap items-center gap-3">
-          <Link
-            href={getRoleHomePath(user.role)}
-            className="inline-flex items-center rounded-full border border-teal-300 bg-teal-50 px-2.5 py-0.5 text-xs font-bold uppercase tracking-wide text-teal-900 focus-visible:outline-2 focus-visible:outline-teal-700"
-          >
-            {user.role}
-          </Link>
-          <div>
-            <p className="text-sm font-semibold text-slate-900">{user.fullName}</p>
-            <p className="text-xs text-slate-700">
-              {ROLE_LABELS[user.role]} ({user.email})
+    <div className="flex flex-col items-start gap-6 lg:flex-row lg:gap-8">
+      <aside className="flex w-full shrink-0 flex-col justify-between rounded-2xl border border-outline-variant/60 bg-surface-container-lowest p-5 shadow-xs lg:sticky lg:top-24 lg:w-64">
+        <div className="space-y-5">
+          <div className="rounded-xl border border-outline-variant/50 bg-surface-container-low/70 p-4">
+            <div className="mb-2 flex items-center justify-between">
+              <Link
+                href={getRoleHomePath(user.role)}
+                className={`inline-flex items-center rounded-full px-2.5 py-0.5 font-label text-xs font-semibold tracking-wide ${meta.badgeClass}`}
+              >
+                {meta.tag}
+              </Link>
+              <ShieldCheck className="h-4 w-4 text-primary" aria-hidden="true" />
+            </div>
+            <p className="truncate font-display text-sm font-bold text-on-surface">
+              {user.fullName}
+            </p>
+            <p className="mt-0.5 truncate text-xs text-on-surface-variant">
+              {meta.subtitle}
+            </p>
+            <p className="mt-0.5 truncate text-xs text-on-surface-variant">
+              {user.email}
             </p>
           </div>
-        </div>
 
-        <div className="flex items-center gap-2">
-          <NotificationBell />
-          <Link
-            href="/"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 transition hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-teal-700"
-          >
-            <Home className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Overview</span>
-          </Link>
-          <LogoutButton />
-        </div>
-      </div>
+          <nav aria-label="Workspace navigation" className="space-y-1.5">
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              if (item.primary) {
+                return (
+                  <Link
+                    key={item.label}
+                    href={item.href}
+                    className="flex min-h-11 items-center gap-3 rounded-xl bg-primary-container px-3.5 py-2.5 font-label text-sm font-semibold text-on-primary shadow-xs transition-colors hover:bg-primary"
+                  >
+                    <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>{item.label}</span>
+                  </Link>
+                );
+              }
 
-      <nav aria-label="Role modules" className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
-        {navItems.map((item) => {
-          const Icon = item.icon;
-          if (item.primary) {
-            return (
-              <Link
-                key={item.label}
-                href={item.href}
-                className="flex items-center justify-between rounded-lg border border-teal-700 bg-teal-700 px-3.5 py-2.5 text-white shadow-xs transition hover:bg-teal-800 focus-visible:outline-2 focus-visible:outline-teal-700"
-              >
-                <span className="flex items-center gap-2 text-xs font-semibold">
-                  <Icon className="h-4 w-4" aria-hidden="true" />
+              return (
+                <Link
+                  key={item.label}
+                  href={item.href}
+                  className="flex min-h-11 items-center gap-3 rounded-xl px-3.5 py-2.5 font-label text-sm font-semibold text-on-surface-variant transition-colors hover:bg-surface-container-low hover:text-primary"
+                >
+                  <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>{item.label}</span>
-                </span>
-                <span className="rounded bg-white/20 px-1.5 py-0.5 text-[10px] font-bold uppercase">
-                  {item.badge}
-                </span>
-              </Link>
-            );
-          }
+                </Link>
+              );
+            })}
+          </nav>
+        </div>
 
-          return (
+        <div className="mt-6 space-y-3 border-t border-outline-variant/50 pt-5">
+          <div className="flex items-center gap-2.5 rounded-xl bg-tertiary-fixed/60 px-3.5 py-2.5 font-label text-xs font-semibold text-on-tertiary-fixed">
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-tertiary" aria-hidden="true" />
+            <span>{meta.footerText}</span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <NotificationBell />
             <Link
-              key={item.label}
-              href={item.href}
-              className="flex items-center justify-between rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-slate-800 transition hover:border-teal-600 hover:bg-teal-50/40 focus-visible:outline-2 focus-visible:outline-teal-700"
+              href="/"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-2 font-label text-xs font-semibold text-on-surface-variant transition-colors hover:bg-surface-container-low hover:text-primary"
             >
-              <span className="flex items-center gap-2 text-xs font-semibold">
-                <Icon className="h-4 w-4 text-teal-700" aria-hidden="true" />
-                <span>{item.label}</span>
-              </span>
-              <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-slate-700">
-                {item.badge}
-              </span>
+              <Home className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Home</span>
             </Link>
-          );
-        })}
-      </nav>
+            <LogoutButton />
+          </div>
+        </div>
+      </aside>
 
-      <div>{children}</div>
+      <div className="min-w-0 flex-1 space-y-6 w-full">{children}</div>
     </div>
   );
 }

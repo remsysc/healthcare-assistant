@@ -22,6 +22,19 @@ interface AppointmentItem {
   };
 }
 
+function getStatusBadge(status: string): string {
+  if (status === "IN_PROGRESS") {
+    return "bg-secondary-fixed text-on-secondary-fixed";
+  }
+  if (status === "CONFIRMED") {
+    return "bg-tertiary-fixed text-on-tertiary-fixed";
+  }
+  if (status === "CANCELLED" || status === "NO_SHOW") {
+    return "bg-error-container text-on-error-container";
+  }
+  return "bg-surface-container-high text-on-surface";
+}
+
 export function ProfessionalSlotsAndAppointments() {
   const [slots, setSlots] = useState<SlotItem[]>([]);
   const [appointments, setAppointments] = useState<AppointmentItem[]>([]);
@@ -132,23 +145,28 @@ export function ProfessionalSlotsAndAppointments() {
   return (
     <section
       id="slots"
-      className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs space-y-4"
+      className="rounded-2xl border border-outline-variant/60 bg-surface-container-lowest p-6 shadow-xs space-y-5"
     >
-      <div className="flex items-center gap-2">
-        <CalendarClock className="h-5 w-5 text-teal-700" aria-hidden="true" />
+      <div className="flex items-center gap-3 border-b border-outline-variant/50 pb-4">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-fixed/60 text-primary">
+          <CalendarClock className="h-5 w-5" aria-hidden="true" />
+        </div>
         <div>
-          <h2 className="text-base font-bold text-slate-900">
-            Availability slots & appointment queue
+          <h2 className="font-display text-lg font-bold text-on-surface">
+            Availability Slots &amp; Today&apos;s Queue
           </h2>
-          <p className="text-xs text-slate-600">
+          <p className="text-xs text-on-surface-variant">
             Publish consultation windows and transition incoming appointments.
           </p>
         </div>
       </div>
 
-      <form onSubmit={handleCreateSlot} className="grid gap-2 sm:grid-cols-3">
+      <form onSubmit={handleCreateSlot} className="grid gap-3 sm:grid-cols-3">
         <div>
-          <label className="block text-[11px] font-semibold uppercase text-slate-600" htmlFor="slot-start">
+          <label
+            className="block font-label text-xs font-semibold text-on-surface-variant"
+            htmlFor="slot-start"
+          >
             Start time
           </label>
           <input
@@ -157,11 +175,14 @@ export function ProfessionalSlotsAndAppointments() {
             required
             value={startTime}
             onChange={(e) => setStartTime(e.target.value)}
-            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-1.5 text-xs text-slate-900"
+            className="mt-1.5 w-full rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3.5 py-2.5 text-sm text-on-surface focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary-container/30"
           />
         </div>
         <div>
-          <label className="block text-[11px] font-semibold uppercase text-slate-600" htmlFor="slot-end">
+          <label
+            className="block font-label text-xs font-semibold text-on-surface-variant"
+            htmlFor="slot-end"
+          >
             End time
           </label>
           <input
@@ -170,52 +191,59 @@ export function ProfessionalSlotsAndAppointments() {
             required
             value={endTime}
             onChange={(e) => setEndTime(e.target.value)}
-            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-1.5 text-xs text-slate-900"
+            className="mt-1.5 w-full rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3.5 py-2.5 text-sm text-on-surface focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary-container/30"
           />
         </div>
         <div className="flex items-end">
           <button
             type="submit"
             disabled={busy}
-            className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-teal-700 px-3 py-2 text-xs font-semibold text-white transition hover:bg-teal-800 disabled:opacity-60"
+            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary-container px-4 py-2.5 font-label text-sm font-semibold text-on-primary shadow-xs transition-colors hover:bg-primary disabled:opacity-60"
           >
-            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+            <Plus className="h-4 w-4" aria-hidden="true" />
             <span>{busy ? "Publishing..." : "Publish slot"}</span>
           </button>
         </div>
       </form>
 
       {error ? (
-        <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-800">
+        <p
+          role="alert"
+          className="rounded-xl border border-error/30 bg-error-container/70 px-4 py-2.5 text-xs font-semibold text-on-error-container"
+        >
           {error}
         </p>
       ) : null}
       {feedback ? (
-        <p className="rounded-lg border border-teal-200 bg-teal-50 px-3 py-2 text-xs font-medium text-teal-900">
+        <p
+          role="status"
+          aria-live="polite"
+          className="rounded-xl border border-tertiary/25 bg-tertiary-fixed/70 px-4 py-2.5 text-xs font-semibold text-on-tertiary-fixed"
+        >
           {feedback}
         </p>
       ) : null}
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <div className="space-y-2">
-          <h3 className="text-xs font-bold uppercase text-slate-700">
+      <div className="grid gap-5 lg:grid-cols-2">
+        <div className="space-y-3">
+          <h3 className="font-label text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
             My availability slots ({slots.length})
           </h3>
           {slots.length === 0 ? (
-            <p className="text-xs text-slate-600">No slots published yet.</p>
+            <p className="text-xs text-on-surface-variant">No slots published yet.</p>
           ) : (
-            <div className="space-y-2">
+            <div className="space-y-2.5">
               {slots.map((slot) => (
                 <div
                   key={slot.id}
-                  className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs"
+                  className="flex items-center justify-between rounded-xl border border-outline-variant/60 bg-surface-container-low/50 px-4 py-3 text-xs"
                 >
                   <div>
-                    <p className="font-semibold text-slate-900">
+                    <p className="font-semibold text-on-surface tabular-nums">
                       {new Date(slot.startTime).toLocaleString()}
                     </p>
-                    <p className="text-slate-600">
-                      Until {new Date(slot.endTime).toLocaleTimeString()} ·{" "}
+                    <p className="mt-0.5 text-on-surface-variant tabular-nums">
+                      Until {new Date(slot.endTime).toLocaleTimeString()} &middot;{" "}
                       {slot.isBooked ? "Booked" : "Open"}
                     </p>
                   </div>
@@ -223,9 +251,9 @@ export function ProfessionalSlotsAndAppointments() {
                     <button
                       type="button"
                       onClick={() => void handleDeleteSlot(slot.id)}
-                      className="inline-flex items-center gap-1 rounded border border-red-300 bg-white px-2 py-1 text-[11px] font-semibold text-red-700 hover:bg-red-50"
+                      className="inline-flex min-h-9 items-center gap-1 rounded-xl border border-error-container bg-error-container/60 px-3 py-1.5 font-label text-xs font-semibold text-on-error-container hover:bg-error-container"
                     >
-                      <Trash2 className="h-3 w-3" aria-hidden="true" />
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>Delete</span>
                     </button>
                   ) : null}
@@ -235,38 +263,49 @@ export function ProfessionalSlotsAndAppointments() {
           )}
         </div>
 
-        <div className="space-y-2">
-          <h3 className="text-xs font-bold uppercase text-slate-700">
+        <div className="space-y-3">
+          <h3 className="font-label text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
             Appointments ({appointments.length})
           </h3>
           {appointments.length === 0 ? (
-            <p className="text-xs text-slate-600">No appointments scheduled.</p>
+            <p className="text-xs text-on-surface-variant">No appointments scheduled.</p>
           ) : (
-            <div className="space-y-2">
+            <div className="space-y-2.5">
               {appointments.map((appt) => (
                 <div
                   key={appt.id}
-                  className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs space-y-2"
+                  className={`space-y-2.5 rounded-xl p-4 text-xs ${
+                    appt.status === "IN_PROGRESS"
+                      ? "border-2 border-primary bg-primary-fixed/15"
+                      : "border border-outline-variant/60 bg-surface-container-low/50"
+                  }`}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <p className="font-semibold text-slate-900">
-                        {appt.patient.fullName} ({appt.patient.patientCode})
+                      <p className="font-semibold text-on-surface">
+                        {appt.patient.fullName}{" "}
+                        <span className="font-mono text-on-surface-variant tabular-nums">
+                          ({appt.patient.patientCode})
+                        </span>
                       </p>
-                      <p className="text-slate-600">
-                        {new Date(appt.scheduledAt).toLocaleString()} · {appt.reason}
+                      <p className="mt-0.5 text-on-surface-variant tabular-nums">
+                        {new Date(appt.scheduledAt).toLocaleString()} &middot; {appt.reason}
                       </p>
                     </div>
-                    <span className="rounded bg-teal-100 px-2 py-0.5 text-[11px] font-bold text-teal-900">
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 font-label text-xs font-semibold ${getStatusBadge(
+                        appt.status
+                      )}`}
+                    >
                       {appt.status}
                     </span>
                   </div>
-                  <div className="flex flex-wrap gap-1.5">
+                  <div className="flex flex-wrap gap-2">
                     {appt.status === "REQUESTED" || appt.status === "RESCHEDULED" ? (
                       <button
                         type="button"
                         onClick={() => void handleTransition(appt.id, "CONFIRMED")}
-                        className="rounded bg-teal-700 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-teal-800"
+                        className="min-h-9 rounded-xl bg-primary-container px-3 py-1.5 font-label text-xs font-semibold text-on-primary hover:bg-primary"
                       >
                         Confirm
                       </button>
@@ -276,14 +315,14 @@ export function ProfessionalSlotsAndAppointments() {
                         <button
                           type="button"
                           onClick={() => void handleTransition(appt.id, "IN_PROGRESS")}
-                          className="rounded bg-slate-900 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-slate-800"
+                          className="min-h-9 rounded-xl bg-on-surface px-3 py-1.5 font-label text-xs font-semibold text-surface-container-lowest hover:bg-on-surface/90"
                         >
                           Start consultation
                         </button>
                         <button
                           type="button"
                           onClick={() => void handleTransition(appt.id, "NO_SHOW")}
-                          className="rounded border border-amber-400 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-900 hover:bg-amber-100"
+                          className="min-h-9 rounded-xl border border-secondary-fixed-dim bg-secondary-fixed px-3 py-1.5 font-label text-xs font-semibold text-on-secondary-fixed"
                         >
                           No-show
                         </button>
@@ -295,7 +334,7 @@ export function ProfessionalSlotsAndAppointments() {
                       <button
                         type="button"
                         onClick={() => void handleTransition(appt.id, "CANCELLED")}
-                        className="rounded border border-red-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-red-700 hover:bg-red-50"
+                        className="min-h-9 rounded-xl border border-error-container bg-error-container/70 px-3 py-1.5 font-label text-xs font-semibold text-on-error-container hover:bg-error-container"
                       >
                         Cancel
                       </button>

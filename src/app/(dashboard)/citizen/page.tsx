@@ -1,4 +1,4 @@
-import { AlertTriangle, HeartPulse, UserCheck } from "lucide-react";
+import { AlertTriangle, HeartPulse, ShieldAlert, UserCheck } from "lucide-react";
 import { redirect } from "next/navigation";
 import { CitizenAppointmentsPanel } from "@/components/appointments/citizen-appointments-panel";
 import { CitizenMedicationSchedule } from "@/components/medications/citizen-medication-schedule";
@@ -20,61 +20,111 @@ export default async function CitizenWorkspacePage() {
   const { patientProfile } = await getCurrentUserWithProfile(session.user.userId);
 
   return (
-    <div className="space-y-4">
-      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
-        <div className="flex items-center gap-2.5">
-          <UserCheck className="h-5 w-5 text-teal-700" aria-hidden="true" />
-          <h1 className="text-lg font-bold text-slate-900">Citizen workspace</h1>
+    <div className="space-y-6">
+      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+        <div>
+          <span className="font-label text-xs font-semibold uppercase tracking-wider text-primary-container">
+            Daily Care &bull; Resident Portal
+          </span>
+          <h1 className="mt-1 font-display text-2xl font-bold text-on-surface">
+            Welcome, {session.user.fullName}
+          </h1>
+          <p className="mt-1 text-sm text-on-surface-variant">
+            Track your daily medication doses, active barangay prescriptions, and clinic visits.
+          </p>
         </div>
-
         {patientProfile ? (
-          <div className="mt-4 space-y-4">
-            <div className="grid gap-3 sm:grid-cols-3">
-              <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
-                <p className="text-[11px] font-semibold uppercase text-slate-600">Patient code</p>
-                <p className="mt-1 font-mono text-sm font-bold text-slate-900">
-                  {patientProfile.patientCode}
-                </p>
+          <div className="inline-flex items-center gap-2 self-start rounded-full border border-outline-variant/60 bg-surface-container-lowest px-3.5 py-2 font-label text-xs font-semibold text-on-surface shadow-xs tabular-nums">
+            <UserCheck className="h-4 w-4 text-primary" aria-hidden="true" />
+            <span>ID: {patientProfile.patientCode}</span>
+          </div>
+        ) : null}
+      </div>
+
+      {patientProfile ? (
+        <>
+          {patientProfile.allergies.length > 0 ? (
+            <section
+              aria-label="Clinical Allergy Alert"
+              className="flex items-center gap-3.5 rounded-2xl border border-error/25 bg-error-container/70 px-5 py-4 text-on-error-container"
+            >
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-error text-on-error">
+                <AlertTriangle className="h-5 w-5" aria-hidden="true" />
               </div>
-              <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
-                <p className="text-[11px] font-semibold uppercase text-slate-600">Blood type</p>
-                <p className="mt-1 text-sm font-semibold text-slate-900">
-                  {patientProfile.bloodType ?? "Not recorded"}
-                </p>
+              <p className="font-label text-sm font-semibold">
+                Allergies: {patientProfile.allergies.join(", ")}
+                {patientProfile.chronicConditions.length > 0
+                  ? ` • Conditions: ${patientProfile.chronicConditions.join(", ")}`
+                  : ""}
+                {patientProfile.bloodType
+                  ? ` • Blood Type: ${patientProfile.bloodType}`
+                  : ""}
+              </p>
+            </section>
+          ) : null}
+
+          <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-12">
+            <div className="xl:col-span-7">
+              <CitizenMedicationSchedule userId={session.user.userId} />
+            </div>
+            <div className="xl:col-span-5">
+              <CitizenPrescriptionsPanel userId={session.user.userId} />
+            </div>
+          </div>
+
+          <CitizenAppointmentsPanel />
+
+          <section className="rounded-2xl border border-outline-variant/60 bg-surface-container-lowest p-6 shadow-xs space-y-5">
+            <div className="flex items-center gap-3 border-b border-outline-variant/50 pb-4">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-fixed/60 text-primary">
+                <ShieldAlert className="h-5 w-5" aria-hidden="true" />
               </div>
-              <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
-                <p className="text-[11px] font-semibold uppercase text-slate-600">Sex</p>
-                <p className="mt-1 text-sm font-semibold text-slate-900">{patientProfile.sex}</p>
+              <div>
+                <h2 className="font-display text-lg font-bold text-on-surface">
+                  Clinical Profile &amp; Emergency Contact
+                </h2>
+                <p className="text-xs text-on-surface-variant">
+                  Verified barangay patient record details
+                </p>
               </div>
             </div>
 
-            {patientProfile.allergies.length > 0 ? (
-              <div className="flex items-start gap-2.5 rounded-lg border border-amber-300 bg-amber-50 p-3.5 text-amber-950">
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
-                <div>
-                  <p className="text-xs font-bold uppercase tracking-wide">Recorded allergies</p>
-                  <p className="mt-0.5 text-sm font-medium">
-                    {patientProfile.allergies.join(", ")}
-                  </p>
-                </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="rounded-xl border border-outline-variant/50 bg-surface-container-low/60 p-4">
+                <p className="font-label text-xs font-semibold uppercase text-on-surface-variant">
+                  Blood type
+                </p>
+                <p className="mt-1 text-sm font-bold text-on-surface">
+                  {patientProfile.bloodType ?? "Not recorded"}
+                </p>
               </div>
-            ) : null}
+              <div className="rounded-xl border border-outline-variant/50 bg-surface-container-low/60 p-4">
+                <p className="font-label text-xs font-semibold uppercase text-on-surface-variant">
+                  Sex
+                </p>
+                <p className="mt-1 text-sm font-bold text-on-surface">
+                  {patientProfile.sex}
+                </p>
+              </div>
+            </div>
 
             <div className="grid gap-3 sm:grid-cols-2">
-              <div className="rounded-lg border border-slate-200 p-3.5">
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-700">
-                  <HeartPulse className="h-4 w-4 text-teal-700" aria-hidden="true" />
+              <div className="rounded-xl border border-outline-variant/50 bg-surface-container-low/40 p-4">
+                <div className="flex items-center gap-1.5 font-label text-xs font-semibold text-on-surface-variant">
+                  <HeartPulse className="h-4 w-4 text-primary" aria-hidden="true" />
                   <span>Chronic conditions</span>
                 </div>
-                <p className="mt-1.5 text-sm text-slate-900">
+                <p className="mt-1.5 text-sm font-medium text-on-surface">
                   {patientProfile.chronicConditions.length > 0
                     ? patientProfile.chronicConditions.join(", ")
                     : "None recorded"}
                 </p>
               </div>
-              <div className="rounded-lg border border-slate-200 p-3.5">
-                <p className="text-xs font-semibold text-slate-700">Emergency contact</p>
-                <p className="mt-1.5 text-sm text-slate-900">
+              <div className="rounded-xl border border-outline-variant/50 bg-surface-container-low/40 p-4">
+                <p className="font-label text-xs font-semibold text-on-surface-variant">
+                  Emergency contact
+                </p>
+                <p className="mt-1.5 text-sm font-medium text-on-surface">
                   {patientProfile.emergencyContactName ?? "Not set"}
                   {patientProfile.emergencyContactPhone
                     ? ` (${patientProfile.emergencyContactPhone})`
@@ -90,19 +140,13 @@ export default async function CitizenWorkspacePage() {
               initialEmergencyContactName={patientProfile.emergencyContactName}
               initialEmergencyContactPhone={patientProfile.emergencyContactPhone}
             />
-          </div>
-        ) : (
-          <ClaimProfileForm />
-        )}
-      </section>
-
-      {patientProfile ? (
-        <>
-          <CitizenMedicationSchedule userId={session.user.userId} />
-          <CitizenPrescriptionsPanel userId={session.user.userId} />
-          <CitizenAppointmentsPanel />
+          </section>
         </>
-      ) : null}
+      ) : (
+        <section className="rounded-2xl border border-outline-variant/60 bg-surface-container-lowest p-6 shadow-xs">
+          <ClaimProfileForm />
+        </section>
+      )}
     </div>
   );
 }

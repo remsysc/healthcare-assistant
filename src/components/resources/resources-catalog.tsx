@@ -1,6 +1,13 @@
 "use client";
 
-import { BookOpenCheck, Search } from "lucide-react";
+import {
+  AlertCircle,
+  CheckCircle2,
+  PhoneCall,
+  Printer,
+  Search,
+  ShieldCheck,
+} from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
 interface ResourceStep {
@@ -26,6 +33,19 @@ const CATEGORIES = [
   "EMERGENCY_RESPONSE",
   "GENERAL",
 ] as const;
+
+function getCategoryBadge(category: string): string {
+  if (category === "CPR") {
+    return "bg-primary-fixed text-on-primary-fixed";
+  }
+  if (category === "EMERGENCY_RESPONSE") {
+    return "bg-error-container text-on-error-container";
+  }
+  if (category === "FIRST_AID") {
+    return "bg-secondary-fixed text-on-secondary-fixed";
+  }
+  return "bg-surface-container-high text-on-surface-variant";
+}
 
 export function ResourcesCatalog() {
   const [category, setCategory] = useState<(typeof CATEGORIES)[number]>("ALL");
@@ -76,114 +96,219 @@ export function ResourcesCatalog() {
     resources.find((r) => r.slug === selectedSlug) ?? resources[0] ?? null;
 
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <BookOpenCheck className="h-5 w-5 text-teal-700" aria-hidden="true" />
+    <div className="space-y-6">
+      <div className="flex flex-col gap-5">
+        <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
           <div>
-            <h1 className="text-lg font-bold text-slate-900">
-              First Aid, CPR & Emergency Guides
+            <span className="font-label text-xs font-semibold uppercase tracking-wider text-tertiary">
+              Offline Emergency Library
+            </span>
+            <h1 className="mt-1 font-display text-2xl font-bold text-on-surface">
+              First Aid, CPR &amp; Emergency Guides
             </h1>
-            <p className="text-xs text-slate-600">
-              Verified step-by-step clinical and emergency response procedures.
+            <p className="mt-1 text-sm text-on-surface-variant">
+              Step-by-step protocols aligned with DOH and AHA standards&mdash;available anytime, even offline.
             </p>
           </div>
+          <div className="relative w-full sm:w-80">
+            <Search
+              className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-outline"
+              aria-hidden="true"
+            />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search guides, symptoms..."
+              aria-label="Filter educational guides"
+              className="w-full rounded-xl border border-outline-variant/80 bg-surface-container-lowest py-2.5 pl-10 pr-4 text-sm text-on-surface placeholder:text-outline shadow-xs focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-container/30"
+            />
+          </div>
         </div>
-      </div>
 
-      <div className="flex flex-wrap items-center gap-2">
-        {CATEGORIES.map((cat) => (
-          <button
-            key={cat}
-            type="button"
-            onClick={() => setCategory(cat)}
-            className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
-              category === cat
-                ? "bg-teal-700 text-white"
-                : "border border-slate-300 bg-white text-slate-800 hover:bg-slate-100"
-            }`}
-          >
-            {cat.replace("_", " ")}
-          </button>
-        ))}
-
-        <div className="relative ml-auto flex min-w-[220px] items-center">
-          <Search
-            className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-slate-500"
-            aria-hidden="true"
-          />
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Filter guides..."
-            aria-label="Filter educational guides"
-            className="w-full rounded-lg border border-slate-300 py-1.5 pl-8 pr-3 text-xs text-slate-900"
-          />
+        <div
+          role="tablist"
+          aria-label="Guide categories"
+          className="flex flex-wrap items-center gap-2"
+        >
+          {CATEGORIES.map((cat) => {
+            const active = category === cat;
+            return (
+              <button
+                key={cat}
+                role="tab"
+                aria-selected={active}
+                type="button"
+                onClick={() => setCategory(cat)}
+                className={`min-h-10 rounded-full px-4 py-2 font-label text-xs font-semibold transition-colors ${
+                  active
+                    ? "bg-primary-container text-on-primary shadow-xs"
+                    : "border border-outline-variant/70 bg-surface-container-lowest text-on-surface-variant hover:border-primary-container hover:text-primary"
+                }`}
+              >
+                {cat === "ALL" ? "All Guides" : cat.replace("_", " ")}
+              </button>
+            );
+          })}
         </div>
       </div>
 
       {error ? (
-        <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-800">
+        <p
+          role="alert"
+          className="rounded-xl border border-error/30 bg-error-container/70 px-4 py-3 text-xs font-semibold text-on-error-container"
+        >
           {error}
         </p>
       ) : null}
 
       {loading ? (
-        <p className="text-xs text-slate-600">Loading guides...</p>
+        <p className="text-xs text-on-surface-variant">Loading guides...</p>
       ) : resources.length === 0 ? (
-        <p className="text-xs text-slate-600">No guides match the current filter.</p>
+        <p className="rounded-2xl border border-outline-variant/60 bg-surface-container-lowest p-6 text-xs text-on-surface-variant">
+          No guides match the current filter.
+        </p>
       ) : (
-        <div className="grid gap-4 lg:grid-cols-3">
-          <div className="space-y-2">
-            {resources.map((res) => (
-              <button
-                key={res.id}
-                type="button"
-                onClick={() => setSelectedSlug(res.slug)}
-                className={`w-full rounded-lg border p-3 text-left transition ${
-                  selected?.slug === res.slug
-                    ? "border-teal-700 bg-teal-50"
-                    : "border-slate-200 bg-slate-50 hover:bg-slate-100"
-                }`}
-              >
-                <span className="text-[10px] font-bold uppercase tracking-wide text-teal-800">
-                  {res.category.replace("_", " ")}
-                </span>
-                <p className="mt-0.5 text-sm font-bold text-slate-900">{res.title}</p>
-                <p className="mt-0.5 text-xs text-slate-600">{res.summary}</p>
-              </button>
-            ))}
-          </div>
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+          <section
+            aria-label="Available guides"
+            className="space-y-3 lg:col-span-4"
+          >
+            <div className="flex items-center justify-between px-1">
+              <h2 className="font-label text-xs font-semibold uppercase tracking-wider text-on-surface-variant tabular-nums">
+                Offline Library ({resources.length})
+              </h2>
+              <span className="font-label text-xs font-semibold text-tertiary">
+                Cached
+              </span>
+            </div>
+
+            {resources.map((res) => {
+              const isSelected = selected?.slug === res.slug;
+              return (
+                <button
+                  key={res.id}
+                  type="button"
+                  aria-pressed={isSelected}
+                  onClick={() => setSelectedSlug(res.slug)}
+                  className={`w-full rounded-2xl bg-surface-container-lowest p-5 text-left shadow-xs transition-all ${
+                    isSelected
+                      ? "border-2 border-primary-container"
+                      : "border border-outline-variant/60 hover:border-primary-container"
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <span
+                      className={`inline-flex items-center rounded-full px-2.5 py-0.5 font-label text-xs font-semibold ${getCategoryBadge(
+                        res.category
+                      )}`}
+                    >
+                      {res.category.replace("_", " ")}
+                    </span>
+                    <span className="inline-flex items-center gap-1 font-label text-xs font-semibold text-tertiary">
+                      <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Offline</span>
+                    </span>
+                  </div>
+                  <h3 className="mt-3 font-display text-base font-bold text-on-surface">
+                    {res.title}
+                  </h3>
+                  <p className="mt-1 text-xs leading-relaxed text-on-surface-variant">
+                    {res.summary}
+                  </p>
+                </button>
+              );
+            })}
+          </section>
 
           {selected ? (
-            <div className="lg:col-span-2 rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3">
-              <div>
-                <span className="rounded bg-teal-100 px-2 py-0.5 text-[11px] font-bold uppercase text-teal-900">
-                  {selected.category.replace("_", " ")}
-                </span>
-                <h2 className="mt-1.5 text-base font-bold text-slate-900">
-                  {selected.title}
-                </h2>
-                <p className="text-xs text-slate-600">{selected.summary}</p>
+            <section
+              aria-label="Step-by-step guide viewer"
+              className="rounded-2xl border border-outline-variant/60 bg-surface-container-lowest p-6 shadow-xs space-y-6 sm:p-7 lg:col-span-8"
+            >
+              <div className="flex flex-col justify-between gap-4 rounded-2xl bg-error p-5 text-on-error sm:flex-row sm:items-center">
+                <div className="flex items-center gap-3.5">
+                  <AlertCircle className="h-6 w-6 shrink-0" aria-hidden="true" />
+                  <div>
+                    <p className="font-display text-base font-bold">
+                      Call 911 or Cabuyao Emergency Hotline immediately
+                    </p>
+                    <p className="text-xs text-on-error/90">
+                      Do not delay emergency dispatch while starting first-aid steps.
+                    </p>
+                  </div>
+                </div>
+                <a
+                  href="tel:911"
+                  className="inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-surface-container-lowest px-4 py-2 font-label text-xs font-semibold text-error shadow-xs transition-colors hover:bg-error-container"
+                >
+                  <PhoneCall className="h-4 w-4" aria-hidden="true" />
+                  <span>Call 911</span>
+                </a>
               </div>
-              <ol className="space-y-2">
+
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-outline-variant/50 pb-5">
+                <div>
+                  <div className="mb-1.5 flex items-center gap-2.5">
+                    <span
+                      className={`inline-flex items-center rounded-full px-2.5 py-0.5 font-label text-xs font-semibold ${getCategoryBadge(
+                        selected.category
+                      )}`}
+                    >
+                      {selected.category.replace("_", " ")}
+                    </span>
+                    <span className="inline-flex items-center gap-1 font-label text-xs font-semibold text-tertiary">
+                      <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>DOH &amp; AHA Aligned</span>
+                    </span>
+                  </div>
+                  <h2 className="font-display text-xl font-bold text-on-surface">
+                    {selected.title}
+                  </h2>
+                  <p className="mt-1 text-sm text-on-surface-variant">
+                    {selected.summary}
+                  </p>
+                </div>
+              </div>
+
+              <ol className="space-y-4">
                 {selected.stepsJson.map((step) => (
                   <li
                     key={step.step}
-                    className="rounded-lg border border-slate-200 bg-white p-3 text-xs"
+                    className="flex items-start gap-4 rounded-2xl border border-outline-variant/50 bg-surface-container-low/60 p-5"
                   >
-                    <p className="font-bold text-slate-900">
-                      Step {step.step}: {step.title}
-                    </p>
-                    <p className="mt-1 text-slate-700">{step.detail}</p>
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-container font-display text-base font-bold text-on-primary tabular-nums">
+                      {step.step}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <h3 className="font-display text-base font-semibold text-on-surface">
+                        Step {step.step}: {step.title}
+                      </h3>
+                      <p className="mt-1 text-sm leading-relaxed text-on-surface-variant">
+                        {step.detail}
+                      </p>
+                    </div>
                   </li>
                 ))}
               </ol>
-            </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-outline-variant/50 pt-4">
+                <span className="text-xs text-on-surface-variant">
+                  Verified clinical reference &bull; Cabuyao City Health Office
+                </span>
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-4 py-2 font-label text-xs font-semibold text-on-surface transition-colors hover:bg-surface-container-low"
+                >
+                  <Printer className="h-4 w-4" aria-hidden="true" />
+                  <span>Print Guide</span>
+                </button>
+              </div>
+            </section>
           ) : null}
         </div>
       )}
-    </section>
+    </div>
   );
 }

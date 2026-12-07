@@ -26,9 +26,9 @@ export function LogoutButton() {
       type="button"
       onClick={handleLogout}
       disabled={pending}
-      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60"
+      className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3.5 py-2 font-label text-xs font-semibold text-on-surface-variant transition-colors hover:border-primary/40 hover:bg-surface-container-low hover:text-primary disabled:cursor-not-allowed disabled:opacity-60"
     >
-      <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+      <LogOut className="h-4 w-4" aria-hidden="true" />
       <span>{pending ? "Signing out..." : "Sign out"}</span>
     </button>
   );

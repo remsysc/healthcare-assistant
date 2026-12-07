@@ -72,19 +72,19 @@ export function CitizenContactForm({
   return (
     <form
       onSubmit={handleSubmit}
-      className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-4"
+      className="space-y-4 rounded-2xl border border-outline-variant/50 bg-surface-container-low/50 p-5"
     >
-      <h2 className="text-xs font-bold uppercase tracking-wide text-slate-700">
+      <h3 className="font-label text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
         Update contact &amp; emergency details
-      </h2>
+      </h3>
 
       {errorMessage ? (
         <div
           role="alert"
           aria-live="polite"
-          className="flex items-start gap-2 rounded-lg border border-red-300 bg-red-50 p-2.5 text-xs font-medium text-red-900"
+          className="flex items-start gap-2 rounded-xl border border-error/30 bg-error-container/70 p-3 text-xs font-semibold text-on-error-container"
         >
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-700" aria-hidden="true" />
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-error" aria-hidden="true" />
           <span>{errorMessage}</span>
         </div>
       ) : null}
@@ -93,16 +93,19 @@ export function CitizenContactForm({
         <div
           role="status"
           aria-live="polite"
-          className="flex items-center gap-2 rounded-lg border border-emerald-300 bg-emerald-50 p-2.5 text-xs font-medium text-emerald-900"
+          className="flex items-center gap-2 rounded-xl border border-tertiary/25 bg-tertiary-fixed/70 p-3 text-xs font-semibold text-on-tertiary-fixed"
         >
-          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700" aria-hidden="true" />
+          <CheckCircle2 className="h-4 w-4 shrink-0 text-tertiary" aria-hidden="true" />
           <span>Contact details saved.</span>
         </div>
       ) : null}
 
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1">
-          <label htmlFor="citizen-phone" className="block text-xs font-semibold text-slate-800">
+          <label
+            htmlFor="citizen-phone"
+            className="block font-label text-xs font-semibold text-on-surface"
+          >
             Phone
           </label>
           <input
@@ -110,12 +113,15 @@ export function CitizenContactForm({
             type="tel"
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
-            className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900 focus:border-teal-700 focus:outline-none"
+            className="w-full rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-2 text-sm text-on-surface focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-container/30"
           />
         </div>
 
         <div className="space-y-1">
-          <label htmlFor="citizen-address" className="block text-xs font-semibold text-slate-800">
+          <label
+            htmlFor="citizen-address"
+            className="block font-label text-xs font-semibold text-on-surface"
+          >
             Address
           </label>
           <input
@@ -123,12 +129,15 @@ export function CitizenContactForm({
             type="text"
             value={address}
             onChange={(e) => setAddress(e.target.value)}
-            className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900 focus:border-teal-700 focus:outline-none"
+            className="w-full rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-2 text-sm text-on-surface focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-container/30"
           />
         </div>
 
         <div className="space-y-1">
-          <label htmlFor="citizen-ec-name" className="block text-xs font-semibold text-slate-800">
+          <label
+            htmlFor="citizen-ec-name"
+            className="block font-label text-xs font-semibold text-on-surface"
+          >
             Emergency contact name
           </label>
           <input
@@ -136,12 +145,15 @@ export function CitizenContactForm({
             type="text"
             value={emergencyContactName}
             onChange={(e) => setEmergencyContactName(e.target.value)}
-            className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900 focus:border-teal-700 focus:outline-none"
+            className="w-full rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-2 text-sm text-on-surface focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-container/30"
           />
         </div>
 
         <div className="space-y-1">
-          <label htmlFor="citizen-ec-phone" className="block text-xs font-semibold text-slate-800">
+          <label
+            htmlFor="citizen-ec-phone"
+            className="block font-label text-xs font-semibold text-on-surface"
+          >
             Emergency contact phone
           </label>
           <input
@@ -149,7 +161,7 @@ export function CitizenContactForm({
             type="tel"
             value={emergencyContactPhone}
             onChange={(e) => setEmergencyContactPhone(e.target.value)}
-            className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900 focus:border-teal-700 focus:outline-none"
+            className="w-full rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-2 text-sm text-on-surface focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-container/30"
           />
         </div>
       </div>
@@ -157,7 +169,7 @@ export function CitizenContactForm({
       <button
         type="submit"
         disabled={pending}
-        className="inline-flex items-center gap-1.5 rounded-lg bg-teal-700 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-teal-800 disabled:opacity-60"
+        className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-primary-container px-4 py-2 font-label text-xs font-semibold text-on-primary shadow-xs transition-colors hover:bg-primary disabled:opacity-60"
       >
         <Save className="h-3.5 w-3.5" aria-hidden="true" />
         <span>{pending ? "Saving..." : "Save contact info"}</span>

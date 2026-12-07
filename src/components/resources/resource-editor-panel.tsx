@@ -101,26 +101,37 @@ export function ResourceEditorPanel() {
   return (
     <section
       id="resource-editor"
-      className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs space-y-4"
+      className="rounded-2xl border border-outline-variant/60 bg-surface-container-lowest p-6 shadow-xs space-y-5"
     >
-      <div className="flex items-center gap-2">
-        <BookPlus className="h-5 w-5 text-teal-700" aria-hidden="true" />
-        <h2 className="text-base font-bold text-slate-900">
-          Educational resource authoring
-        </h2>
+      <div className="flex items-center gap-3 border-b border-outline-variant/50 pb-4">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-fixed/60 text-primary">
+          <BookPlus className="h-5 w-5" aria-hidden="true" />
+        </div>
+        <div>
+          <h2 className="font-display text-lg font-bold text-on-surface">
+            Educational resource authoring
+          </h2>
+          <p className="text-xs text-on-surface-variant">
+            Publish or archive verified emergency guides for BHWs and residents
+          </p>
+        </div>
       </div>
 
-      <form onSubmit={handleCreate} className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-4">
-        <div className="grid gap-2 sm:grid-cols-3">
+      <form
+        onSubmit={handleCreate}
+        className="space-y-3 rounded-2xl border border-outline-variant/50 bg-surface-container-low/50 p-5"
+      >
+        <div className="grid gap-3 sm:grid-cols-3">
           <input
             type="text"
             required
             placeholder="Guide title"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs"
+            className="rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3.5 py-2.5 text-xs text-on-surface"
           />
           <select
+            aria-label="Guide category"
             value={category}
             onChange={(e) =>
               setCategory(
@@ -131,18 +142,19 @@ export function ResourceEditorPanel() {
                   | "GENERAL"
               )
             }
-            className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs"
+            className="rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3.5 py-2.5 text-xs text-on-surface"
           >
             <option value="FIRST_AID">First Aid</option>
             <option value="CPR">CPR</option>
             <option value="EMERGENCY_RESPONSE">Emergency Response</option>
             <option value="GENERAL">General</option>
           </select>
-          <label className="flex items-center gap-2 text-xs font-semibold text-slate-800">
+          <label className="flex cursor-pointer items-center gap-2 font-label text-xs font-semibold text-on-surface">
             <input
               type="checkbox"
               checked={isPublished}
               onChange={(e) => setIsPublished(e.target.checked)}
+              className="h-4 w-4 accent-primary-container"
             />
             <span>Publish immediately</span>
           </label>
@@ -154,12 +166,12 @@ export function ResourceEditorPanel() {
           placeholder="Short summary"
           value={summary}
           onChange={(e) => setSummary(e.target.value)}
-          className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs"
+          className="w-full rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3.5 py-2.5 text-xs text-on-surface"
         />
 
-        <div className="space-y-2">
+        <div className="space-y-2.5">
           {steps.map((step, idx) => (
-            <div key={idx} className="grid gap-2 sm:grid-cols-2">
+            <div key={idx} className="grid gap-2.5 sm:grid-cols-2">
               <input
                 type="text"
                 required
@@ -172,7 +184,7 @@ export function ResourceEditorPanel() {
                     )
                   )
                 }
-                className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs"
+                className="rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3.5 py-2.5 text-xs text-on-surface"
               />
               <input
                 type="text"
@@ -186,17 +198,17 @@ export function ResourceEditorPanel() {
                     )
                   )
                 }
-                className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs"
+                className="rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3.5 py-2.5 text-xs text-on-surface"
               />
             </div>
           ))}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
           <button
             type="button"
             onClick={() => setSteps((prev) => [...prev, { title: "", detail: "" }])}
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-100"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3.5 py-2 font-label text-xs font-semibold text-on-surface hover:bg-surface-container-low"
           >
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Add step</span>
@@ -204,7 +216,7 @@ export function ResourceEditorPanel() {
           <button
             type="submit"
             disabled={busy}
-            className="rounded-lg bg-teal-700 px-4 py-1.5 text-xs font-semibold text-white hover:bg-teal-800 disabled:opacity-60"
+            className="min-h-10 rounded-xl bg-primary-container px-5 py-2 font-label text-xs font-semibold text-on-primary shadow-xs hover:bg-primary disabled:opacity-60"
           >
             {busy ? "Saving..." : "Save guide"}
           </button>
@@ -212,33 +224,35 @@ export function ResourceEditorPanel() {
       </form>
 
       {error ? (
-        <p className="text-xs font-medium text-red-700">{error}</p>
+        <p role="alert" className="text-xs font-semibold text-error">
+          {error}
+        </p>
       ) : null}
       {feedback ? (
-        <p className="text-xs font-medium text-teal-800">{feedback}</p>
+        <p role="status" aria-live="polite" className="text-xs font-semibold text-tertiary">
+          {feedback}
+        </p>
       ) : null}
 
-      <div className="space-y-2">
+      <div className="divide-y divide-outline-variant/50">
         {resources.map((res) => (
           <div
             key={res.id}
-            className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 px-3 py-2 text-xs"
+            className="flex flex-wrap items-center justify-between gap-3 py-3 text-xs"
           >
             <div>
-              <p className="font-semibold text-slate-900">
+              <p className="font-semibold text-on-surface">
                 {res.title}{" "}
-                <span className="font-mono text-[11px] text-slate-500">
-                  ({res.slug})
-                </span>
+                <span className="font-mono text-on-surface-variant">({res.slug})</span>
               </p>
-              <p className="text-slate-600">{res.category.replace("_", " ")}</p>
+              <p className="text-on-surface-variant">{res.category.replace("_", " ")}</p>
             </div>
             <div className="flex items-center gap-2">
               <span
-                className={`rounded px-2 py-0.5 text-[11px] font-bold ${
+                className={`rounded-full px-2.5 py-0.5 font-label text-xs font-semibold ${
                   res.isPublished
-                    ? "bg-teal-100 text-teal-900"
-                    : "bg-slate-200 text-slate-800"
+                    ? "bg-tertiary-fixed text-on-tertiary-fixed"
+                    : "bg-surface-container-high text-on-surface-variant"
                 }`}
               >
                 {res.isPublished ? "Published" : "Draft"}
@@ -246,7 +260,7 @@ export function ResourceEditorPanel() {
               <button
                 type="button"
                 onClick={() => void togglePublish(res)}
-                className="rounded border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-800 hover:bg-slate-100"
+                className="min-h-9 rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-1.5 font-label text-xs font-semibold text-on-surface hover:bg-surface-container-low"
               >
                 {res.isPublished ? "Unpublish" : "Publish"}
               </button>

@@ -1,183 +1,284 @@
 import {
+  AlertCircle,
   ArrowRight,
+  ArrowUpRight,
   BellRing,
   BookOpenCheck,
+  BriefcaseMedical,
   CalendarClock,
-  FileText,
-  LogIn,
+  Clock,
+  ClipboardList,
+  QrCode,
   ShieldCheck,
-  Stethoscope,
-  UserCheck,
-  UserPlus,
-  Users,
+  WifiOff,
 } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
+import { LoginForm } from "@/components/auth/login-form";
 import { LogoutButton } from "@/components/auth/logout-button";
 import { getRoleHomePath } from "@/core/auth/routes";
 import { getOptionalSession } from "@/modules/auth/session";
 
 export const dynamic = "force-dynamic";
 
-const ROLE_WORKSPACES = [
-  {
-    code: "CITIZEN",
-    title: "Citizen / Patient",
-    summary: "Medication schedule, reminders, appointments, and claimed records",
-    icon: UserCheck,
-  },
-  {
-    code: "BHW",
-    title: "Barangay Health Worker",
-    summary: "Lost prescription search, PDF copies, walk-in registration, and referrals",
-    icon: Users,
-  },
-  {
-    code: "PROFESSIONAL",
-    title: "Healthcare Professional",
-    summary: "Availability slots, clinical vitals, consultations, and e-prescriptions",
-    icon: Stethoscope,
-  },
-  {
-    code: "ADMIN",
-    title: "System Administrator",
-    summary: "User accounts, RBAC policies, system health, and audit logs",
-    icon: ShieldCheck,
-  },
-] as const;
-
-const CORE_FLOWS = [
-  {
-    code: "Case 1",
-    title: "Lost Prescription & Referral",
-    icon: FileText,
-  },
-  {
-    code: "Case 2",
-    title: "Medication Reminders & Adherence",
-    icon: BellRing,
-  },
-  {
-    code: "Case 3",
-    title: "First Aid, CPR & Emergency Guides",
-    icon: BookOpenCheck,
-  },
-  {
-    code: "Case 4",
-    title: "Consultations & Appointments",
-    icon: CalendarClock,
-  },
-  {
-    code: "Case 5",
-    title: "Access Control & Operations Audit",
-    icon: ShieldCheck,
-  },
-] as const;
-
 export default async function HomePage() {
   const session = await getOptionalSession();
 
   return (
-    <div className="space-y-6">
-      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h1 className="text-xl font-bold tracking-tight text-slate-900">
-              Barangay HealthCare Assistant
-            </h1>
-            <p className="mt-1 text-sm text-slate-600">
-              {session
-                ? `Signed in as ${session.user.fullName} (${session.user.role}).`
-                : "Sign in to access your role workspace or create a citizen account."}
-            </p>
+    <div className="space-y-14 py-2 lg:py-6">
+      <section className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-14">
+        <div className="flex flex-col gap-6 lg:col-span-7">
+          <div className="inline-flex items-center gap-2 self-start rounded-full border border-secondary-fixed-dim bg-secondary-fixed/70 px-3.5 py-1.5 text-on-secondary-fixed">
+            <ShieldCheck className="h-4 w-4 text-secondary" aria-hidden="true" />
+            <span className="font-label text-xs font-semibold">
+              City Government of Cabuyao &bull; City Health Office
+            </span>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {session ? (
-              <>
-                <Link
-                  href={getRoleHomePath(session.user.role)}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-teal-700 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-teal-800"
-                >
-                  <span>Open workspace</span>
-                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                </Link>
-                <LogoutButton />
-              </>
-            ) : (
-              <>
-                <Link
-                  href="/login"
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-teal-700 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-teal-800"
-                >
-                  <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Sign in</span>
-                </Link>
-                <Link
-                  href="/register"
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 transition hover:bg-slate-100"
-                >
-                  <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Register</span>
-                </Link>
-              </>
-            )}
+
+          <h1 className="font-display text-3xl font-bold leading-tight tracking-tight text-on-surface sm:text-4xl lg:text-[42px]">
+            Barangay healthcare,{" "}
+            <span className="text-primary-container">built for Cabuyao.</span>
+          </h1>
+
+          <p className="max-w-xl text-base leading-relaxed text-on-surface-variant">
+            View clinic schedules, check your prescriptions and medication
+            reminders, or open offline first-aid guides&mdash;a free public
+            health service for Cabuyao residents and families.
+          </p>
+
+          <div className="flex flex-wrap items-center gap-4 pt-1">
+            <Link
+              href="/resources"
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-tertiary-fixed/70 px-5 py-3 font-label text-sm font-semibold text-on-tertiary-fixed transition-colors hover:bg-tertiary-fixed"
+            >
+              <BookOpenCheck className="h-5 w-5 text-tertiary" aria-hidden="true" />
+              <span>First Aid &amp; Emergency Guides</span>
+              <ArrowRight className="h-4 w-4 text-tertiary" aria-hidden="true" />
+            </Link>
+            <a
+              href="#services"
+              className="inline-flex min-h-11 items-center gap-1.5 px-2 py-3 font-label text-sm font-semibold text-on-surface-variant transition-colors hover:text-primary"
+            >
+              <span>View resident services</span>
+            </a>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-x-8 gap-y-3 border-t border-outline-variant/50 pt-4 text-xs text-on-surface-variant">
+            <div className="flex items-center gap-2">
+              <Clock className="h-4 w-4 text-primary-container" aria-hidden="true" />
+              <span>Mon&ndash;Sat, 8:00 AM &ndash; 5:00 PM</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <WifiOff className="h-4 w-4 text-primary-container" aria-hidden="true" />
+              <span>Works offline (PWA)</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <AlertCircle className="h-4 w-4 text-error" aria-hidden="true" />
+              <span>
+                24/7 Emergency:{" "}
+                <strong className="font-semibold text-on-surface">911 / 117</strong>
+              </span>
+            </div>
           </div>
         </div>
-      </section>
 
-      <section aria-labelledby="roles-heading" className="space-y-3">
-        <h2 id="roles-heading" className="text-sm font-semibold uppercase tracking-wide text-slate-700">
-          Role Workspaces
-        </h2>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {ROLE_WORKSPACES.map((role) => {
-            const Icon = role.icon;
-            return (
-              <div
-                key={role.code}
-                className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs"
-              >
-                <div className="flex items-center gap-2.5">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-teal-700">
-                    <Icon className="h-4 w-4" aria-hidden="true" />
-                  </div>
-                  <span className="text-xs font-semibold uppercase tracking-wider text-teal-800">
-                    {role.code}
-                  </span>
-                </div>
-                <h3 className="mt-3 text-sm font-semibold text-slate-900">
-                  {role.title}
-                </h3>
-                <p className="mt-1 text-xs leading-relaxed text-slate-600">
-                  {role.summary}
+        <div className="lg:col-span-5">
+          {session ? (
+            <div className="space-y-5 rounded-2xl border border-outline-variant/60 bg-surface-container-lowest p-7 shadow-lg shadow-on-surface/5">
+              <div>
+                <span className="inline-flex items-center rounded-full bg-secondary-fixed px-2.5 py-0.5 font-label text-xs font-semibold text-on-secondary-fixed">
+                  {session.user.role}
+                </span>
+                <h2 className="mt-2 font-display text-xl font-bold text-on-surface">
+                  Welcome back, {session.user.fullName}
+                </h2>
+                <p className="mt-1 text-sm text-on-surface-variant">
+                  Your Cabuyao Barangay Health Center workspace is ready.
                 </p>
               </div>
-            );
-          })}
+              <div className="flex flex-wrap items-center gap-3">
+                <Link
+                  href={getRoleHomePath(session.user.role)}
+                  className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-primary-container px-5 py-3 font-label text-sm font-semibold text-on-primary shadow-xs transition-colors hover:bg-primary"
+                >
+                  <span>Open workspace</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+                <LogoutButton />
+              </div>
+            </div>
+          ) : (
+            <div className="rounded-2xl border border-outline-variant/60 bg-surface-container-lowest p-7 shadow-lg shadow-on-surface/5 sm:p-8">
+              <div className="mb-6">
+                <h2 className="font-display text-xl font-bold text-on-surface">
+                  Sign in
+                </h2>
+                <p className="mt-1 text-xs text-on-surface-variant">
+                  Access your Cabuyao resident health portal
+                </p>
+              </div>
+
+              <LoginForm />
+
+              <div className="mt-6 flex flex-col gap-3 border-t border-outline-variant/50 pt-5 text-center">
+                <p className="text-xs text-on-surface-variant">
+                  New to the portal?{" "}
+                  <Link
+                    href="/register"
+                    className="font-semibold text-primary-container hover:underline"
+                  >
+                    Create a resident account
+                  </Link>
+                </p>
+                <p className="flex items-center justify-center gap-1.5 text-xs text-on-surface-variant">
+                  <QrCode
+                    className="h-4 w-4 text-primary-container"
+                    aria-hidden="true"
+                  />
+                  <span>Have a walk-in claim code? Link it after signing in.</span>
+                </p>
+              </div>
+            </div>
+          )}
         </div>
       </section>
 
-      <section aria-labelledby="flows-heading" className="space-y-3">
-        <h2 id="flows-heading" className="text-sm font-semibold uppercase tracking-wide text-slate-700">
-          Core System Flows
-        </h2>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          {CORE_FLOWS.map((flow) => {
-            const Icon = flow.icon;
-            return (
-              <div
-                key={flow.code}
-                className="flex items-center gap-3 rounded-lg border border-slate-200 bg-white p-3.5"
-              >
-                <Icon className="h-4 w-4 shrink-0 text-teal-700" aria-hidden="true" />
-                <div>
-                  <p className="text-[11px] font-semibold uppercase text-slate-500">
-                    {flow.code}
-                  </p>
-                  <p className="text-xs font-medium text-slate-900">{flow.title}</p>
-                </div>
+      <section
+        aria-labelledby="station-feature-heading"
+        className="overflow-hidden rounded-3xl border border-outline-variant/60 bg-surface-container-lowest shadow-md shadow-on-surface/5"
+      >
+        <div className="grid grid-cols-1 lg:grid-cols-12">
+          <div className="relative min-h-64 bg-surface-container-low lg:col-span-6">
+            <Image
+              src="/images/barangay-health-center.svg"
+              alt="Barangay San Isidro Health Center doctor consulting with a mother and child"
+              width={800}
+              height={540}
+              unoptimized
+              className="h-full w-full object-cover"
+            />
+          </div>
+          <div className="flex flex-col justify-center gap-5 p-7 sm:p-10 lg:col-span-6">
+            <span className="font-label text-xs font-semibold uppercase tracking-wider text-primary-container">
+              Barangay San Isidro Health Center
+            </span>
+            <h2
+              id="station-feature-heading"
+              className="font-display text-2xl font-bold tracking-tight text-on-surface sm:text-3xl"
+            >
+              Caring for every family in our barangay.
+            </h2>
+            <p className="text-sm leading-relaxed text-on-surface-variant">
+              Walk-in consultations, maternal checkups, and maintenance medicine
+              programs are open to Barangay San Isidro residents at our
+              neighborhood health station.
+            </p>
+            <div className="grid grid-cols-3 gap-4 border-t border-outline-variant/50 pt-5">
+              <div>
+                <p className="font-display text-sm font-bold text-on-surface">
+                  Walk-ins Welcome
+                </p>
+                <p className="mt-0.5 text-xs text-on-surface-variant">
+                  Mon&ndash;Sat clinic hours
+                </p>
               </div>
-            );
-          })}
+              <div>
+                <p className="font-display text-sm font-bold text-on-surface">
+                  Public Service
+                </p>
+                <p className="mt-0.5 text-xs text-on-surface-variant">
+                  Free primary consults
+                </p>
+              </div>
+              <div>
+                <p className="font-display text-sm font-bold text-tertiary">
+                  Offline Ready
+                </p>
+                <p className="mt-0.5 text-xs text-on-surface-variant">
+                  First-aid guides
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="services" aria-labelledby="services-heading" className="space-y-6">
+        <div className="space-y-2">
+          <span className="font-label text-xs font-semibold uppercase tracking-wider text-primary-container">
+            Resident Services
+          </span>
+          <h2
+            id="services-heading"
+            className="font-display text-2xl font-bold tracking-tight text-on-surface sm:text-3xl"
+          >
+            Everything you need for your family&apos;s care
+          </h2>
+          <p className="max-w-2xl text-sm text-on-surface-variant">
+            Simple tools built for everyday barangay clinic visits,
+            prescriptions, and emergencies.
+          </p>
+        </div>
+
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="rounded-2xl border border-outline-variant/50 bg-surface-container-low/60 p-6 transition-colors hover:border-outline-variant">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary-fixed/80 text-primary">
+              <CalendarClock className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <h3 className="mt-5 font-display text-base font-bold text-on-surface">
+              Appointments &amp; Queue
+            </h3>
+            <p className="mt-2 text-xs leading-relaxed text-on-surface-variant">
+              Book clinic visits and check your live queue status before leaving
+              home.
+            </p>
+          </div>
+
+          <div className="rounded-2xl border border-outline-variant/50 bg-surface-container-low/60 p-6 transition-colors hover:border-outline-variant">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary-fixed/80 text-primary">
+              <ClipboardList className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <h3 className="mt-5 font-display text-base font-bold text-on-surface">
+              Digital Prescriptions
+            </h3>
+            <p className="mt-2 text-xs leading-relaxed text-on-surface-variant">
+              View active e-prescriptions, visit summaries, and clinic referrals
+              anytime.
+            </p>
+          </div>
+
+          <div className="rounded-2xl border border-outline-variant/50 bg-surface-container-low/60 p-6 transition-colors hover:border-outline-variant">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary-fixed/80 text-primary">
+              <BellRing className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <h3 className="mt-5 font-display text-base font-bold text-on-surface">
+              Medicine Reminders
+            </h3>
+            <p className="mt-2 text-xs leading-relaxed text-on-surface-variant">
+              Keep track of daily dosage schedules and upcoming prescription
+              refills.
+            </p>
+          </div>
+
+          <Link
+            href="/resources"
+            className="group relative rounded-2xl border border-tertiary/20 bg-tertiary-fixed/40 p-6 transition-colors hover:bg-tertiary-fixed/65 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tertiary"
+          >
+            <ArrowUpRight
+              className="absolute right-5 top-5 h-4 w-4 text-tertiary transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+              aria-hidden="true"
+            />
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-tertiary-fixed text-tertiary">
+              <BriefcaseMedical className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <h3 className="mt-5 font-display text-base font-bold text-on-surface">
+              First Aid &amp; CPR
+            </h3>
+            <p className="mt-2 text-xs leading-relaxed text-on-surface-variant">
+              Step-by-step emergency guides that work offline, no sign-in
+              required.
+            </p>
+          </Link>
         </div>
       </section>
     </div>

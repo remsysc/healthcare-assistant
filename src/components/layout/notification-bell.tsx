@@ -52,52 +52,61 @@ export function NotificationBell() {
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
-        aria-label="Notifications"
-        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 transition hover:bg-slate-100"
+        aria-label={`Notifications${unreadCount > 0 ? ` (${unreadCount} unread)` : ""}`}
+        aria-expanded={open}
+        className="relative inline-flex min-h-10 items-center gap-2 rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3.5 py-2 font-label text-xs font-semibold text-on-surface transition-colors hover:bg-surface-container-low"
       >
-        <Bell className="h-3.5 w-3.5 text-teal-700" aria-hidden="true" />
+        <Bell className="h-4 w-4 text-primary" aria-hidden="true" />
         <span>Inbox</span>
         {unreadCount > 0 ? (
-          <span className="rounded-full bg-teal-700 px-1.5 py-0.5 text-[10px] font-bold text-white">
+          <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-error px-1.5 font-label text-xs font-bold text-on-error tabular-nums">
             {unreadCount}
           </span>
         ) : null}
       </button>
 
       {open ? (
-        <div className="absolute right-0 z-20 mt-2 w-80 rounded-xl border border-slate-200 bg-white p-3 shadow-lg">
-          <div className="flex items-center justify-between border-b border-slate-200 pb-2">
-            <p className="text-xs font-bold text-slate-900">Notifications</p>
+        <div
+          role="region"
+          aria-label="Notification inbox"
+          className="absolute right-0 z-30 mt-2 w-80 rounded-2xl border border-outline-variant/80 bg-surface-container-lowest p-4 shadow-lg"
+        >
+          <div className="flex items-center justify-between border-b border-outline-variant/50 pb-2.5">
+            <p className="font-display text-sm font-bold text-on-surface">
+              Notifications
+            </p>
             <button
               type="button"
               onClick={() => void loadNotifications()}
-              className="text-[11px] font-semibold text-teal-800 hover:underline"
+              className="font-label text-xs font-semibold text-primary hover:underline"
             >
               Refresh
             </button>
           </div>
-          <div className="mt-2 max-h-64 space-y-2 overflow-y-auto">
+          <div className="mt-3 max-h-64 space-y-2 overflow-y-auto">
             {notifications.length === 0 ? (
-              <p className="text-xs text-slate-600">No notifications yet.</p>
+              <p className="py-2 text-xs text-on-surface-variant">
+                No notifications yet.
+              </p>
             ) : (
               notifications.map((item) => (
                 <div
                   key={item.id}
-                  className={`rounded-lg border p-2.5 text-xs ${
+                  className={`rounded-xl border p-3 text-xs ${
                     item.readAt
-                      ? "border-slate-200 bg-slate-50 text-slate-700"
-                      : "border-teal-200 bg-teal-50/50 text-slate-900"
+                      ? "border-outline-variant/50 bg-surface-container-low/60 text-on-surface-variant"
+                      : "border-primary-container/30 bg-primary-fixed/25 text-on-surface"
                   }`}
                 >
-                  <p className="font-semibold">{item.title}</p>
-                  <p className="mt-0.5 text-slate-600">{item.body}</p>
+                  <p className="font-semibold text-on-surface">{item.title}</p>
+                  <p className="mt-0.5 text-on-surface-variant">{item.body}</p>
                   {!item.readAt ? (
                     <button
                       type="button"
                       onClick={() => void markRead(item.id)}
-                      className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-semibold text-teal-800 hover:underline"
+                      className="mt-2 inline-flex items-center gap-1 font-label text-xs font-semibold text-primary hover:underline"
                     >
-                      <Check className="h-3 w-3" aria-hidden="true" />
+                      <Check className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>Mark read</span>
                     </button>
                   ) : null}

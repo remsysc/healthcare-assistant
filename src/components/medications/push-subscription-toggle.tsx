@@ -95,15 +95,15 @@ export function PushSubscriptionToggle() {
             ? "Configure VAPID keys to enable browser push"
             : "Enable browser push notifications"
         }
-        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-800 hover:bg-slate-100 disabled:opacity-60"
+        className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-1.5 font-label text-xs font-semibold text-on-surface transition-colors hover:bg-surface-container-low disabled:opacity-60"
       >
-        <Bell className="h-3.5 w-3.5 text-teal-700" aria-hidden="true" />
+        <Bell className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
         <span>
           {subscribedCount > 0 ? `Push active (${subscribedCount})` : "Enable push"}
         </span>
       </button>
       {statusMessage ? (
-        <span className="text-[11px] text-slate-600">{statusMessage}</span>
+        <span className="text-xs text-on-surface-variant">{statusMessage}</span>
       ) : null}
     </div>
   );

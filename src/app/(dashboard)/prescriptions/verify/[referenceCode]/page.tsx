@@ -34,62 +34,82 @@ export default async function VerifyPrescriptionPage({
   }
 
   return (
-    <div className="space-y-4">
-      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <ShieldCheck className="h-5 w-5 text-teal-700" aria-hidden="true" />
-            <h1 className="text-lg font-bold text-slate-900">
-              Prescription verification
-            </h1>
+    <div className="space-y-6">
+      <section className="rounded-2xl border border-outline-variant/60 bg-surface-container-lowest p-6 shadow-xs space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-outline-variant/50 pb-4">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-fixed/60 text-primary">
+              <ShieldCheck className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <div>
+              <span className="font-label text-xs font-semibold uppercase tracking-wider text-primary-container">
+                QR Authenticity Check
+              </span>
+              <h1 className="font-display text-xl font-bold text-on-surface">
+                Prescription verification
+              </h1>
+            </div>
           </div>
           <Link
             href={getRoleHomePath(session.user.role)}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-100"
+            className="inline-flex min-h-10 items-center rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-4 py-2 font-label text-xs font-semibold text-on-surface transition-colors hover:bg-surface-container-low"
           >
             Back to workspace
           </Link>
         </div>
 
         {errorMessage || !result ? (
-          <div className="rounded-lg border border-red-300 bg-red-50 p-4 text-sm font-medium text-red-900">
+          <div
+            role="alert"
+            className="rounded-xl border border-error/30 bg-error-container/70 p-4 text-sm font-semibold text-on-error-container"
+          >
             {errorMessage ?? "Prescription not found."}
           </div>
         ) : (
-          <div className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-4 text-xs">
+          <div className="space-y-4 rounded-2xl border border-outline-variant/60 bg-surface-container-low/50 p-5 text-sm">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-mono text-base font-bold text-slate-900">
+              <span className="font-mono text-lg font-bold text-primary tabular-nums">
                 {result.prescription.referenceCode}
               </span>
               <span
-                className={`rounded-full px-3 py-1 text-xs font-bold uppercase ${
+                className={`rounded-full px-3 py-1 font-label text-xs font-bold uppercase ${
                   result.prescription.status === "ACTIVE"
-                    ? "bg-teal-100 text-teal-900"
+                    ? "bg-tertiary-fixed text-on-tertiary-fixed"
                     : result.prescription.status === "REVOKED"
-                      ? "bg-red-100 text-red-900"
-                      : "bg-slate-200 text-slate-900"
+                      ? "bg-error-container text-on-error-container"
+                      : "bg-surface-container-high text-on-surface-variant"
                 }`}
               >
                 {result.prescription.status}
               </span>
             </div>
 
-            <p className="text-slate-700">
-              Patient: <span className="font-semibold">{result.prescription.patient.fullName}</span> (
-              {result.prescription.patient.patientCode})
-            </p>
-            <p className="text-slate-700">
-              Prescriber: <span className="font-semibold">{result.prescription.professional.fullName}</span>{" "}
-              · Issued {result.prescription.issuedAt.toISOString().slice(0, 10)}
-            </p>
+            <div className="space-y-1 text-xs text-on-surface-variant">
+              <p>
+                Patient:{" "}
+                <strong className="text-on-surface">
+                  {result.prescription.patient.fullName}
+                </strong>{" "}
+                <span className="font-mono tabular-nums">
+                  ({result.prescription.patient.patientCode})
+                </span>
+              </p>
+              <p className="tabular-nums">
+                Prescriber:{" "}
+                <strong className="text-on-surface">
+                  {result.prescription.professional.fullName}
+                </strong>{" "}
+                &middot; Issued {result.prescription.issuedAt.toISOString().slice(0, 10)}
+              </p>
+            </div>
 
-            <ul className="list-disc pl-4 text-slate-800 space-y-1">
+            <ul className="space-y-1.5 rounded-xl border border-outline-variant/50 bg-surface-container-lowest p-4 text-xs text-on-surface">
               {result.prescription.items.map((item) => (
                 <li key={item.id}>
                   <span className="font-semibold">
                     {item.medicationName} {item.dosage}
                   </span>{" "}
-                  — {item.frequency} ({item.scheduleTimes.join(", ")})
+                  &mdash; {item.frequency} ({item.scheduleTimes.join(", ")})
                 </li>
               ))}
             </ul>

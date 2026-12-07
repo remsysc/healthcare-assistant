@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertCircle, LogIn } from "lucide-react";
+import { AlertCircle, ArrowRight, Eye, EyeOff, KeyRound, Mail } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import type { UserRole } from "@/core/auth/rbac";
@@ -25,6 +25,7 @@ export function LoginForm() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
@@ -57,58 +58,90 @@ export function LoginForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
+    <form onSubmit={handleSubmit} className="space-y-5">
       {errorMessage ? (
         <div
           role="alert"
           aria-live="polite"
-          className="flex items-start gap-2 rounded-lg border border-red-300 bg-red-50 p-3 text-xs font-medium text-red-900"
+          className="flex items-start gap-2.5 rounded-xl border border-error/30 bg-error-container/70 p-3.5 text-xs font-semibold text-on-error-container"
         >
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-700" aria-hidden="true" />
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-error" aria-hidden="true" />
           <span>{errorMessage}</span>
         </div>
       ) : null}
 
       <div className="space-y-1.5">
-        <label htmlFor="login-email" className="block text-xs font-semibold text-slate-800">
+        <label
+          htmlFor="login-email"
+          className="block font-label text-xs font-semibold text-on-surface"
+        >
           Email address
         </label>
-        <input
-          id="login-email"
-          name="email"
-          type="email"
-          autoComplete="email"
-          required
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          placeholder="citizen@barangay-health.local"
-          className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-teal-700 focus:outline-none focus:ring-2 focus:ring-teal-700/20"
-        />
+        <div className="relative">
+          <Mail
+            className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-outline"
+            aria-hidden="true"
+          />
+          <input
+            id="login-email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="citizen@barangay-health.local"
+            className="w-full rounded-xl border border-outline-variant/80 bg-surface-container-low/40 py-3 pl-10 pr-4 text-sm text-on-surface placeholder:text-outline transition-all focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary-container/30"
+          />
+        </div>
       </div>
 
       <div className="space-y-1.5">
-        <label htmlFor="login-password" className="block text-xs font-semibold text-slate-800">
+        <label
+          htmlFor="login-password"
+          className="block font-label text-xs font-semibold text-on-surface"
+        >
           Password
         </label>
-        <input
-          id="login-password"
-          name="password"
-          type="password"
-          autoComplete="current-password"
-          required
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-teal-700 focus:outline-none focus:ring-2 focus:ring-teal-700/20"
-        />
+        <div className="relative">
+          <KeyRound
+            className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-outline"
+            aria-hidden="true"
+          />
+          <input
+            id="login-password"
+            name="password"
+            type={showPassword ? "text" : "password"}
+            autoComplete="current-password"
+            required
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="Enter your password"
+            className="w-full rounded-xl border border-outline-variant/80 bg-surface-container-low/40 py-3 pl-10 pr-11 text-sm text-on-surface placeholder:text-outline transition-all focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary-container/30"
+          />
+          <button
+            type="button"
+            onClick={() => setShowPassword((prev) => !prev)}
+            aria-label={showPassword ? "Hide characters" : "Reveal characters"}
+            aria-pressed={showPassword}
+            className="absolute right-2.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-outline transition-colors hover:text-on-surface"
+          >
+            {showPassword ? (
+              <EyeOff className="h-4 w-4" aria-hidden="true" />
+            ) : (
+              <Eye className="h-4 w-4" aria-hidden="true" />
+            )}
+          </button>
+        </div>
       </div>
 
       <button
         type="submit"
         disabled={pending}
-        className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-teal-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-60"
+        className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary-container px-5 py-3 font-label text-sm font-semibold text-on-primary shadow-xs transition-all hover:bg-primary active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
       >
-        <LogIn className="h-4 w-4" aria-hidden="true" />
         <span>{pending ? "Signing in..." : "Sign in"}</span>
+        <ArrowRight className="h-4 w-4" aria-hidden="true" />
       </button>
     </form>
   );

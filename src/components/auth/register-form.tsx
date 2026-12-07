@@ -78,15 +78,18 @@ export function RegisterForm() {
         <div
           role="alert"
           aria-live="polite"
-          className="flex items-start gap-2 rounded-lg border border-red-300 bg-red-50 p-3 text-xs font-medium text-red-900"
+          className="flex items-start gap-2.5 rounded-xl border border-error/30 bg-error-container/70 p-3.5 text-xs font-semibold text-on-error-container"
         >
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-700" aria-hidden="true" />
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-error" aria-hidden="true" />
           <span>{errorMessage}</span>
         </div>
       ) : null}
 
       <div className="space-y-1.5">
-        <label htmlFor="reg-full-name" className="block text-xs font-semibold text-slate-800">
+        <label
+          htmlFor="reg-full-name"
+          className="block font-label text-xs font-semibold text-on-surface"
+        >
           Full name
         </label>
         <input
@@ -98,13 +101,16 @@ export function RegisterForm() {
           value={fullName}
           onChange={(e) => setFullName(e.target.value)}
           placeholder="Juan Dela Cruz"
-          className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-teal-700 focus:outline-none focus:ring-2 focus:ring-teal-700/20"
+          className="w-full rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3.5 py-2.5 text-sm text-on-surface placeholder:text-outline focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary-container/30"
         />
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1.5">
-          <label htmlFor="reg-email" className="block text-xs font-semibold text-slate-800">
+          <label
+            htmlFor="reg-email"
+            className="block font-label text-xs font-semibold text-on-surface"
+          >
             Email address
           </label>
           <input
@@ -115,12 +121,15 @@ export function RegisterForm() {
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-teal-700 focus:outline-none focus:ring-2 focus:ring-teal-700/20"
+            className="w-full rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3.5 py-2.5 text-sm text-on-surface focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary-container/30"
           />
         </div>
 
         <div className="space-y-1.5">
-          <label htmlFor="reg-password" className="block text-xs font-semibold text-slate-800">
+          <label
+            htmlFor="reg-password"
+            className="block font-label text-xs font-semibold text-on-surface"
+          >
             Password (8+ characters)
           </label>
           <input
@@ -132,26 +141,31 @@ export function RegisterForm() {
             minLength={8}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-teal-700 focus:outline-none focus:ring-2 focus:ring-teal-700/20"
+            className="w-full rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3.5 py-2.5 text-sm text-on-surface focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary-container/30"
           />
         </div>
       </div>
 
-      <label className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-800">
+      <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-outline-variant/60 bg-surface-container-low/70 px-3.5 py-3 text-xs font-medium text-on-surface">
         <input
           type="checkbox"
           checked={includeProfile}
           onChange={(e) => setIncludeProfile(e.target.checked)}
-          className="h-4 w-4 accent-teal-700"
+          className="h-4 w-4 accent-primary-container"
         />
-        <span>Create my basic patient profile now (uncheck if claiming a BHW walk-in code later)</span>
+        <span>
+          Create my basic patient profile now (uncheck if claiming a BHW walk-in code later)
+        </span>
       </label>
 
       {includeProfile ? (
-        <div className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-3.5">
+        <div className="space-y-3 rounded-2xl border border-outline-variant/50 bg-surface-container-low/50 p-4">
           <div className="grid gap-3 sm:grid-cols-3">
             <div className="space-y-1">
-              <label htmlFor="reg-birth-date" className="block text-xs font-semibold text-slate-800">
+              <label
+                htmlFor="reg-birth-date"
+                className="block font-label text-xs font-semibold text-on-surface"
+              >
                 Birth date
               </label>
               <input
@@ -160,19 +174,22 @@ export function RegisterForm() {
                 required
                 value={birthDate}
                 onChange={(e) => setBirthDate(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900 focus:border-teal-700 focus:outline-none"
+                className="w-full rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-2 text-sm text-on-surface focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-container/30"
               />
             </div>
 
             <div className="space-y-1">
-              <label htmlFor="reg-sex" className="block text-xs font-semibold text-slate-800">
+              <label
+                htmlFor="reg-sex"
+                className="block font-label text-xs font-semibold text-on-surface"
+              >
                 Sex
               </label>
               <select
                 id="reg-sex"
                 value={sex}
                 onChange={(e) => setSex(e.target.value as "MALE" | "FEMALE" | "OTHER")}
-                className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900 focus:border-teal-700 focus:outline-none"
+                className="w-full rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-2 text-sm text-on-surface focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-container/30"
               >
                 <option value="FEMALE">Female</option>
                 <option value="MALE">Male</option>
@@ -181,7 +198,10 @@ export function RegisterForm() {
             </div>
 
             <div className="space-y-1">
-              <label htmlFor="reg-blood-type" className="block text-xs font-semibold text-slate-800">
+              <label
+                htmlFor="reg-blood-type"
+                className="block font-label text-xs font-semibold text-on-surface"
+              >
                 Blood type
               </label>
               <input
@@ -190,14 +210,17 @@ export function RegisterForm() {
                 placeholder="O+"
                 value={bloodType}
                 onChange={(e) => setBloodType(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900 focus:border-teal-700 focus:outline-none"
+                className="w-full rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-2 text-sm text-on-surface focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-container/30"
               />
             </div>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1">
-              <label htmlFor="reg-phone" className="block text-xs font-semibold text-slate-800">
+              <label
+                htmlFor="reg-phone"
+                className="block font-label text-xs font-semibold text-on-surface"
+              >
                 Phone
               </label>
               <input
@@ -206,12 +229,15 @@ export function RegisterForm() {
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="+63917..."
-                className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900 focus:border-teal-700 focus:outline-none"
+                className="w-full rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-2 text-sm text-on-surface focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-container/30"
               />
             </div>
 
             <div className="space-y-1">
-              <label htmlFor="reg-address" className="block text-xs font-semibold text-slate-800">
+              <label
+                htmlFor="reg-address"
+                className="block font-label text-xs font-semibold text-on-surface"
+              >
                 Address
               </label>
               <input
@@ -219,15 +245,18 @@ export function RegisterForm() {
                 type="text"
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
-                placeholder="Purok 1, Barangay..."
-                className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900 focus:border-teal-700 focus:outline-none"
+                placeholder="Purok 1, Brgy. Sala, Cabuyao"
+                className="w-full rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-2 text-sm text-on-surface focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-container/30"
               />
             </div>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1">
-              <label htmlFor="reg-ec-name" className="block text-xs font-semibold text-slate-800">
+              <label
+                htmlFor="reg-ec-name"
+                className="block font-label text-xs font-semibold text-on-surface"
+              >
                 Emergency contact name
               </label>
               <input
@@ -235,12 +264,15 @@ export function RegisterForm() {
                 type="text"
                 value={emergencyContactName}
                 onChange={(e) => setEmergencyContactName(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900 focus:border-teal-700 focus:outline-none"
+                className="w-full rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-2 text-sm text-on-surface focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-container/30"
               />
             </div>
 
             <div className="space-y-1">
-              <label htmlFor="reg-ec-phone" className="block text-xs font-semibold text-slate-800">
+              <label
+                htmlFor="reg-ec-phone"
+                className="block font-label text-xs font-semibold text-on-surface"
+              >
                 Emergency contact phone
               </label>
               <input
@@ -248,7 +280,7 @@ export function RegisterForm() {
                 type="tel"
                 value={emergencyContactPhone}
                 onChange={(e) => setEmergencyContactPhone(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900 focus:border-teal-700 focus:outline-none"
+                className="w-full rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-2 text-sm text-on-surface focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-container/30"
               />
             </div>
           </div>
@@ -258,7 +290,7 @@ export function RegisterForm() {
       <button
         type="submit"
         disabled={pending}
-        className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-teal-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-60"
+        className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary-container px-5 py-3 font-label text-sm font-semibold text-on-primary shadow-xs transition-all hover:bg-primary disabled:cursor-not-allowed disabled:opacity-60"
       >
         <UserPlus className="h-4 w-4" aria-hidden="true" />
         <span>{pending ? "Creating account..." : "Create citizen account"}</span>

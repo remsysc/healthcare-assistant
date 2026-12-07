@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarClock } from "lucide-react";
+import { CalendarClock, RefreshCw, Send } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useOnlineStatus } from "@/lib/use-online-status";
 
@@ -24,12 +24,27 @@ interface CitizenAppointment {
   };
 }
 
+function getStatusBadge(status: string): string {
+  if (status === "CONFIRMED") {
+    return "bg-tertiary-fixed text-on-tertiary-fixed";
+  }
+  if (status === "REQUESTED" || status === "RESCHEDULED") {
+    return "bg-secondary-fixed text-on-secondary-fixed";
+  }
+  if (status === "CANCELLED" || status === "NO_SHOW") {
+    return "bg-error-container text-on-error-container";
+  }
+  return "bg-surface-container-high text-on-surface-variant";
+}
+
 export function CitizenAppointmentsPanel() {
   const online = useOnlineStatus();
   const [slots, setSlots] = useState<OpenSlot[]>([]);
   const [appointments, setAppointments] = useState<CitizenAppointment[]>([]);
   const [selectedSlotId, setSelectedSlotId] = useState("");
   const [reason, setReason] = useState("");
+  const [reschedulingId, setReschedulingId] = useState<string | null>(null);
+  const [rescheduleSlotId, setRescheduleSlotId] = useState("");
   const [feedback, setFeedback] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -47,9 +62,9 @@ export function CitizenAppointmentsPanel() {
       if (slotsRes.ok) {
         const list = slotsData.slots ?? [];
         setSlots(list);
-        if (list.length > 0 && !selectedSlotId) {
-          setSelectedSlotId(list[0]?.id ?? "");
-        }
+        setSelectedSlotId((prev) =>
+          prev && list.some((s) => s.id === prev) ? prev : (list[0]?.id ?? "")
+        );
       }
       if (apptsRes.ok) {
         setAppointments(apptsData.appointments ?? []);
@@ -57,7 +72,7 @@ export function CitizenAppointmentsPanel() {
     } catch {
       setError("Network error while loading appointments.");
     }
-  }, [selectedSlotId]);
+  }, []);
 
   useEffect(() => {
     void loadData();
@@ -98,6 +113,39 @@ export function CitizenAppointmentsPanel() {
     }
   }
 
+  async function handleReschedule(appointmentId: string) {
+    setError(null);
+    setFeedback(null);
+    if (!rescheduleSlotId) {
+      setError("Select a new availability slot to reschedule.");
+      return;
+    }
+    try {
+      const response = await fetch(
+        `/api/v1/appointments/${appointmentId}/transition`,
+        {
+          method: "PATCH",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            status: "RESCHEDULED",
+            newSlotId: rescheduleSlotId,
+          }),
+        }
+      );
+      const data = (await response.json()) as { error?: { message?: string } };
+      if (!response.ok) {
+        setError(data.error?.message ?? "Unable to reschedule appointment.");
+        return;
+      }
+      setReschedulingId(null);
+      setRescheduleSlotId("");
+      setFeedback("Appointment rescheduled.");
+      await loadData();
+    } catch {
+      setError("Network error while rescheduling appointment.");
+    }
+  }
+
   async function handleCancel(appointmentId: string) {
     setError(null);
     setFeedback(null);
@@ -125,93 +173,181 @@ export function CitizenAppointmentsPanel() {
   return (
     <section
       id="appointments"
-      className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs space-y-4"
+      className="rounded-2xl border border-outline-variant/60 bg-surface-container-lowest p-6 shadow-xs space-y-5"
     >
-      <div className="flex items-center gap-2">
-        <CalendarClock className="h-5 w-5 text-teal-700" aria-hidden="true" />
-        <h2 className="text-base font-bold text-slate-900">Appointments</h2>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-outline-variant/50 pb-4">
+        <div className="flex items-center gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-fixed/60 text-primary">
+            <CalendarClock className="h-5 w-5" aria-hidden="true" />
+          </div>
+          <div>
+            <h2 className="font-display text-lg font-bold text-on-surface">
+              Appointments &amp; Clinic Booking
+            </h2>
+            <p className="text-xs text-on-surface-variant">
+              Select an open clinic window and describe your reason for visiting
+            </p>
+          </div>
+        </div>
+        <span className="rounded-full bg-surface-container-low px-3 py-1 font-label text-xs font-semibold text-on-surface-variant tabular-nums">
+          {appointments.length} Records
+        </span>
       </div>
 
-      <form onSubmit={handleBook} className="grid gap-2 sm:grid-cols-3">
-        <select
-          aria-label="Open availability slot"
-          value={selectedSlotId}
-          onChange={(e) => setSelectedSlotId(e.target.value)}
-          className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
-        >
-          {slots.length === 0 ? (
-            <option value="">No open slots available</option>
-          ) : (
-            slots.map((slot) => (
-              <option key={slot.id} value={slot.id}>
-                {slot.professional.fullName} —{" "}
-                {new Date(slot.startTime).toLocaleString()}
-              </option>
-            ))
-          )}
-        </select>
-        <input
-          type="text"
-          required
-          value={reason}
-          onChange={(e) => setReason(e.target.value)}
-          placeholder="Reason for visit"
-          className="rounded-lg border border-slate-300 px-3 py-2 text-xs text-slate-900"
-        />
-        <button
-          type="submit"
-          disabled={!online || busy || slots.length === 0}
-          title={!online ? "Unavailable while offline — read-only mode" : undefined}
-          className="rounded-lg bg-teal-700 px-4 py-2 text-xs font-semibold text-white transition hover:bg-teal-800 disabled:opacity-60"
-        >
-          {busy ? "Booking..." : "Request appointment"}
-        </button>
+      <form onSubmit={handleBook} className="grid gap-3 md:grid-cols-12">
+        <div className="md:col-span-5">
+          <select
+            aria-label="Open availability slot"
+            value={selectedSlotId}
+            onChange={(e) => setSelectedSlotId(e.target.value)}
+            className="w-full rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3.5 py-3 text-sm text-on-surface focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary-container/30"
+          >
+            {slots.length === 0 ? (
+              <option value="">No open slots available</option>
+            ) : (
+              slots.map((slot) => (
+                <option key={slot.id} value={slot.id}>
+                  {slot.professional.fullName} &mdash;{" "}
+                  {new Date(slot.startTime).toLocaleString()}
+                </option>
+              ))
+            )}
+          </select>
+        </div>
+
+        <div className="md:col-span-4">
+          <input
+            type="text"
+            required
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            placeholder="Reason for visit"
+            className="w-full rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3.5 py-3 text-sm text-on-surface placeholder:text-outline focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary-container/30"
+          />
+        </div>
+
+        <div className="md:col-span-3">
+          <button
+            type="submit"
+            disabled={!online || busy || slots.length === 0}
+            title={!online ? "Unavailable while offline — read-only mode" : undefined}
+            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary-container px-4 py-3 font-label text-sm font-semibold text-on-primary shadow-xs transition-colors hover:bg-primary disabled:opacity-60"
+          >
+            <Send className="h-4 w-4" aria-hidden="true" />
+            <span>{busy ? "Booking..." : "Request appointment"}</span>
+          </button>
+        </div>
       </form>
 
       {error ? (
-        <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-800">
+        <p
+          role="alert"
+          className="rounded-xl border border-error/30 bg-error-container/70 px-4 py-2.5 text-xs font-semibold text-on-error-container"
+        >
           {error}
         </p>
       ) : null}
       {feedback ? (
-        <p className="rounded-lg border border-teal-200 bg-teal-50 px-3 py-2 text-xs font-medium text-teal-900">
+        <p
+          role="status"
+          aria-live="polite"
+          className="rounded-xl border border-tertiary/25 bg-tertiary-fixed/70 px-4 py-2.5 text-xs font-semibold text-on-tertiary-fixed"
+        >
           {feedback}
         </p>
       ) : null}
 
-      <div className="space-y-2">
+      <div className="divide-y divide-outline-variant/50">
         {appointments.length === 0 ? (
-          <p className="text-xs text-slate-600">No appointments booked yet.</p>
+          <p className="py-2 text-xs text-on-surface-variant">
+            No appointments booked yet.
+          </p>
         ) : (
           appointments.map((appt) => (
-            <div
-              key={appt.id}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs"
-            >
-              <div>
-                <p className="font-semibold text-slate-900">
-                  {appt.professional.fullName} · {appt.reason}
-                </p>
-                <p className="text-slate-600">
-                  {new Date(appt.scheduledAt).toLocaleString()}
-                </p>
+            <div key={appt.id} className="space-y-3 py-4 first:pt-1 last:pb-0">
+              <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+                <div className="space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span
+                      className={`inline-flex items-center rounded-full px-2.5 py-0.5 font-label text-xs font-semibold ${getStatusBadge(
+                        appt.status
+                      )}`}
+                    >
+                      {appt.status}
+                    </span>
+                    <span className="text-sm font-semibold text-on-surface">
+                      {appt.reason}
+                    </span>
+                  </div>
+                  <p className="text-xs text-on-surface-variant tabular-nums">
+                    {appt.professional.fullName} &bull;{" "}
+                    {new Date(appt.scheduledAt).toLocaleString()}
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  {(appt.status === "REQUESTED" || appt.status === "CONFIRMED") &&
+                  slots.length > 0 ? (
+                    <button
+                      type="button"
+                      disabled={!online}
+                      onClick={() => {
+                        setReschedulingId((prev) =>
+                          prev === appt.id ? null : appt.id
+                        );
+                        setRescheduleSlotId(slots[0]?.id ?? "");
+                      }}
+                      className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3.5 py-2 font-label text-xs font-semibold text-on-surface transition-colors hover:bg-surface-container-low disabled:opacity-60"
+                    >
+                      <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Reschedule</span>
+                    </button>
+                  ) : null}
+                  {appt.status === "REQUESTED" ||
+                  appt.status === "CONFIRMED" ||
+                  appt.status === "RESCHEDULED" ? (
+                    <button
+                      type="button"
+                      disabled={!online}
+                      onClick={() => void handleCancel(appt.id)}
+                      className="min-h-10 rounded-xl border border-error-container bg-error-container/70 px-3.5 py-2 font-label text-xs font-semibold text-on-error-container transition-colors hover:bg-error-container disabled:opacity-60"
+                    >
+                      Cancel
+                    </button>
+                  ) : null}
+                </div>
               </div>
-              <div className="flex items-center gap-2">
-                <span className="rounded bg-teal-100 px-2 py-0.5 text-[11px] font-bold text-teal-900">
-                  {appt.status}
-                </span>
-                {appt.status === "REQUESTED" ||
-                appt.status === "CONFIRMED" ||
-                appt.status === "RESCHEDULED" ? (
+
+              {reschedulingId === appt.id ? (
+                <div className="flex flex-wrap items-center gap-2 rounded-xl border border-outline-variant/60 bg-surface-container-low/60 p-3">
+                  <select
+                    aria-label="New slot for reschedule"
+                    value={rescheduleSlotId}
+                    onChange={(e) => setRescheduleSlotId(e.target.value)}
+                    className="min-w-60 flex-1 rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-2 text-xs text-on-surface"
+                  >
+                    {slots.map((slot) => (
+                      <option key={slot.id} value={slot.id}>
+                        {slot.professional.fullName} &mdash;{" "}
+                        {new Date(slot.startTime).toLocaleString()}
+                      </option>
+                    ))}
+                  </select>
                   <button
                     type="button"
-                    onClick={() => void handleCancel(appt.id)}
-                    className="rounded border border-red-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-red-700 hover:bg-red-50"
+                    onClick={() => void handleReschedule(appt.id)}
+                    className="min-h-9 rounded-xl bg-primary-container px-3.5 py-1.5 font-label text-xs font-semibold text-on-primary hover:bg-primary"
                   >
-                    Cancel
+                    Confirm reschedule
                   </button>
-                ) : null}
-              </div>
+                  <button
+                    type="button"
+                    onClick={() => setReschedulingId(null)}
+                    className="min-h-9 rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-1.5 font-label text-xs font-semibold text-on-surface-variant"
+                  >
+                    Close
+                  </button>
+                </div>
+              ) : null}
             </div>
           ))
         )}

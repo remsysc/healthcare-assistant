@@ -1,11 +1,11 @@
 {
-  "name": "HealthCare Assistant App",
+  "name": "Barangay HealthCare Assistant — City of Cabuyao",
   "short_name": "HealthCare App",
   "description": "Barangay Health Center assistant for prescriptions, medication reminders, consultations, and emergency guides.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#f8fafc",
-  "theme_color": "#0f766e",
+  "theme_color": "#991b1b",
   "icons": [
     {
       "src": "/icons/icon-192.png",
