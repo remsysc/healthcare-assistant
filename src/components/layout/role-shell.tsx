@@ -15,6 +15,7 @@ import type { ReactNode } from "react";
 import type { UserRole } from "@/core/auth/rbac";
 import { getRoleHomePath } from "@/core/auth/routes";
 import { LogoutButton } from "@/components/auth/logout-button";
+import { NotificationBell } from "@/components/layout/notification-bell";
 import type { SessionUser } from "@/modules/auth/session";
 
 interface NavModuleItem {
@@ -84,6 +85,7 @@ export function RoleShell({
         </div>
 
         <div className="flex items-center gap-2">
+          <NotificationBell />
           <Link
             href="/"
             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 transition hover:bg-slate-100"

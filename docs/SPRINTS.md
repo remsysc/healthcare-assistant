@@ -20,7 +20,7 @@ The repository starts with the `0.1.0` modular monolith skeleton.
 | Week 3 | P0 | FR-3 (P0) | Lost prescription search, referral logging, and PDF prescription export | Yes | Done | Verified (21 unit, 9 integration) |
 | Week 4 | P0 | FR-4 | Professional availability slots and full appointment lifecycle | Yes | Done | Verified (21 unit, 12 integration) |
 | Week 5 | P0 | FR-5 | Clinical consultations, vitals entry, and prescription issuance | Yes | Done | Verified (21 unit, 14 integration) |
-| Week 6 | P0 | FR-6 (P0) | Medication schedule, in-app reminder dispatcher, and dose adherence | Yes | Pending | Pending |
+| Week 6 | P0 | FR-6 (P0) | Medication schedule, in-app reminder dispatcher, and dose adherence | Yes | Done | Verified (24 unit, 16 integration) |
 | Week 7 | P0 | FR-7 | Educational resources catalog and staff/admin authoring | Yes | Pending | Pending |
 | Week 8 | P0 | FR-8 | Admin user management, system operations health, and audit log viewer | Yes | Pending | Pending |
 | Week 9 | P0 | FR-1 to FR-8 | P0 cross-flow integration, accessibility, and RBAC hardening | Yes | Pending | Pending |

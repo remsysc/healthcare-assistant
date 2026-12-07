@@ -1,6 +1,7 @@
 import { AlertTriangle, HeartPulse, UserCheck } from "lucide-react";
 import { redirect } from "next/navigation";
 import { CitizenAppointmentsPanel } from "@/components/appointments/citizen-appointments-panel";
+import { CitizenMedicationSchedule } from "@/components/medications/citizen-medication-schedule";
 import { CitizenContactForm } from "@/components/patients/citizen-contact-form";
 import { ClaimProfileForm } from "@/components/patients/claim-profile-form";
 import { CitizenPrescriptionsPanel } from "@/components/prescriptions/citizen-prescriptions-panel";
@@ -97,6 +98,7 @@ export default async function CitizenWorkspacePage() {
 
       {patientProfile ? (
         <>
+          <CitizenMedicationSchedule />
           <CitizenPrescriptionsPanel />
           <CitizenAppointmentsPanel />
         </>
