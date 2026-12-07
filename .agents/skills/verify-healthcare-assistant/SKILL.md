@@ -15,7 +15,7 @@ This skill drives an isolated production build of HealthCare Assistant against a
 
 ## Launch
 
-Start a clean isolated `podman-compose` stack (`postgres:16-alpine` + `mailpit`), apply Prisma migrations, seed demo accounts (`ADMIN`, `BHW`, `PROFESSIONAL`, `CITIZEN`, `BHC-2026-0001`, `RX-2026-000001`, 3 published guides, 2 multi-capacity session blocks), build Next.js, and wait until PostgreSQL, Mailpit, and `/api/v1/health` are ready:
+Start a clean isolated `podman-compose` stack (`postgres:16-alpine` + `mailpit`), apply Prisma migrations, seed demo accounts (`ADMIN`, `BHW`, `PROFESSIONAL`, `CITIZEN`, `BHC-2026-0001`, `RX-2026-000001`, 3 published guides, 2 multi-capacity session blocks, 8 clinic stock items, 2 weekly advisories), build Next.js, and wait until PostgreSQL, Mailpit, and `/api/v1/health` are ready:
 
 ```bash
 node .agents/skills/verify-healthcare-assistant/scripts/verify-app.mjs launch \
