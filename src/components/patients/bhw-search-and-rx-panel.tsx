@@ -113,9 +113,11 @@ export function BhwSearchAndRxPanel() {
     }
   }
 
-  async function loadPatientDetail(patientId: string) {
+  async function loadPatientDetail(patientId: string, preserveFeedback = false) {
     setSearchError(null);
-    setReferralFeedback(null);
+    if (!preserveFeedback) {
+      setReferralFeedback(null);
+    }
     try {
       const response = await fetch(`/api/v1/patients/${patientId}`);
       const data = (await response.json()) as SelectedPatientDetail & {
@@ -162,8 +164,8 @@ export function BhwSearchAndRxPanel() {
 
       setTargetFacility("");
       setReferralReason("");
+      await loadPatientDetail(selectedDetail.patient.id, true);
       setReferralFeedback("Referral logged.");
-      await loadPatientDetail(selectedDetail.patient.id);
     } catch {
       setReferralFeedback("Network error while logging referral.");
     } finally {

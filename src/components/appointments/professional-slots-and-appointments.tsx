@@ -123,6 +123,7 @@ export function ProfessionalSlotsAndAppointments() {
       }
       setFeedback(`Appointment marked ${status}.`);
       await loadData();
+      window.dispatchEvent(new Event("bhc:appointments-updated"));
     } catch {
       setError("Network error while updating appointment.");
     }

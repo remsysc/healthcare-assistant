@@ -1,11 +1,12 @@
 # Changelog
 
-## 0.2.0
+## 1.0.0
 
-- Added 14-week vertical-slice sprint plan (`docs/SPRINTS.md`) grounded in `docs/PRD.md`, `docs/SPEC.md`, and `docs/ARCHITECTURE.md`.
-- Applied initial PostgreSQL Prisma migration (`20261205042218_init`) and idempotent demo role seed (`ADMIN`, `BHW`, `PROFESSIONAL`, `CITIZEN`, and `BHC-2026-0001`).
-- Implemented Argon2id password hashing, HTTP-only cookie session management, append-only `AuditLog` writer (`recordAuditEvent`), and `/api/v1/auth/{register,login,logout,me}` routes.
-- Built `/login`, `/register`, and role-protected workspace shell pages (`/citizen`, `/bhw`, `/professional`, `/admin`) with unit and PostgreSQL integration tests.
+- Completed all 14 P0 and P1 vertical sprints matching `docs/PRD.md`, `docs/SPEC.md`, and `docs/ARCHITECTURE.md`.
+- Implemented patient search, referrals, printable PDF prescriptions with embedded QR verification codes, availability slots, full appointment lifecycle, clinical consultations with vitals, and e-prescription issuance.
+- Added clinic-timezone (`Asia/Manila`) medication schedule, idempotent reminder dispatcher, In-App inbox, Mailpit SMTP email delivery, Web Push (VAPID) notifications, and `scripts/reminder-worker.ts`.
+- Added Educational Resources catalog and authoring, Admin user governance with session revocation, append-only AuditLog viewer, System Operations Health, staff 7d/30d adherence summaries, and PWA offline read-only cache with IndexedDB logout wipe.
+- Verified with 26 Vitest unit tests, 23 PostgreSQL integration tests, NFR performance benchmarks, and 5 Playwright Chromium E2E regression specs.
 
 ## 0.1.0
 

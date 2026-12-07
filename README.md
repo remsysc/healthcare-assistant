@@ -14,8 +14,8 @@ Single-center Barangay Health Center web application (PWA) built as a TypeScript
 
 - **Framework:** Next.js (App Router, TypeScript strict) + Tailwind CSS + Lucide Icons
 - **Database:** PostgreSQL 16 + Prisma ORM
-- **Validation & Testing:** Zod + Vitest
-- **Local Services:** Podman Compose (PostgreSQL 16 + Mailpit)
+- **Validation & Testing:** Zod + Vitest + Playwright
+- **Local Services:** Podman Compose / Docker Compose (PostgreSQL + Mailpit)
 
 ## Local Setup
 
@@ -24,7 +24,7 @@ cp .env.example .env
 podman-compose up -d
 npm install
 npx prisma generate
-npx prisma migrate dev
+npx prisma migrate deploy
 npm run db:seed
 npm run dev
 ```
@@ -33,18 +33,11 @@ npm run dev
 
 ```bash
 npx prisma validate
-npm run lint
 npm run typecheck
+npm run lint
 npm test
 npm run test:integration
+npm run bench:nfr
 npm run build
+npm run test:e2e
 ```
-
-## Local Dev Seed Accounts
-
-`npm run db:seed` creates four local development accounts with password `HealthCare123!` (override via `SEED_DEFAULT_PASSWORD`):
-
-- `admin@barangay-health.local` (`ADMIN`)
-- `bhw@barangay-health.local` (`BHW`)
-- `doctor@barangay-health.local` (`PROFESSIONAL`)
-- `citizen@barangay-health.local` (`CITIZEN`, linked to `BHC-2026-0001`)

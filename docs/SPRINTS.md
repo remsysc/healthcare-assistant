@@ -28,7 +28,7 @@ The repository starts with the `0.1.0` modular monolith skeleton.
 | Week 11 | P1 | FR-3 (P1) | Printed prescription QR codes and verification endpoint | Yes | Done | Verified (24 unit, 22 integration) |
 | Week 12 | P1 | FR-9 | PWA offline read-only cache with IndexedDB and logout wipe | Yes | Done | Verified (26 unit, build) |
 | Week 13 | P1 | FR-6 (P1) | Patient adherence summary metrics and NFR performance checks | Yes | Done | Verified (26 unit, 23 integration, NFR bench) |
-| Week 14 | P1 | FR-1 to FR-9 | Full Playwright E2E regression suite and release readiness | Yes | Pending | Pending |
+| Week 14 | P1 | FR-1 to FR-9 | Full Playwright E2E regression suite and release readiness | Yes | Done | Verified (26 unit, 23 integration, 5 E2E, NFR bench) |
 
 ## P0 core MVP sprints (Weeks 1 to 9)
 

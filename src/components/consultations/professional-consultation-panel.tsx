@@ -87,6 +87,13 @@ export function ProfessionalConsultationPanel({
 
   useEffect(() => {
     void loadInProgress();
+    const handleRefresh = () => {
+      void loadInProgress();
+    };
+    window.addEventListener("bhc:appointments-updated", handleRefresh);
+    return () => {
+      window.removeEventListener("bhc:appointments-updated", handleRefresh);
+    };
   }, [loadInProgress]);
 
   useEffect(() => {
