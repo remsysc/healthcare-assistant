@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarClock } from "lucide-react";
+import { CalendarClock, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useOnlineStatus } from "@/lib/use-online-status";
 
@@ -8,6 +8,10 @@ interface OpenSlot {
   id: string;
   startTime: string;
   endTime: string;
+  capacity: number;
+  bookedCount: number;
+  remainingCapacity: number;
+  label: string | null;
   professional: {
     id: string;
     fullName: string;
@@ -17,6 +21,8 @@ interface OpenSlot {
 interface CitizenAppointment {
   id: string;
   status: string;
+  priority: "NORMAL" | "PRIORITY" | "URGENT";
+  queueNumber: number | null;
   reason: string;
   scheduledAt: string;
   professional: {
@@ -30,6 +36,8 @@ export function CitizenAppointmentsPanel() {
   const [appointments, setAppointments] = useState<CitizenAppointment[]>([]);
   const [selectedSlotId, setSelectedSlotId] = useState("");
   const [reason, setReason] = useState("");
+  const [reschedulingId, setReschedulingId] = useState<string | null>(null);
+  const [rescheduleSlotId, setRescheduleSlotId] = useState("");
   const [feedback, setFeedback] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -47,9 +55,9 @@ export function CitizenAppointmentsPanel() {
       if (slotsRes.ok) {
         const list = slotsData.slots ?? [];
         setSlots(list);
-        if (list.length > 0 && !selectedSlotId) {
-          setSelectedSlotId(list[0]?.id ?? "");
-        }
+        setSelectedSlotId((prev) =>
+          prev && list.some((s) => s.id === prev) ? prev : (list[0]?.id ?? "")
+        );
       }
       if (apptsRes.ok) {
         setAppointments(apptsData.appointments ?? []);
@@ -57,7 +65,7 @@ export function CitizenAppointmentsPanel() {
     } catch {
       setError("Network error while loading appointments.");
     }
-  }, [selectedSlotId]);
+  }, []);
 
   useEffect(() => {
     void loadData();
@@ -95,6 +103,39 @@ export function CitizenAppointmentsPanel() {
       setError("Network error while booking appointment.");
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function handleReschedule(appointmentId: string) {
+    setError(null);
+    setFeedback(null);
+    if (!rescheduleSlotId) {
+      setError("Select a new clinic session to reschedule.");
+      return;
+    }
+    try {
+      const response = await fetch(
+        `/api/v1/appointments/${appointmentId}/transition`,
+        {
+          method: "PATCH",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            status: "RESCHEDULED",
+            newSlotId: rescheduleSlotId,
+          }),
+        }
+      );
+      const data = (await response.json()) as { error?: { message?: string } };
+      if (!response.ok) {
+        setError(data.error?.message ?? "Unable to reschedule appointment.");
+        return;
+      }
+      setReschedulingId(null);
+      setRescheduleSlotId("");
+      setFeedback("Appointment rescheduled.");
+      await loadData();
+    } catch {
+      setError("Network error while rescheduling appointment.");
     }
   }
 
@@ -145,7 +186,11 @@ export function CitizenAppointmentsPanel() {
             slots.map((slot) => (
               <option key={slot.id} value={slot.id}>
                 {slot.professional.fullName} —{" "}
+                {slot.label ? `${slot.label} ` : ""}
                 {new Date(slot.startTime).toLocaleString()}
+                {slot.capacity > 1
+                  ? ` (${slot.remainingCapacity} of ${slot.capacity} spots left)`
+                  : ""}
               </option>
             ))
           )}
@@ -186,32 +231,80 @@ export function CitizenAppointmentsPanel() {
           appointments.map((appt) => (
             <div
               key={appt.id}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs"
+              className="space-y-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs"
             >
-              <div>
-                <p className="font-semibold text-slate-900">
-                  {appt.professional.fullName} · {appt.reason}
-                </p>
-                <p className="text-slate-600">
-                  {new Date(appt.scheduledAt).toLocaleString()}
-                </p>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="font-semibold text-slate-900">
+                    {appt.queueNumber !== null ? `Queue #${appt.queueNumber} · ` : ""}
+                    {appt.professional.fullName} · {appt.reason}
+                  </p>
+                  <p className="text-slate-600">
+                    {new Date(appt.scheduledAt).toLocaleString()}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="rounded bg-teal-100 px-2 py-0.5 text-[11px] font-bold text-teal-900">
+                    {appt.status}
+                  </span>
+                  {(appt.status === "REQUESTED" || appt.status === "CONFIRMED") &&
+                  slots.length > 0 ? (
+                    <button
+                      type="button"
+                      disabled={!online}
+                      onClick={() => {
+                        setReschedulingId((prev) =>
+                          prev === appt.id ? null : appt.id
+                        );
+                        setRescheduleSlotId(slots[0]?.id ?? "");
+                      }}
+                      className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-60"
+                    >
+                      <RefreshCw className="h-3 w-3" aria-hidden="true" />
+                      <span>Reschedule</span>
+                    </button>
+                  ) : null}
+                  {appt.status === "REQUESTED" ||
+                  appt.status === "CONFIRMED" ||
+                  appt.status === "RESCHEDULED" ? (
+                    <button
+                      type="button"
+                      disabled={!online}
+                      onClick={() => void handleCancel(appt.id)}
+                      className="rounded border border-red-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-red-700 hover:bg-red-50 disabled:opacity-60"
+                    >
+                      Cancel
+                    </button>
+                  ) : null}
+                </div>
               </div>
-              <div className="flex items-center gap-2">
-                <span className="rounded bg-teal-100 px-2 py-0.5 text-[11px] font-bold text-teal-900">
-                  {appt.status}
-                </span>
-                {appt.status === "REQUESTED" ||
-                appt.status === "CONFIRMED" ||
-                appt.status === "RESCHEDULED" ? (
+
+              {reschedulingId === appt.id ? (
+                <div className="flex flex-wrap items-center gap-2 rounded-lg border border-slate-200 bg-white p-2">
+                  <select
+                    aria-label="New slot for reschedule"
+                    value={rescheduleSlotId}
+                    onChange={(e) => setRescheduleSlotId(e.target.value)}
+                    className="min-w-48 flex-1 rounded border border-slate-300 px-2 py-1 text-xs text-slate-900"
+                  >
+                    {slots.map((slot) => (
+                      <option key={slot.id} value={slot.id}>
+                        {slot.professional.fullName} —{" "}
+                        {slot.label ? `${slot.label} ` : ""}
+                        {new Date(slot.startTime).toLocaleString()} (
+                        {slot.remainingCapacity} left)
+                      </option>
+                    ))}
+                  </select>
                   <button
                     type="button"
-                    onClick={() => void handleCancel(appt.id)}
-                    className="rounded border border-red-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-red-700 hover:bg-red-50"
+                    onClick={() => void handleReschedule(appt.id)}
+                    className="rounded bg-teal-700 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-teal-800"
                   >
-                    Cancel
+                    Confirm reschedule
                   </button>
-                ) : null}
-              </div>
+                </div>
+              ) : null}
             </div>
           ))
         )}

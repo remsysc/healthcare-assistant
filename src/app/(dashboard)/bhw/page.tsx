@@ -19,13 +19,23 @@ export default async function BhwWorkspacePage() {
     redirect(getRoleHomePath(session.user.role));
   }
 
-  const [patientCount, unclaimedCount, openReferrals, recentPatients] =
-    await Promise.all([
-      db.patientProfile.count(),
-      db.patientProfile.count({ where: { userId: null } }),
-      db.referral.count({ where: { status: "OPEN" } }),
-      listRecentPatientsForStaff(session.user, 25),
-    ]);
+  const [
+    patientCount,
+    unclaimedCount,
+    openReferrals,
+    recentPatients,
+    professionals,
+  ] = await Promise.all([
+    db.patientProfile.count(),
+    db.patientProfile.count({ where: { userId: null } }),
+    db.referral.count({ where: { status: "OPEN" } }),
+    listRecentPatientsForStaff(session.user, 25),
+    db.user.findMany({
+      where: { role: "PROFESSIONAL", status: "ACTIVE" },
+      select: { id: true, fullName: true },
+      orderBy: { fullName: "asc" },
+    }),
+  ]);
 
   const serializedPatients: SerializedPatientProfile[] = recentPatients.map(
     (patient) => ({
@@ -56,7 +66,7 @@ export default async function BhwWorkspacePage() {
           <h1 className="text-lg font-bold text-slate-900">Barangay Health Worker workspace</h1>
         </div>
         <p className="mt-1 text-sm text-slate-600">
-          Walk-in registration, claim codes, and patient profile management.
+          Walk-in registration, claim codes, clinic queue triage, and patient profile management.
         </p>
 
         <div className="mt-4 grid gap-3 sm:grid-cols-3">
@@ -77,7 +87,14 @@ export default async function BhwWorkspacePage() {
 
       <BhwSearchAndRxPanel />
 
-      <BhwAppointmentsPanel />
+      <BhwAppointmentsPanel
+        patients={serializedPatients.map((p) => ({
+          id: p.id,
+          patientCode: p.patientCode,
+          fullName: p.fullName,
+        }))}
+        professionals={professionals}
+      />
 
       <BhwWalkInPanel initialPatients={serializedPatients} />
     </div>

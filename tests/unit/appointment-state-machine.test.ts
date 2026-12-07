@@ -16,6 +16,14 @@ describe("Appointment state machine", () => {
     expect(completed).toBe("COMPLETED");
   });
 
+  it("supports flexible walk-in start, revert from IN_PROGRESS, and NO_SHOW reinstatement", () => {
+    expect(transitionAppointmentStatus("REQUESTED", "IN_PROGRESS")).toBe("IN_PROGRESS");
+    expect(transitionAppointmentStatus("IN_PROGRESS", "CONFIRMED")).toBe("CONFIRMED");
+    expect(transitionAppointmentStatus("IN_PROGRESS", "CANCELLED")).toBe("CANCELLED");
+    expect(transitionAppointmentStatus("NO_SHOW", "CONFIRMED")).toBe("CONFIRMED");
+    expect(transitionAppointmentStatus("NO_SHOW", "RESCHEDULED")).toBe("RESCHEDULED");
+  });
+
   it("rejects completing an appointment without an associated consultation", () => {
     expect(() =>
       transitionAppointmentStatus("IN_PROGRESS", "COMPLETED", {
@@ -27,7 +35,6 @@ describe("Appointment state machine", () => {
   it("rejects transitions out of terminal states", () => {
     expect(canTransitionAppointment("COMPLETED", "CANCELLED")).toBe(false);
     expect(canTransitionAppointment("CANCELLED", "CONFIRMED")).toBe(false);
-    expect(canTransitionAppointment("NO_SHOW", "RESCHEDULED")).toBe(false);
     expect(() => transitionAppointmentStatus("COMPLETED", "REQUESTED")).toThrow(
       InvalidTransitionError
     );

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.0
+
+- Upgraded `AvailabilitySlot` to flexible multi-capacity clinic session blocks (`capacity`, `bookedCount`, `allowWalkIns`, `label`) with shift splitting (`blockMinutes`), multi-day publishing (`repeatDays`), live capacity editing (`PATCH /api/v1/slots/:id`), and default hiding of ended sessions.
+- Added real clinic queue support on `Appointment` (`QueuePriority`, daily `queueNumber`, `arrivedAt` check-in, `isWalkIn`), pure priority-and-arrival sorting (`src/core/appointments/queue.ts`), and scoped queue queries (`?scope=queue&mine=true`).
+- Enabled slot-optional BHW walk-in booking with live patient search, staff rescheduling with cross-doctor `professionalId` synchronization, `IN_PROGRESS` return-to-queue, and `NO_SHOW` reinstatement.
+- Updated `docs/SPEC.md`, `docs/PRD.md`, and `docs/ARCHITECTURE.md` and expanded unit (30 passing) and PostgreSQL integration (24 passing) test suites.
+
 ## 1.0.0
 
 - Completed all 14 P0 and P1 vertical sprints matching `docs/PRD.md`, `docs/SPEC.md`, and `docs/ARCHITECTURE.md`.

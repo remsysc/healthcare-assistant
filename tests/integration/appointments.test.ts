@@ -23,7 +23,10 @@ import { db } from "@/lib/db";
 import { hashPassword } from "@/modules/auth/password";
 import { createSession, SESSION_COOKIE_NAME } from "@/modules/auth/session";
 import { GET as listSlotsGet, POST as createSlotPost } from "@/app/api/v1/slots/route";
-import { DELETE as deleteSlotDelete } from "@/app/api/v1/slots/[id]/route";
+import {
+  DELETE as deleteSlotDelete,
+  PATCH as updateSlotPatch,
+} from "@/app/api/v1/slots/[id]/route";
 import {
   GET as listAppointmentsGet,
   POST as createAppointmentPost,
@@ -32,10 +35,12 @@ import { PATCH as transitionAppointmentPatch } from "@/app/api/v1/appointments/[
 
 describe("Availability Slots and Appointment Lifecycle integration", () => {
   let doctorId = "";
+  let doctorBId = "";
   let bhwId = "";
   let citizenAId = "";
   let citizenBId = "";
   let patientAId = "";
+  let patientBId = "";
 
   async function actAs(userId: string) {
     cookieJar.clear();
@@ -59,6 +64,14 @@ describe("Availability Slots and Appointment Lifecycle integration", () => {
         email: "doctor@test.local",
         passwordHash,
         fullName: "Dr. Jose Reyes",
+        role: "PROFESSIONAL",
+      },
+    });
+    const doctorB = await db.user.create({
+      data: {
+        email: "doctorb@test.local",
+        passwordHash,
+        fullName: "Dr. Ana Lim",
         role: "PROFESSIONAL",
       },
     });
@@ -88,6 +101,7 @@ describe("Availability Slots and Appointment Lifecycle integration", () => {
     });
 
     doctorId = doctor.id;
+    doctorBId = doctorB.id;
     bhwId = bhw.id;
     citizenAId = citizenA.id;
     citizenBId = citizenB.id;
@@ -104,7 +118,7 @@ describe("Availability Slots and Appointment Lifecycle integration", () => {
     });
     patientAId = patientA.id;
 
-    await db.patientProfile.create({
+    const patientB = await db.patientProfile.create({
       data: {
         userId: citizenB.id,
         patientCode: "BHC-2026-0002",
@@ -114,45 +128,93 @@ describe("Availability Slots and Appointment Lifecycle integration", () => {
         createdById: bhw.id,
       },
     });
+    patientBId = patientB.id;
   });
 
   afterAll(async () => {
     await db.$disconnect();
   });
 
-  it("manages professional slots and rejects overlapping or citizen-created slots", async () => {
+  it("manages professional slots, bulk shift blocks, capacity updates, and past-slot filtering", async () => {
     await actAs(doctorId);
-    const start = new Date("2026-12-20T01:00:00.000Z");
-    const end = new Date("2026-12-20T01:30:00.000Z");
+    const start = new Date(Date.now() + 24 * 60 * 60 * 1000);
+    const end = new Date(start.getTime() + 60 * 60 * 1000);
 
     const createdRes = await createSlotPost(
       new Request("http://localhost:3000/api/v1/slots", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ startTime: start.toISOString(), endTime: end.toISOString() }),
+        body: JSON.stringify({
+          startTime: start.toISOString(),
+          endTime: end.toISOString(),
+          capacity: 5,
+          label: "Morning Clinic",
+          blockMinutes: 30,
+          repeatDays: 2,
+        }),
       })
     );
     expect(createdRes.status).toBe(201);
-    const createdBody = (await createdRes.json()) as { slot: { id: string } };
+    const createdBody = (await createdRes.json()) as {
+      slot: { id: string; capacity: number; remainingCapacity: number; label: string | null };
+      slots: Array<{ id: string }>;
+    };
+    expect(createdBody.slots).toHaveLength(4);
+    expect(createdBody.slot.capacity).toBe(5);
+    expect(createdBody.slot.remainingCapacity).toBe(5);
+    expect(createdBody.slot.label).toBe("Morning Clinic");
 
     const overlapRes = await createSlotPost(
       new Request("http://localhost:3000/api/v1/slots", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          startTime: "2026-12-20T01:15:00.000Z",
-          endTime: "2026-12-20T01:45:00.000Z",
+          startTime: new Date(start.getTime() + 15 * 60 * 1000).toISOString(),
+          endTime: new Date(start.getTime() + 45 * 60 * 1000).toISOString(),
         }),
       })
     );
     expect(overlapRes.status).toBe(409);
 
-    const listRes = await listSlotsGet(
+    await db.availabilitySlot.create({
+      data: {
+        professionalId: doctorId,
+        startTime: new Date("2020-01-01T01:00:00.000Z"),
+        endTime: new Date("2020-01-01T02:00:00.000Z"),
+      },
+    });
+
+    const listFutureRes = await listSlotsGet(
       new Request("http://localhost:3000/api/v1/slots")
     );
-    expect(listRes.status).toBe(200);
-    const listBody = (await listRes.json()) as { slots: Array<{ id: string }> };
-    expect(listBody.slots).toHaveLength(1);
+    expect(listFutureRes.status).toBe(200);
+    const listFutureBody = (await listFutureRes.json()) as {
+      slots: Array<{ id: string }>;
+    };
+    expect(listFutureBody.slots).toHaveLength(4);
+
+    const listWithPastRes = await listSlotsGet(
+      new Request("http://localhost:3000/api/v1/slots?includePast=true")
+    );
+    const listWithPastBody = (await listWithPastRes.json()) as {
+      slots: Array<{ id: string }>;
+    };
+    expect(listWithPastBody.slots).toHaveLength(5);
+
+    const patchRes = await updateSlotPatch(
+      new Request(`http://localhost:3000/api/v1/slots/${createdBody.slot.id}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ capacity: 8, label: "Updated Morning Block" }),
+      }),
+      { params: Promise.resolve({ id: createdBody.slot.id }) }
+    );
+    expect(patchRes.status).toBe(200);
+    const patchBody = (await patchRes.json()) as {
+      slot: { capacity: number; label: string | null };
+    };
+    expect(patchBody.slot.capacity).toBe(8);
+    expect(patchBody.slot.label).toBe("Updated Morning Block");
 
     await actAs(citizenAId);
     const citizenForbidden = await createSlotPost(
@@ -160,8 +222,8 @@ describe("Availability Slots and Appointment Lifecycle integration", () => {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          startTime: "2026-12-20T02:00:00.000Z",
-          endTime: "2026-12-20T02:30:00.000Z",
+          startTime: new Date(start.getTime() + 4 * 60 * 60 * 1000).toISOString(),
+          endTime: new Date(start.getTime() + 5 * 60 * 60 * 1000).toISOString(),
         }),
       })
     );
@@ -177,12 +239,15 @@ describe("Availability Slots and Appointment Lifecycle integration", () => {
     expect(delRes.status).toBe(200);
   });
 
-  it("prevents concurrent double-booking of the same availability slot with 409", async () => {
+  it("enforces multi-capacity session booking limits and releases capacity on cancel", async () => {
+    const start = new Date(Date.now() + 48 * 60 * 60 * 1000);
     const slot = await db.availabilitySlot.create({
       data: {
         professionalId: doctorId,
-        startTime: new Date("2026-12-21T02:00:00.000Z"),
-        endTime: new Date("2026-12-21T02:30:00.000Z"),
+        startTime: start,
+        endTime: new Date(start.getTime() + 2 * 60 * 60 * 1000),
+        capacity: 2,
+        label: "Prenatal Session",
       },
     });
 
@@ -191,117 +256,217 @@ describe("Availability Slots and Appointment Lifecycle integration", () => {
       new Request("http://localhost:3000/api/v1/appointments", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ slotId: slot.id, reason: "Checkup" }),
+        body: JSON.stringify({ slotId: slot.id, reason: "Checkup 1" }),
       })
     );
     expect(first.status).toBe(201);
+    const firstBody = (await first.json()) as {
+      appointment: { id: string; queueNumber: number };
+    };
+    expect(firstBody.appointment.queueNumber).toBe(1);
 
     await actAs(citizenBId);
     const second = await createAppointmentPost(
       new Request("http://localhost:3000/api/v1/appointments", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ slotId: slot.id, reason: "Follow-up" }),
+        body: JSON.stringify({ slotId: slot.id, reason: "Checkup 2" }),
       })
     );
-    expect(second.status).toBe(409);
-  });
-
-  it("enforces appointment state transitions, releases slots on cancel, and creates notifications", async () => {
-    const slot = await db.availabilitySlot.create({
-      data: {
-        professionalId: doctorId,
-        startTime: new Date("2026-12-22T03:00:00.000Z"),
-        endTime: new Date("2026-12-22T03:30:00.000Z"),
-      },
-    });
+    expect(second.status).toBe(201);
 
     await actAs(bhwId);
-    const bookRes = await createAppointmentPost(
+    const third = await createAppointmentPost(
       new Request("http://localhost:3000/api/v1/appointments", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           patientId: patientAId,
           slotId: slot.id,
-          reason: "Blood pressure monitoring",
+          reason: "Over-capacity booking",
         }),
       })
     );
-    expect(bookRes.status).toBe(201);
-    const { appointment } = (await bookRes.json()) as {
-      appointment: { id: string };
-    };
+    expect(third.status).toBe(409);
 
     await actAs(doctorId);
-    const invalidComplete = await transitionAppointmentPatch(
-      new Request(
-        `http://localhost:3000/api/v1/appointments/${appointment.id}/transition`,
-        {
-          method: "PATCH",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ status: "COMPLETED" }),
-        }
-      ),
-      { params: Promise.resolve({ id: appointment.id }) }
+    const shrinkFail = await updateSlotPatch(
+      new Request(`http://localhost:3000/api/v1/slots/${slot.id}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ capacity: 1 }),
+      }),
+      { params: Promise.resolve({ id: slot.id }) }
     );
-    expect(invalidComplete.status).toBe(422);
-
-    const confirmRes = await transitionAppointmentPatch(
-      new Request(
-        `http://localhost:3000/api/v1/appointments/${appointment.id}/transition`,
-        {
-          method: "PATCH",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ status: "CONFIRMED" }),
-        }
-      ),
-      { params: Promise.resolve({ id: appointment.id }) }
-    );
-    expect(confirmRes.status).toBe(200);
-
-    const notificationCount = await db.notification.count({
-      where: { userId: citizenAId, type: "APPOINTMENT_UPDATE" },
-    });
-    expect(notificationCount).toBe(1);
+    expect(shrinkFail.status).toBe(409);
 
     await actAs(citizenAId);
-    const listOwn = await listAppointmentsGet(
-      new Request("http://localhost:3000/api/v1/appointments")
-    );
-    expect(listOwn.status).toBe(200);
-
     const cancelRes = await transitionAppointmentPatch(
       new Request(
-        `http://localhost:3000/api/v1/appointments/${appointment.id}/transition`,
+        `http://localhost:3000/api/v1/appointments/${firstBody.appointment.id}/transition`,
         {
           method: "PATCH",
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ status: "CANCELLED" }),
         }
       ),
-      { params: Promise.resolve({ id: appointment.id }) }
+      { params: Promise.resolve({ id: firstBody.appointment.id }) }
     );
     expect(cancelRes.status).toBe(200);
 
-    const releasedSlot = await db.availabilitySlot.findUniqueOrThrow({
+    const updatedSlot = await db.availabilitySlot.findUniqueOrThrow({
       where: { id: slot.id },
-      select: { isBooked: true },
+      select: { bookedCount: true, isBooked: true },
     });
-    expect(releasedSlot.isBooked).toBe(false);
+    expect(updatedSlot.bookedCount).toBe(1);
+    expect(updatedSlot.isBooked).toBe(false);
+  });
+
+  it("supports slot-optional walk-ins, priority queue ordering, cross-doctor reschedule, and flexible transitions", async () => {
+    const future = new Date(Date.now() + 72 * 60 * 60 * 1000);
+    const docASlot = await db.availabilitySlot.create({
+      data: {
+        professionalId: doctorId,
+        startTime: future,
+        endTime: new Date(future.getTime() + 60 * 60 * 1000),
+        capacity: 5,
+      },
+    });
+    const docBSlot = await db.availabilitySlot.create({
+      data: {
+        professionalId: doctorBId,
+        startTime: new Date(future.getTime() + 2 * 60 * 60 * 1000),
+        endTime: new Date(future.getTime() + 3 * 60 * 60 * 1000),
+        capacity: 5,
+      },
+    });
+
+    await actAs(bhwId);
+    const normalRes = await createAppointmentPost(
+      new Request("http://localhost:3000/api/v1/appointments", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          patientId: patientAId,
+          slotId: docASlot.id,
+          reason: "Routine BP check",
+          priority: "NORMAL",
+        }),
+      })
+    );
+    expect(normalRes.status).toBe(201);
+    const normalAppt = (
+      (await normalRes.json()) as { appointment: { id: string } }
+    ).appointment;
+
+    const urgentWalkInRes = await createAppointmentPost(
+      new Request("http://localhost:3000/api/v1/appointments", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          patientId: patientBId,
+          professionalId: doctorId,
+          scheduledAt: future.toISOString(),
+          reason: "High fever walk-in",
+          priority: "URGENT",
+          isWalkIn: true,
+        }),
+      })
+    );
+    expect(urgentWalkInRes.status).toBe(201);
+    const urgentAppt = (
+      (await urgentWalkInRes.json()) as {
+        appointment: { id: string; isWalkIn: boolean; arrivedAt: string | null };
+      }
+    ).appointment;
+    expect(urgentAppt.isWalkIn).toBe(true);
+    expect(urgentAppt.arrivedAt).not.toBeNull();
 
     await actAs(doctorId);
-    const invalidAfterCancel = await transitionAppointmentPatch(
+    const queueRes = await listAppointmentsGet(
+      new Request("http://localhost:3000/api/v1/appointments?scope=queue&mine=true")
+    );
+    expect(queueRes.status).toBe(200);
+    const queueBody = (await queueRes.json()) as {
+      appointments: Array<{ id: string; priority: string }>;
+    };
+    expect(queueBody.appointments.map((a) => a.id)).toEqual([
+      urgentAppt.id,
+      normalAppt.id,
+    ]);
+
+    const startRes = await transitionAppointmentPatch(
       new Request(
-        `http://localhost:3000/api/v1/appointments/${appointment.id}/transition`,
+        `http://localhost:3000/api/v1/appointments/${urgentAppt.id}/transition`,
         {
           method: "PATCH",
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ status: "IN_PROGRESS" }),
         }
       ),
-      { params: Promise.resolve({ id: appointment.id }) }
+      { params: Promise.resolve({ id: urgentAppt.id }) }
     );
-    expect(invalidAfterCancel.status).toBe(422);
+    expect(startRes.status).toBe(200);
+
+    const revertRes = await transitionAppointmentPatch(
+      new Request(
+        `http://localhost:3000/api/v1/appointments/${urgentAppt.id}/transition`,
+        {
+          method: "PATCH",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ status: "CONFIRMED" }),
+        }
+      ),
+      { params: Promise.resolve({ id: urgentAppt.id }) }
+    );
+    expect(revertRes.status).toBe(200);
+
+    const noShowRes = await transitionAppointmentPatch(
+      new Request(
+        `http://localhost:3000/api/v1/appointments/${normalAppt.id}/transition`,
+        {
+          method: "PATCH",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ status: "NO_SHOW" }),
+        }
+      ),
+      { params: Promise.resolve({ id: normalAppt.id }) }
+    );
+    expect(noShowRes.status).toBe(200);
+
+    const reinstateAndMoveRes = await transitionAppointmentPatch(
+      new Request(
+        `http://localhost:3000/api/v1/appointments/${normalAppt.id}/transition`,
+        {
+          method: "PATCH",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            status: "RESCHEDULED",
+            newSlotId: docBSlot.id,
+            priority: "PRIORITY",
+            checkIn: true,
+          }),
+        }
+      ),
+      { params: Promise.resolve({ id: normalAppt.id }) }
+    );
+    expect(reinstateAndMoveRes.status).toBe(200);
+    const movedBody = (await reinstateAndMoveRes.json()) as {
+      appointment: {
+        professionalId: string;
+        slotId: string | null;
+        priority: string;
+        arrivedAt: string | null;
+      };
+    };
+    expect(movedBody.appointment.professionalId).toBe(doctorBId);
+    expect(movedBody.appointment.slotId).toBe(docBSlot.id);
+    expect(movedBody.appointment.priority).toBe("PRIORITY");
+    expect(movedBody.appointment.arrivedAt).not.toBeNull();
+
+    const notificationCount = await db.notification.count({
+      where: { userId: citizenAId, type: "APPOINTMENT_UPDATE" },
+    });
+    expect(notificationCount).toBe(1);
   });
 });
