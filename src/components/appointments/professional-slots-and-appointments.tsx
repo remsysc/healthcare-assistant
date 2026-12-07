@@ -460,24 +460,24 @@ export function ProfessionalSlotsAndAppointments() {
                       aria-label="Decrease session capacity"
                       disabled={slot.capacity <= Math.max(1, slot.bookedCount)}
                       onClick={() => void handleAdjustCapacity(slot, -1)}
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-outline-variant/80 bg-surface-container-lowest text-on-surface hover:bg-surface-container-low disabled:opacity-40"
+                      className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-outline-variant/80 bg-surface-container-lowest text-on-surface hover:bg-surface-container-low disabled:opacity-40"
                     >
-                      <Minus className="h-3.5 w-3.5" aria-hidden="true" />
+                      <Minus className="h-4 w-4" aria-hidden="true" />
                     </button>
                     <button
                       type="button"
                       aria-label="Increase session capacity"
                       disabled={slot.capacity >= 100}
                       onClick={() => void handleAdjustCapacity(slot, 1)}
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-outline-variant/80 bg-surface-container-lowest text-on-surface hover:bg-surface-container-low disabled:opacity-40"
+                      className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-outline-variant/80 bg-surface-container-lowest text-on-surface hover:bg-surface-container-low disabled:opacity-40"
                     >
-                      <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                      <Plus className="h-4 w-4" aria-hidden="true" />
                     </button>
                     {slot.bookedCount === 0 ? (
                       <button
                         type="button"
                         onClick={() => void handleDeleteSlot(slot.id)}
-                        className="inline-flex min-h-8 items-center gap-1 rounded-xl border border-error-container bg-error-container/60 px-3 py-1 font-label text-xs font-semibold text-on-error-container hover:bg-error-container"
+                        className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-error-container bg-error-container/60 px-3.5 py-2 font-label text-xs font-semibold text-on-error-container hover:bg-error-container"
                       >
                         <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>Delete</span>

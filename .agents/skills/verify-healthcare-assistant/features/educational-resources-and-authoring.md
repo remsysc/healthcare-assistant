@@ -1,15 +1,15 @@
 # Educational resources and authoring
 
-Citizens and BHWs browse and search published First Aid, CPR, and Emergency Response guides, while Healthcare Professionals and Admins author, publish, and archive guides.
+Unauthenticated residents, Citizens, and BHWs browse and search published First Aid, CPR, and Emergency Response guides on `/resources`, while Healthcare Professionals and Admins author, publish, and archive guides.
 
 ## Sub-features
 
-- `resources-read`: `GET /api/v1/resources` and `GET /api/v1/resources/:slug` return published guides (`403` on drafts for Citizens/BHWs).
+- `resources-read`: `GET /api/v1/resources` returns published guides publicly without sign-in (`401` on `includeDrafts=true` when unauthenticated, `403` for Citizens/BHWs); `GET /api/v1/resources/:slug` returns guide detail.
 - `resources-write`: `POST /api/v1/resources` and `PATCH /api/v1/resources/:id` (`PROFESSIONAL`, `ADMIN`) create/update guides and write `RESOURCE_CREATED`/`RESOURCE_UPDATED` audit logs.
 
 ## How to get to it (user POV)
 
-- Authenticated emergency guide catalog `/resources` with category tabs (`FIRST_AID`, `CPR`, `EMERGENCY_RESPONSE`, `GENERAL`), search input, and authoring panel for Professionals and Admins.
+- Public emergency guide catalog `/resources` (no sign-in required for published guides) with category tabs (`FIRST_AID`, `CPR`, `EMERGENCY_RESPONSE`, `GENERAL`), search input, and authoring panel when signed in as Professional or Admin.
 
 ## Driving it with verify-app
 

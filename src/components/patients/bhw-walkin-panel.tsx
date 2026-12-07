@@ -429,8 +429,8 @@ export function BhwWalkInPanel({
                 type="text"
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
-                placeholder="Purok 3, Brgy. Sala, Cabuyao"
-                className="w-full rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3 py-2.5 text-sm text-on-surface focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none"
+                placeholder="Purok 3, Brgy. San Isidro, Cabuyao"
+                className="min-h-11 w-full rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3 py-2.5 text-sm text-on-surface focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none"
               />
             </div>
 

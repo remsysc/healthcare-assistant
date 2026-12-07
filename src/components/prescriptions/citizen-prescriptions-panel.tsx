@@ -91,25 +91,24 @@ export function CitizenPrescriptionsPanel({ userId }: { userId: string }) {
       </div>
 
       {loading ? (
-        <p className="text-xs text-on-surface-variant">Loading prescriptions...</p>
+        <div className="space-y-3" aria-busy="true">
+          <div className="h-36 animate-pulse rounded-xl bg-surface-container-high/70" />
+        </div>
       ) : error ? (
         <p role="alert" className="text-xs font-semibold text-error">
           {error}
         </p>
       ) : prescriptions.length === 0 ? (
-        <p className="rounded-xl border border-outline-variant/50 bg-surface-container-low/50 p-4 text-xs text-on-surface-variant">
+        <p className="rounded-xl bg-surface-container-low/60 p-4 text-xs text-on-surface-variant">
           No prescriptions recorded yet.
         </p>
       ) : (
-        <div className="space-y-4">
+        <div className="divide-y divide-outline-variant/50">
           {prescriptions.map((rx) => (
-            <div
-              key={rx.id}
-              className="rounded-2xl border border-outline-variant/50 bg-surface-container-low/50 p-5 space-y-3.5"
-            >
+            <div key={rx.id} className="space-y-3.5 py-4 first:pt-0 last:pb-0">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <span className="font-label text-xs font-semibold text-primary tabular-nums">
+                  <span className="font-mono text-xs font-bold text-primary tabular-nums">
                     {rx.referenceCode}
                   </span>
                   <div className="mt-1 space-y-1 text-xs text-on-surface-variant">
@@ -128,12 +127,12 @@ export function CitizenPrescriptionsPanel({ userId }: { userId: string }) {
                     </p>
                   </div>
                 </div>
-                <span className="inline-flex items-center rounded-full bg-tertiary-fixed px-2.5 py-0.5 font-label text-xs font-semibold text-on-tertiary-fixed">
+                <span className="inline-flex shrink-0 items-center rounded-full bg-tertiary-fixed px-2.5 py-0.5 font-label text-xs font-semibold text-on-tertiary-fixed">
                   {rx.status}
                 </span>
               </div>
 
-              <ul className="space-y-1.5 rounded-xl border border-outline-variant/50 bg-surface-container-lowest p-3 text-xs text-on-surface">
+              <ul className="space-y-1.5 rounded-xl bg-surface-container-low/60 p-3.5 text-xs text-on-surface">
                 {rx.items.map((item) => (
                   <li key={item.id}>
                     <span className="font-semibold">

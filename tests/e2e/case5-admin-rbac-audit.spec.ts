@@ -32,7 +32,7 @@ test("Case 5: Admin inspects health, creates user, changes role, filters audit l
 
   const auditSection = page.locator("#audit");
   await auditSection
-    .getByPlaceholder("Filter action (e.g. PATIENT_RECORD_VIEWED)")
+    .getByPlaceholder("Filter action")
     .fill("ADMIN_USER_DEACTIVATED");
   await expect(auditSection.getByText("ADMIN_USER_DEACTIVATED").first()).toBeVisible();
 
@@ -40,7 +40,7 @@ test("Case 5: Admin inspects health, creates user, changes role, filters audit l
   await page.waitForURL("**/login");
 
   await page.getByLabel("Email").fill(staffEmail);
-  await page.getByLabel("Password").fill("StaffPass123!");
+  await page.getByLabel("Password", { exact: true }).fill("StaffPass123!");
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByText(/Invalid email or password|deactivated/i)).toBeVisible();
 

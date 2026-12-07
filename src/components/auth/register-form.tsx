@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertCircle, UserPlus } from "lucide-react";
+import { AlertCircle, Eye, EyeOff, UserPlus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
@@ -15,6 +15,7 @@ export function RegisterForm() {
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [includeProfile, setIncludeProfile] = useState(true);
   const [birthDate, setBirthDate] = useState("");
   const [sex, setSex] = useState<"MALE" | "FEMALE" | "OTHER">("FEMALE");
@@ -73,7 +74,7 @@ export function RegisterForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
+    <form onSubmit={handleSubmit} className="space-y-5">
       {errorMessage ? (
         <div
           role="alert"
@@ -101,11 +102,11 @@ export function RegisterForm() {
           value={fullName}
           onChange={(e) => setFullName(e.target.value)}
           placeholder="Juan Dela Cruz"
-          className="w-full rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3.5 py-2.5 text-sm text-on-surface placeholder:text-outline focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary-container/30"
+          className="min-h-11 w-full rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3.5 py-2.5 text-sm text-on-surface placeholder:text-outline focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary-container/30"
         />
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">
           <label
             htmlFor="reg-email"
@@ -119,9 +120,10 @@ export function RegisterForm() {
             type="email"
             autoComplete="email"
             required
+            placeholder="juan.delacruz@email.com"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="w-full rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3.5 py-2.5 text-sm text-on-surface focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary-container/30"
+            className="min-h-11 w-full rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3.5 py-2.5 text-sm text-on-surface placeholder:text-outline focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary-container/30"
           />
         </div>
 
@@ -132,36 +134,55 @@ export function RegisterForm() {
           >
             Password (8+ characters)
           </label>
-          <input
-            id="reg-password"
-            name="password"
-            type="password"
-            autoComplete="new-password"
-            required
-            minLength={8}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className="w-full rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3.5 py-2.5 text-sm text-on-surface focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary-container/30"
-          />
+          <div className="relative">
+            <input
+              id="reg-password"
+              name="password"
+              type={showPassword ? "text" : "password"}
+              autoComplete="new-password"
+              required
+              minLength={8}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="min-h-11 w-full rounded-xl border border-outline-variant/80 bg-surface-container-low/40 py-2.5 pl-3.5 pr-12 text-sm text-on-surface focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary-container/30"
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword((prev) => !prev)}
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              aria-pressed={showPassword}
+              className="absolute right-0.5 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg text-outline transition-colors hover:text-on-surface"
+            >
+              {showPassword ? (
+                <EyeOff className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <Eye className="h-4 w-4" aria-hidden="true" />
+              )}
+            </button>
+          </div>
         </div>
       </div>
 
-      <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-outline-variant/60 bg-surface-container-low/70 px-3.5 py-3 text-xs font-medium text-on-surface">
+      <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl bg-surface-container-low/70 px-3.5 py-3 text-xs font-medium text-on-surface">
         <input
           type="checkbox"
           checked={includeProfile}
           onChange={(e) => setIncludeProfile(e.target.checked)}
-          className="h-4 w-4 accent-primary-container"
+          className="h-4 w-4 shrink-0 accent-primary-container"
         />
         <span>
-          Create my basic patient profile now (uncheck if claiming a BHW walk-in code later)
+          Create my basic patient profile now (uncheck if claiming a BHW walk-in
+          code later)
         </span>
       </label>
 
       {includeProfile ? (
-        <div className="space-y-3 rounded-2xl border border-outline-variant/50 bg-surface-container-low/50 p-4">
+        <div className="space-y-4 border-t border-outline-variant/60 pt-5">
+          <p className="font-label text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
+            Resident Health Profile
+          </p>
           <div className="grid gap-3 sm:grid-cols-3">
-            <div className="space-y-1">
+            <div className="space-y-1.5">
               <label
                 htmlFor="reg-birth-date"
                 className="block font-label text-xs font-semibold text-on-surface"
@@ -174,11 +195,11 @@ export function RegisterForm() {
                 required
                 value={birthDate}
                 onChange={(e) => setBirthDate(e.target.value)}
-                className="w-full rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-2 text-sm text-on-surface focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-container/30"
+                className="min-h-11 w-full rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3 py-2.5 text-sm text-on-surface focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary-container/30"
               />
             </div>
 
-            <div className="space-y-1">
+            <div className="space-y-1.5">
               <label
                 htmlFor="reg-sex"
                 className="block font-label text-xs font-semibold text-on-surface"
@@ -189,7 +210,7 @@ export function RegisterForm() {
                 id="reg-sex"
                 value={sex}
                 onChange={(e) => setSex(e.target.value as "MALE" | "FEMALE" | "OTHER")}
-                className="w-full rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-2 text-sm text-on-surface focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-container/30"
+                className="min-h-11 w-full rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3 py-2.5 text-sm text-on-surface focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary-container/30"
               >
                 <option value="FEMALE">Female</option>
                 <option value="MALE">Male</option>
@@ -197,7 +218,7 @@ export function RegisterForm() {
               </select>
             </div>
 
-            <div className="space-y-1">
+            <div className="space-y-1.5">
               <label
                 htmlFor="reg-blood-type"
                 className="block font-label text-xs font-semibold text-on-surface"
@@ -210,13 +231,13 @@ export function RegisterForm() {
                 placeholder="O+"
                 value={bloodType}
                 onChange={(e) => setBloodType(e.target.value)}
-                className="w-full rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-2 text-sm text-on-surface focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-container/30"
+                className="min-h-11 w-full rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3 py-2.5 text-sm text-on-surface placeholder:text-outline focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary-container/30"
               />
             </div>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-1">
+            <div className="space-y-1.5">
               <label
                 htmlFor="reg-phone"
                 className="block font-label text-xs font-semibold text-on-surface"
@@ -229,11 +250,11 @@ export function RegisterForm() {
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="+63917..."
-                className="w-full rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-2 text-sm text-on-surface focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-container/30"
+                className="min-h-11 w-full rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3 py-2.5 text-sm text-on-surface placeholder:text-outline focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary-container/30"
               />
             </div>
 
-            <div className="space-y-1">
+            <div className="space-y-1.5">
               <label
                 htmlFor="reg-address"
                 className="block font-label text-xs font-semibold text-on-surface"
@@ -245,14 +266,14 @@ export function RegisterForm() {
                 type="text"
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
-                placeholder="Purok 1, Brgy. Sala, Cabuyao"
-                className="w-full rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-2 text-sm text-on-surface focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-container/30"
+                placeholder="Purok 2, Brgy. San Isidro, Cabuyao"
+                className="min-h-11 w-full rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3 py-2.5 text-sm text-on-surface placeholder:text-outline focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary-container/30"
               />
             </div>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-1">
+            <div className="space-y-1.5">
               <label
                 htmlFor="reg-ec-name"
                 className="block font-label text-xs font-semibold text-on-surface"
@@ -264,11 +285,11 @@ export function RegisterForm() {
                 type="text"
                 value={emergencyContactName}
                 onChange={(e) => setEmergencyContactName(e.target.value)}
-                className="w-full rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-2 text-sm text-on-surface focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-container/30"
+                className="min-h-11 w-full rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3 py-2.5 text-sm text-on-surface focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary-container/30"
               />
             </div>
 
-            <div className="space-y-1">
+            <div className="space-y-1.5">
               <label
                 htmlFor="reg-ec-phone"
                 className="block font-label text-xs font-semibold text-on-surface"
@@ -280,7 +301,7 @@ export function RegisterForm() {
                 type="tel"
                 value={emergencyContactPhone}
                 onChange={(e) => setEmergencyContactPhone(e.target.value)}
-                className="w-full rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-2 text-sm text-on-surface focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-container/30"
+                className="min-h-11 w-full rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3 py-2.5 text-sm text-on-surface focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary-container/30"
               />
             </div>
           </div>
@@ -293,7 +314,7 @@ export function RegisterForm() {
         className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary-container px-5 py-3 font-label text-sm font-semibold text-on-primary shadow-xs transition-all hover:bg-primary disabled:cursor-not-allowed disabled:opacity-60"
       >
         <UserPlus className="h-4 w-4" aria-hidden="true" />
-        <span>{pending ? "Creating account..." : "Create citizen account"}</span>
+        <span>{pending ? "Creating account..." : "Create resident account"}</span>
       </button>
     </form>
   );

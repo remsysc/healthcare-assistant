@@ -33,6 +33,8 @@ export type PermissionAction =
   | "resource:read_published"
   | "resource:read_drafts"
   | "resource:write"
+  | "stock:manage"
+  | "advisory:manage"
   | "admin:manage_users"
   | "admin:read_audit_logs"
   | "admin:read_health";
@@ -84,6 +86,8 @@ const ROLE_ACTIONS: Record<UserRole, ReadonlySet<PermissionAction>> = {
     "notification:manage_own",
     "push:manage",
     "resource:read_published",
+    "stock:manage",
+    "advisory:manage",
   ]),
   PROFESSIONAL: new Set([
     "patient:search",
@@ -120,6 +124,8 @@ const ROLE_ACTIONS: Record<UserRole, ReadonlySet<PermissionAction>> = {
     "resource:read_published",
     "resource:read_drafts",
     "resource:write",
+    "stock:manage",
+    "advisory:manage",
     "admin:manage_users",
     "admin:read_audit_logs",
     "admin:read_health",

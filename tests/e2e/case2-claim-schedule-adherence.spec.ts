@@ -42,7 +42,7 @@ test("Case 2: Citizen registers, claims walk-in record, receives reminder dispat
       "Create my basic patient profile now (uncheck if claiming a BHW walk-in code later)"
     )
     .uncheck();
-  await page.getByRole("button", { name: "Create citizen account" }).click();
+  await page.getByRole("button", { name: "Create resident account" }).click();
   await page.waitForURL("**/citizen");
 
   await page.getByLabel("Patient code").fill(patientCodeMatch?.[0] ?? "");

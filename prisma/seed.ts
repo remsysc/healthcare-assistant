@@ -1,4 +1,13 @@
-import { PrismaClient, ResourceCategory, Sex, UserRole, UserStatus } from "@prisma/client";
+import {
+  AdvisoryCategory,
+  PrismaClient,
+  ResourceCategory,
+  Sex,
+  StockCategory,
+  StockStatus,
+  UserRole,
+  UserStatus,
+} from "@prisma/client";
 import { hashPassword } from "../src/modules/auth/password";
 
 const prisma = new PrismaClient();
@@ -296,6 +305,120 @@ async function main() {
         authorId: admin.id,
       },
     });
+  }
+
+  const baselineStock = [
+    {
+      category: StockCategory.MEDICINE,
+      name: "Amlodipine 5mg",
+      description: "Hypertension • 30-day supply",
+      status: StockStatus.AVAILABLE,
+      statusNote: null,
+      sortOrder: 1,
+    },
+    {
+      category: StockCategory.MEDICINE,
+      name: "Losartan 50mg",
+      description: "Blood Pressure • 30-day supply",
+      status: StockStatus.AVAILABLE,
+      statusNote: null,
+      sortOrder: 2,
+    },
+    {
+      category: StockCategory.MEDICINE,
+      name: "Metformin 500mg",
+      description: "Blood Sugar • Refill allocation",
+      status: StockStatus.LIMITED,
+      statusNote: null,
+      sortOrder: 3,
+    },
+    {
+      category: StockCategory.MEDICINE,
+      name: "Paracetamol 500mg",
+      description: "Fever & Pain Relief • Walk-in",
+      status: StockStatus.AVAILABLE,
+      statusNote: null,
+      sortOrder: 4,
+    },
+    {
+      category: StockCategory.VACCINE,
+      name: "Influenza (Flu) Vaccine",
+      description: "Senior citizens & priority adults",
+      status: StockStatus.AVAILABLE,
+      statusNote: null,
+      sortOrder: 1,
+    },
+    {
+      category: StockCategory.VACCINE,
+      name: "Pneumococcal Vaccine",
+      description: "Senior Citizens (60+ yrs)",
+      status: StockStatus.AVAILABLE,
+      statusNote: null,
+      sortOrder: 2,
+    },
+    {
+      category: StockCategory.VACCINE,
+      name: "Pediatric Routine Vaccines",
+      description: "BCG, Pentavalent, OPV, MMR",
+      status: StockStatus.AVAILABLE,
+      statusNote: null,
+      sortOrder: 3,
+    },
+    {
+      category: StockCategory.VACCINE,
+      name: "Tetanus Toxoid Booster",
+      description: "Prenatal & wound care",
+      status: StockStatus.RESTOCKING,
+      statusNote: "Restocking Thu",
+      sortOrder: 4,
+    },
+  ];
+
+  for (const item of baselineStock) {
+    const existing = await prisma.clinicStockItem.findFirst({
+      where: { category: item.category, name: item.name },
+      select: { id: true },
+    });
+    if (!existing) {
+      await prisma.clinicStockItem.create({
+        data: {
+          ...item,
+          isPublished: true,
+          updatedById: bhw.id,
+        },
+      });
+    }
+  }
+
+  const baselineAdvisories = [
+    {
+      category: AdvisoryCategory.IMMUNIZATION,
+      title: "Free Flu & Senior Vaccines",
+      body: "Wednesdays & Fridays, 8:00 AM–12:00 PM at the Barangay San Isidro Health Center.",
+      sortOrder: 1,
+    },
+    {
+      category: AdvisoryCategory.MATERNAL_CHILD,
+      title: "Prenatal & Pediatric Care",
+      body: "Tuesdays & Thursdays, 9:00 AM–3:00 PM. Bring your booklet or claim code.",
+      sortOrder: 2,
+    },
+  ];
+
+  for (const advisory of baselineAdvisories) {
+    const existing = await prisma.healthAdvisory.findFirst({
+      where: { title: advisory.title },
+      select: { id: true },
+    });
+    if (!existing) {
+      await prisma.healthAdvisory.create({
+        data: {
+          ...advisory,
+          isPublished: true,
+          authorId: admin.id,
+        },
+      });
+    }
   }
 }
 

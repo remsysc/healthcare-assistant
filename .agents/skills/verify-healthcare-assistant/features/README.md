@@ -13,7 +13,7 @@ This directory is the maintained source for verifying user-facing behavior in He
 
 - Pass `--actor <name>` on `verify-app.mjs request` whenever an action sets or uses `bhc_session` cookies so role sessions stay isolated.
 - Keep `redirect: "manual"` semantics in `verify-app.mjs request` and assert exact `307` `location` headers for server-side auth and role redirects.
-- Use `verify-app.mjs sql` only for read-only verification of `AuditLog`, `Session`, `User`, `PatientProfile`, `Appointment`, `Consultation`, `Prescription`, `MedicationDoseLog`, and `Notification` side effects.
+- Use `verify-app.mjs sql` only for read-only verification of `AuditLog`, `Session`, `User`, `PatientProfile`, `Appointment`, `Consultation`, `Prescription`, `MedicationDoseLog`, `Notification`, `ClinicStockItem`, and `HealthAdvisory` side effects.
 - Save every required proof artifact with `--save <relpath>` under the run's `--evidence-dir`.
 
 ## Proof and skip reporting
@@ -42,7 +42,8 @@ Each feature file starts with an H1 title and one paragraph describing the user-
 - [Appointments and availability slots](./appointments-and-availability-slots.md) covers multi-capacity session blocks, bulk shift generation, live capacity edits, slot-optional BHW walk-ins, priority clinic queue ordering, flexible transitions, and notifications.
 - [Consultations and prescription issuance](./consultations-and-prescription-issuance.md) covers vitals entry, atomic `IN_PROGRESS` appointment completion, e-prescription issuance, and prescription status updates.
 - [Medication schedule, reminders, and adherence](./medication-schedule-reminders-and-adherence.md) covers Asia/Manila daily schedules, idempotent reminder dispatch, Mailpit SMTP emails, dose logging, and staff adherence summaries.
-- [Educational resources and authoring](./educational-resources-and-authoring.md) covers published guide browsing, category/search filtering, and professional/admin guide authoring.
+- [Clinic stock and weekly advisories](./clinic-stock-and-advisories.md) covers public medicine/vaccine stock and weekly advisories on `/`, BHW/Admin CRUD controls, RBAC guards, and `AuditLog` entries.
+- [Educational resources and authoring](./educational-resources-and-authoring.md) covers public published guide browsing, category/search filtering, and professional/admin guide authoring.
 - [Admin users, audit, and health](./admin-users-audit-and-health.md) covers user governance, session revocation on deactivation, filterable audit logs, and system health metrics.
 - [PWA offline read-only mode](./pwa-offline-read-only-mode.md) covers Service Worker resource caching, IndexedDB citizen snapshots, offline read-only banner, and logout PHI wipe.
 - [System health](./system-health.md) covers `/api/v1/health` JSON output and public overview page `/` rendering.

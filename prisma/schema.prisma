@@ -86,6 +86,25 @@ enum ResourceCategory {
   GENERAL
 }
 
+enum StockCategory {
+  MEDICINE
+  VACCINE
+}
+
+enum StockStatus {
+  AVAILABLE
+  LIMITED
+  RESTOCKING
+  OUT_OF_STOCK
+}
+
+enum AdvisoryCategory {
+  IMMUNIZATION
+  MATERNAL_CHILD
+  CLINIC_SCHEDULE
+  PUBLIC_HEALTH
+}
+
 model User {
   id           String     @id @default(uuid())
   email        String     @unique
@@ -108,6 +127,8 @@ model User {
   notifications             Notification[]
   pushSubscriptions         PushSubscription[]
   authoredResources         EducationalResource[] @relation("AuthoredResources")
+  updatedStockItems         ClinicStockItem[]     @relation("UpdatedStockItems")
+  authoredAdvisories        HealthAdvisory[]      @relation("AuthoredAdvisories")
   auditLogs                 AuditLog[]            @relation("ActorAuditLogs")
 
   @@index([role, status])
@@ -344,6 +365,40 @@ model EducationalResource {
   author User @relation("AuthoredResources", fields: [authorId], references: [id], onDelete: Restrict)
 
   @@index([category, isPublished])
+}
+
+model ClinicStockItem {
+  id          String        @id @default(uuid())
+  category    StockCategory
+  name        String
+  description String
+  status      StockStatus   @default(AVAILABLE)
+  statusNote  String?
+  sortOrder   Int           @default(0)
+  isPublished Boolean       @default(true)
+  updatedById String
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  updatedBy User @relation("UpdatedStockItems", fields: [updatedById], references: [id], onDelete: Restrict)
+
+  @@index([category, isPublished, sortOrder])
+}
+
+model HealthAdvisory {
+  id          String           @id @default(uuid())
+  category    AdvisoryCategory
+  title       String
+  body        String
+  sortOrder   Int              @default(0)
+  isPublished Boolean          @default(true)
+  authorId    String
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  author User @relation("AuthoredAdvisories", fields: [authorId], references: [id], onDelete: Restrict)
+
+  @@index([isPublished, sortOrder, updatedAt])
 }
 
 model AuditLog {
