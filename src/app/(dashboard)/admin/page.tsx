@@ -32,7 +32,7 @@ export default async function AdminWorkspacePage() {
             System Operations &amp; Access Control
           </h1>
           <p className="mt-1 text-sm text-on-surface-variant">
-            Cabuyao LGU Barangay Health Center &bull; RBAC user governance and append-only RA 10173 audit logs.
+            Barangay San Isidro Health Center &bull; Manage user accounts, roles, and activity logs.
           </p>
         </div>
         <div className="inline-flex items-center gap-2 self-start rounded-full bg-tertiary-fixed/70 px-3.5 py-2 font-label text-xs font-semibold text-on-tertiary-fixed">
@@ -70,7 +70,7 @@ export default async function AdminWorkspacePage() {
         <div className="rounded-2xl border border-outline-variant/60 bg-surface-container-lowest p-5 shadow-xs">
           <div className="flex items-center justify-between">
             <span className="font-label text-xs font-semibold text-on-surface-variant">
-              PHI &amp; RBAC Audit Events
+              Activity Log Events
             </span>
             <ShieldCheck className="h-4 w-4 text-primary" aria-hidden="true" />
           </div>

@@ -318,26 +318,42 @@ export function BhwAppointmentsPanel({
         </div>
 
         <div className="grid gap-3 md:grid-cols-12">
-          <div className="flex gap-1.5 md:col-span-4">
-            <input
-              type="text"
-              value={patientSearch}
-              onChange={(e) => setPatientSearch(e.target.value)}
-              placeholder="Search patient name or code"
-              className="min-h-11 min-w-0 flex-1 rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-2.5 text-xs text-on-surface focus:border-primary-container focus:outline-none"
-            />
-            <button
-              type="button"
-              onClick={() => void handleSearchPatients()}
-              aria-label="Search patients"
-              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 text-on-surface hover:bg-surface-container-low"
+          <div className="space-y-1 md:col-span-4">
+            <label
+              htmlFor="bhw-patient-search"
+              className="block font-label text-xs font-semibold text-on-surface-variant"
             >
-              <Search className="h-4 w-4" aria-hidden="true" />
-            </button>
+              Find patient
+            </label>
+            <div className="flex gap-1.5">
+              <input
+                id="bhw-patient-search"
+                type="text"
+                value={patientSearch}
+                onChange={(e) => setPatientSearch(e.target.value)}
+                placeholder="Name or BHC code"
+                className="min-h-11 min-w-0 flex-1 rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-2.5 text-xs text-on-surface focus:border-primary-container focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={() => void handleSearchPatients()}
+                aria-label="Search patients"
+                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 text-on-surface hover:bg-surface-container-low"
+              >
+                <Search className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
           </div>
 
-          <div className="md:col-span-4">
+          <div className="space-y-1 md:col-span-4">
+            <label
+              htmlFor="bhw-walkin-patient"
+              className="block font-label text-xs font-semibold text-on-surface-variant"
+            >
+              Patient
+            </label>
             <select
+              id="bhw-walkin-patient"
               aria-label="Walk-in patient"
               value={selectedPatientId}
               onChange={(e) => setSelectedPatientId(e.target.value)}
@@ -355,9 +371,16 @@ export function BhwAppointmentsPanel({
             </select>
           </div>
 
-          <div className="md:col-span-4">
+          <div className="space-y-1 md:col-span-4">
+            <label
+              htmlFor="bhw-walkin-slot-or-doc"
+              className="block font-label text-xs font-semibold text-on-surface-variant"
+            >
+              {bookingMode === "slot" ? "Session block" : "Assigned clinician"}
+            </label>
             {bookingMode === "slot" ? (
               <select
+                id="bhw-walkin-slot-or-doc"
                 aria-label="Available clinic slot"
                 value={selectedSlotId}
                 onChange={(e) => setSelectedSlotId(e.target.value)}
@@ -378,6 +401,7 @@ export function BhwAppointmentsPanel({
               </select>
             ) : (
               <select
+                id="bhw-walkin-slot-or-doc"
                 aria-label="Assigned clinician for walk-in"
                 value={selectedProfessionalId}
                 onChange={(e) => setSelectedProfessionalId(e.target.value)}
@@ -397,19 +421,33 @@ export function BhwAppointmentsPanel({
           </div>
         </div>
 
-        <div className="grid gap-3 md:grid-cols-12">
-          <div className="md:col-span-6">
+        <div className="grid items-end gap-3 md:grid-cols-12">
+          <div className="space-y-1 md:col-span-6">
+            <label
+              htmlFor="bhw-walkin-reason"
+              className="block font-label text-xs font-semibold text-on-surface-variant"
+            >
+              Reason for visit
+            </label>
             <input
+              id="bhw-walkin-reason"
               type="text"
               required
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              placeholder="Reason for visit"
+              placeholder="e.g. Blood pressure checkup, maintenance refill"
               className="min-h-11 w-full rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-2.5 text-xs text-on-surface placeholder:text-outline focus:border-primary-container focus:outline-none"
             />
           </div>
-          <div className="md:col-span-3">
+          <div className="space-y-1 md:col-span-3">
+            <label
+              htmlFor="bhw-walkin-priority"
+              className="block font-label text-xs font-semibold text-on-surface-variant"
+            >
+              Triage priority
+            </label>
             <select
+              id="bhw-walkin-priority"
               aria-label="Queue triage priority"
               value={priority}
               onChange={(e) =>
@@ -447,7 +485,25 @@ export function BhwAppointmentsPanel({
       ) : null}
 
       {appointments.length === 0 ? (
-        <p className="text-xs text-on-surface-variant">No appointments in queue.</p>
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-outline-variant/70 bg-surface-container-low/40 p-4 text-sm text-on-surface-variant">
+          <div>
+            <p className="font-medium text-on-surface">No appointments in queue.</p>
+            <p className="mt-0.5 text-xs">
+              {slots.length === 0 && bookingMode === "slot"
+                ? "No open session blocks are published yet. You can still queue a patient directly."
+                : "Use the form above to check in a walk-in or book a clinic session."}
+            </p>
+          </div>
+          {slots.length === 0 && bookingMode === "slot" ? (
+            <button
+              type="button"
+              onClick={() => setBookingMode("walkin")}
+              className="inline-flex min-h-10 items-center rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3.5 font-label text-xs font-semibold text-on-surface hover:bg-surface-container-low"
+            >
+              Switch to Direct Walk-In
+            </button>
+          ) : null}
+        </div>
       ) : (
         <div className="divide-y divide-outline-variant/50">
           {appointments.map((appt) => (

@@ -38,24 +38,28 @@ export const STOCK_CATEGORY_META: Record<
 
 export const STOCK_STATUS_META: Record<
   StockStatus,
-  { label: string; badgeClass: string }
+  { label: string; badgeClass: string; dotClass: string }
 > = {
   AVAILABLE: {
     label: "Available",
     badgeClass: "bg-tertiary-fixed text-on-tertiary-fixed",
+    dotClass: "bg-tertiary",
   },
   LIMITED: {
     label: "Limited Stock",
     badgeClass: "bg-secondary-fixed text-on-secondary-fixed",
+    dotClass: "bg-secondary",
   },
   RESTOCKING: {
     label: "Restocking",
     badgeClass:
       "border border-outline-variant/60 bg-surface-container-low text-on-surface-variant",
+    dotClass: "bg-outline",
   },
   OUT_OF_STOCK: {
     label: "Out of Stock",
     badgeClass: "bg-error-container text-on-error-container",
+    dotClass: "bg-error",
   },
 };
 

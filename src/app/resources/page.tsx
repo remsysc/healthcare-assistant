@@ -1,4 +1,4 @@
-import { ArrowLeft, LogIn } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { RoleShell } from "@/components/layout/role-shell";
 import { ResourceEditorPanel } from "@/components/resources/resource-editor-panel";
@@ -15,31 +15,26 @@ export default async function ResourcesPage() {
       session.user.role === "ADMIN" || session.user.role === "PROFESSIONAL";
 
     return (
-      <RoleShell user={session.user}>
-        <div className="space-y-6">
-          <ResourcesCatalog />
-          {canAuthor ? <ResourceEditorPanel /> : null}
-        </div>
-      </RoleShell>
+      <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+        <RoleShell user={session.user}>
+          <div className="space-y-6">
+            <ResourcesCatalog />
+            {canAuthor ? <ResourceEditorPanel /> : null}
+          </div>
+        </RoleShell>
+      </div>
     );
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-outline-variant/50 pb-4">
+    <div className="mx-auto w-full max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-outline-variant/50 pb-4 print:hidden">
         <Link
           href="/"
           className="inline-flex min-h-11 items-center gap-2 rounded-xl px-2 font-label text-sm font-semibold text-on-surface-variant transition-colors hover:text-primary"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           <span>Back to Barangay San Isidro Health Center</span>
-        </Link>
-        <Link
-          href="/login"
-          className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-4 py-2 font-label text-xs font-semibold text-on-surface transition-colors hover:bg-surface-container-low"
-        >
-          <LogIn className="h-4 w-4 text-primary" aria-hidden="true" />
-          <span>Resident Sign In</span>
         </Link>
       </div>
       <ResourcesCatalog />
