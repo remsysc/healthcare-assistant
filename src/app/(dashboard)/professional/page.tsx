@@ -1,5 +1,6 @@
 import { CalendarClock, Stethoscope } from "lucide-react";
 import { redirect } from "next/navigation";
+import { ProfessionalSlotsAndAppointments } from "@/components/appointments/professional-slots-and-appointments";
 import { getRoleHomePath } from "@/core/auth/routes";
 import { db } from "@/lib/db";
 import { requireSession } from "@/modules/auth/session";
@@ -52,6 +53,8 @@ export default async function ProfessionalWorkspacePage() {
           </div>
         </div>
       </section>
+
+      <ProfessionalSlotsAndAppointments />
     </div>
   );
 }
