@@ -3,7 +3,10 @@ import { NotFoundError } from "@/core/errors";
 import { db } from "@/lib/db";
 import { buildPrescriptionPdf } from "@/lib/pdf";
 import { recordAuditEvent } from "@/modules/audit/service";
-import type { ListPrescriptionsQuery } from "@/modules/prescriptions/schemas";
+import type {
+  ListPrescriptionsQuery,
+  UpdatePrescriptionInput,
+} from "@/modules/prescriptions/schemas";
 
 const PRESCRIPTION_SELECT = {
   id: true,
@@ -179,4 +182,52 @@ export async function exportPrescriptionPdf(
     referenceCode: prescription.referenceCode,
     bytes,
   };
+}
+
+export async function updatePrescription(
+  actor: ActorContext,
+  prescriptionId: string,
+  input: UpdatePrescriptionInput,
+  meta: { ipAddress: string | null }
+) {
+  assertAuthorized(actor, "prescription:update");
+
+  const existing = await db.prescription.findUnique({
+    where: { id: prescriptionId },
+    select: { id: true, referenceCode: true, status: true },
+  });
+
+  if (!existing) {
+    throw new NotFoundError("Prescription not found");
+  }
+
+  const prescription = await db.$transaction(async (tx) => {
+    const updated = await tx.prescription.update({
+      where: { id: existing.id },
+      data: {
+        ...(input.status !== undefined ? { status: input.status } : {}),
+        ...(input.notes !== undefined ? { notes: input.notes } : {}),
+        ...(input.expiresAt !== undefined ? { expiresAt: input.expiresAt } : {}),
+      },
+      select: PRESCRIPTION_SELECT,
+    });
+
+    await recordAuditEvent(tx, {
+      actorId: actor.userId,
+      actorRole: actor.role,
+      action: "PRESCRIPTION_UPDATED",
+      resourceType: "Prescription",
+      resourceId: updated.id,
+      metadata: {
+        referenceCode: updated.referenceCode,
+        previousStatus: existing.status,
+        status: updated.status,
+      },
+      ipAddress: meta.ipAddress,
+    });
+
+    return updated;
+  });
+
+  return { prescription };
 }

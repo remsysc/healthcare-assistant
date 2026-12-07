@@ -1,9 +1,11 @@
 import { CalendarClock, Stethoscope } from "lucide-react";
 import { redirect } from "next/navigation";
 import { ProfessionalSlotsAndAppointments } from "@/components/appointments/professional-slots-and-appointments";
+import { ProfessionalConsultationPanel } from "@/components/consultations/professional-consultation-panel";
 import { getRoleHomePath } from "@/core/auth/routes";
 import { db } from "@/lib/db";
 import { requireSession } from "@/modules/auth/session";
+import { listRecentPatientsForStaff } from "@/modules/patients/service";
 
 export const dynamic = "force-dynamic";
 
@@ -13,13 +15,14 @@ export default async function ProfessionalWorkspacePage() {
     redirect(getRoleHomePath(session.user.role));
   }
 
-  const [openSlots, activePrescriptions] = await Promise.all([
+  const [openSlots, activePrescriptions, recentPatients] = await Promise.all([
     db.availabilitySlot.count({
       where: { professionalId: session.user.userId, isBooked: false },
     }),
     db.prescription.count({
       where: { professionalId: session.user.userId, status: "ACTIVE" },
     }),
+    listRecentPatientsForStaff(session.user, 25),
   ]);
 
   return (
@@ -55,6 +58,16 @@ export default async function ProfessionalWorkspacePage() {
       </section>
 
       <ProfessionalSlotsAndAppointments />
+
+      <ProfessionalConsultationPanel
+        patients={recentPatients.map((p) => ({
+          id: p.id,
+          patientCode: p.patientCode,
+          fullName: p.fullName,
+          allergies: p.allergies,
+          chronicConditions: p.chronicConditions,
+        }))}
+      />
     </div>
   );
 }
