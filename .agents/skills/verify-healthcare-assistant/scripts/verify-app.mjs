@@ -27,6 +27,7 @@ const TOP_LEVEL_HELP = [
   "  doctor    Verify running Next.js, PostgreSQL, Mailpit, and seeded users",
   "  request   Send HTTP request with isolated per-actor cookie jar",
   "  sql       Run read-only SQL query against the isolated PostgreSQL instance",
+  "  mailpit   Inspect captured SMTP messages in the isolated Mailpit UI",
   "  cleanup   Stop Next.js, tear down podman-compose, and remove scratch state",
   "",
   `Run "${CLI_INVOCATION} <command> --help" for options and examples.`,
@@ -66,13 +67,14 @@ const COMMAND_HELP = {
     `Usage: ${CLI_INVOCATION} request --run-id <id> --path <url-path> [options]`,
     "",
     "Options:",
-    "  --run-id <id>    Required run identifier",
-    "  --path <path>    Required request path (e.g. /api/v1/health or /citizen)",
-    "  --method <verb>  HTTP method (default: GET)",
-    "  --actor <name>   Cookie jar actor name for isolated session persistence",
-    "  --body <json|->  JSON request body string, or '-' to read from stdin",
-    "  --save <relpath> Save structured proof JSON under evidenceDir",
-    "  --help, -h       Show this help message",
+    "  --run-id <id>          Required run identifier",
+    "  --path <path>          Required request path (e.g. /api/v1/health or /citizen)",
+    "  --method <verb>        HTTP method (default: GET)",
+    "  --actor <name>         Cookie jar actor name for isolated session persistence",
+    "  --header <Key: Value>  Extra request header (repeatable)",
+    "  --body <json|->        JSON request body string, or '-' to read from stdin",
+    "  --save <relpath>       Save structured proof JSON under evidenceDir",
+    "  --help, -h             Show this help message",
     "",
     "Examples:",
     `  ${CLI_INVOCATION} request --run-id verify-1 --method GET --path /api/v1/health`,
@@ -92,6 +94,17 @@ const COMMAND_HELP = {
     `  ${CLI_INVOCATION} sql --run-id verify-1 --query 'SELECT COUNT(*) FROM "User";'`,
     `  echo 'SELECT action FROM "AuditLog" ORDER BY "createdAt" DESC LIMIT 5;' | ${CLI_INVOCATION} sql --run-id verify-1 --query -`,
   ].join("\n"),
+  mailpit: [
+    `Usage: ${CLI_INVOCATION} mailpit --run-id <id> [options]`,
+    "",
+    "Options:",
+    "  --run-id <id>    Required run identifier",
+    "  --save <relpath> Save Mailpit messages JSON under evidenceDir",
+    "  --help, -h       Show this help message",
+    "",
+    "Examples:",
+    `  ${CLI_INVOCATION} mailpit --run-id verify-1 --save reminders/mailpit.json`,
+  ].join("\n"),
   cleanup: [
     `Usage: ${CLI_INVOCATION} cleanup --run-id <id> [options]`,
     "",
@@ -108,7 +121,7 @@ const COMMAND_HELP = {
 
 function parseArgs(argv) {
   const [command, ...rest] = argv;
-  const flags = {};
+  const flags = { header: [] };
   for (let i = 0; i < rest.length; i += 1) {
     const token = rest[i];
     if (token === "-h" || token === "--help") {
@@ -122,6 +135,9 @@ function parseArgs(argv) {
     const next = rest[i + 1];
     if (next === undefined || (next.startsWith("--") && next !== "--")) {
       flags[key] = true;
+    } else if (key === "header") {
+      flags.header.push(next);
+      i += 1;
     } else {
       flags[key] = next;
       i += 1;
@@ -506,6 +522,7 @@ async function handleLaunch(flags) {
       cookiesDir,
       logsDir,
       databaseUrl,
+      internalCronSecret: appEnv.INTERNAL_CRON_SECRET,
       nextPid,
       buildId,
       startedAt: new Date().toISOString(),
@@ -551,6 +568,8 @@ async function handleDoctor(flags) {
     unauthMeStatus: 0,
     seededUserCount: 0,
     seededPatientCodePresent: false,
+    seededPrescriptionPresent: false,
+    seededResourceCount: 0,
   };
 
   if (!checks.nextProcessAlive) {
@@ -595,6 +614,17 @@ async function handleDoctor(flags) {
       'SELECT COUNT(*) FROM "PatientProfile" WHERE "patientCode" = \'BHC-2026-0001\';'
     );
     checks.seededPatientCodePresent = Number(patientExists) === 1;
+    const rxExists = runPsql(
+      state.pgPort,
+      'SELECT COUNT(*) FROM "Prescription" WHERE "referenceCode" = \'RX-2026-000001\';'
+    );
+    checks.seededPrescriptionPresent = Number(rxExists) === 1;
+    checks.seededResourceCount = Number(
+      runPsql(
+        state.pgPort,
+        'SELECT COUNT(*) FROM "EducationalResource" WHERE "isPublished" = true;'
+      )
+    );
   }
 
   const ok =
@@ -605,7 +635,9 @@ async function handleDoctor(flags) {
     checks.healthService === "healthcare-assistant" &&
     checks.unauthMeStatus === 401 &&
     checks.seededUserCount >= 4 &&
-    checks.seededPatientCodePresent;
+    checks.seededPatientCodePresent &&
+    checks.seededPrescriptionPresent &&
+    checks.seededResourceCount >= 3;
 
   console.log(
     JSON.stringify({ ok, runId, baseUrl: state.baseUrl, buildId: state.buildId, checks }, null, 2)
@@ -682,6 +714,14 @@ async function handleRequest(flags) {
   if (body !== undefined) {
     headers["content-type"] = "application/json";
   }
+  for (const rawHeader of flags.header ?? []) {
+    const sep = rawHeader.indexOf(":");
+    if (sep > 0) {
+      headers[rawHeader.slice(0, sep).trim().toLowerCase()] = rawHeader
+        .slice(sep + 1)
+        .trim();
+    }
+  }
 
   const response = await fetch(url, {
     method,
@@ -696,12 +736,36 @@ async function handleRequest(flags) {
     saveActorCookies(state, actor, cookieMap);
   }
 
-  const rawText = await response.text();
-  let parsedBody = rawText;
-  try {
-    parsedBody = JSON.parse(rawText);
-  } catch {
-    parsedBody = rawText;
+  const contentType = response.headers.get("content-type") ?? "";
+  const isBinaryPdf = contentType.toLowerCase().includes("application/pdf");
+
+  let parsedBody = null;
+  let savedBinaryPath = null;
+
+  if (isBinaryPdf) {
+    const rawBytes = Buffer.from(await response.arrayBuffer());
+    const isPdfMagic = rawBytes.subarray(0, 5).toString("utf8") === "%PDF-";
+    parsedBody = {
+      contentType,
+      byteLength: rawBytes.length,
+      isPdfMagic,
+    };
+    if (savePath) {
+      const pdfTarget = path.resolve(
+        state.evidenceDir,
+        savePath.replace(/\.json$/i, "") + ".pdf"
+      );
+      ensureParentDir(pdfTarget);
+      writeFileSync(pdfTarget, rawBytes);
+      savedBinaryPath = pdfTarget;
+    }
+  } else {
+    const rawText = await response.text();
+    try {
+      parsedBody = JSON.parse(rawText);
+    } catch {
+      parsedBody = rawText;
+    }
   }
 
   const proof = {
@@ -709,8 +773,10 @@ async function handleRequest(flags) {
     url,
     actor,
     status: response.status,
+    contentType,
     location: response.headers.get("location"),
     setCookieCount: setCookieHeaders.length,
+    savedBinaryPath,
     body: parsedBody,
     capturedAt: new Date().toISOString(),
   };
@@ -767,6 +833,37 @@ async function handleSql(flags) {
     JSON.stringify(
       {
         rows: output ? output.split("\n") : [],
+        savedTo,
+      },
+      null,
+      2
+    )
+  );
+}
+
+async function handleMailpit(flags) {
+  const runId = typeof flags["run-id"] === "string" ? flags["run-id"] : "";
+  const savePath = typeof flags.save === "string" ? flags.save : null;
+  if (!runId) {
+    throw new Error(
+      `--run-id is required.\nExample: ${CLI_INVOCATION} mailpit --run-id verify-1`
+    );
+  }
+  const state = readState(runId);
+  const response = await fetch(`${state.mailpitUrl}/api/v1/messages`);
+  const payload = await response.json();
+
+  let savedTo = null;
+  if (savePath) {
+    savedTo = saveEvidence(state.evidenceDir, savePath, payload);
+  }
+
+  console.log(
+    JSON.stringify(
+      {
+        status: response.status,
+        total: payload.total ?? 0,
+        messagesCount: Array.isArray(payload.messages) ? payload.messages.length : 0,
         savedTo,
       },
       null,
@@ -842,6 +939,10 @@ async function main() {
   }
   if (command === "sql") {
     await handleSql(flags);
+    return;
+  }
+  if (command === "mailpit") {
+    await handleMailpit(flags);
     return;
   }
   if (command === "cleanup") {
