@@ -32,7 +32,7 @@ export default function RootLayout({
             </div>
             <div className="flex items-center gap-2 rounded-full border border-teal-200 bg-teal-50 px-3 py-1 text-xs font-medium text-teal-800">
               <Activity className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>v0.1.0 Skeleton</span>
+              <span>Barangay Health PWA</span>
             </div>
           </div>
         </header>

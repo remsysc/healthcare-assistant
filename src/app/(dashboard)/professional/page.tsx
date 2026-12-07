@@ -1,4 +1,5 @@
-import { CalendarClock, Stethoscope } from "lucide-react";
+import { BookOpenCheck, Stethoscope } from "lucide-react";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ProfessionalSlotsAndAppointments } from "@/components/appointments/professional-slots-and-appointments";
 import { ProfessionalConsultationPanel } from "@/components/consultations/professional-consultation-panel";
@@ -45,15 +46,18 @@ export default async function ProfessionalWorkspacePage() {
             <p className="text-[11px] font-semibold uppercase text-slate-600">Active prescriptions</p>
             <p className="mt-1 text-xl font-bold text-slate-900">{activePrescriptions}</p>
           </div>
-          <div className="rounded-lg border border-slate-200 bg-slate-50 p-3.5">
-            <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase text-slate-600">
-              <CalendarClock className="h-3.5 w-3.5 text-teal-700" aria-hidden="true" />
-              <span>Week 4 &amp; Week 5</span>
+          <Link
+            href="/resources"
+            className="rounded-lg border border-slate-200 bg-slate-50 p-3.5 transition hover:border-teal-600 hover:bg-teal-50/40 focus-visible:outline-2 focus-visible:outline-teal-700"
+          >
+            <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase text-slate-700">
+              <BookOpenCheck className="h-3.5 w-3.5 text-teal-700" aria-hidden="true" />
+              <span>Emergency guides</span>
             </div>
-            <p className="mt-1 text-xs font-medium text-slate-700">
-              Slot scheduling and consultation modules unlock in Weeks 4 and 5.
+            <p className="mt-1 text-xs font-medium text-slate-800">
+              View and author First Aid, CPR, and emergency guides.
             </p>
-          </div>
+          </Link>
         </div>
       </section>
 

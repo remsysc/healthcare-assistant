@@ -1,4 +1,5 @@
 import {
+  Activity,
   BellRing,
   BookOpenCheck,
   CalendarClock,
@@ -20,35 +21,120 @@ import type { SessionUser } from "@/modules/auth/session";
 
 interface NavModuleItem {
   label: string;
-  sprint: string;
+  badge: string;
+  href: string;
   icon: LucideIcon;
-  active?: boolean;
+  primary?: boolean;
 }
 
 const ROLE_MODULES: Record<UserRole, NavModuleItem[]> = {
   CITIZEN: [
-    { label: "Profile & Record", sprint: "Active", icon: UserCheck, active: true },
-    { label: "Medication Schedule", sprint: "Week 6", icon: BellRing },
-    { label: "Appointments", sprint: "Week 4", icon: CalendarClock },
-    { label: "Emergency Guides", sprint: "Week 7", icon: BookOpenCheck },
+    {
+      label: "Profile & Record",
+      badge: "Home",
+      href: "/citizen",
+      icon: UserCheck,
+      primary: true,
+    },
+    {
+      label: "Medication Schedule",
+      badge: "Doses",
+      href: "/citizen#schedule",
+      icon: BellRing,
+    },
+    {
+      label: "Appointments",
+      badge: "Book",
+      href: "/citizen#appointments",
+      icon: CalendarClock,
+    },
+    {
+      label: "Emergency Guides",
+      badge: "Guides",
+      href: "/resources",
+      icon: BookOpenCheck,
+    },
   ],
   BHW: [
-    { label: "BHW Workspace", sprint: "Active", icon: Users, active: true },
-    { label: "Walk-In & Claim Code", sprint: "Active", icon: UserCheck },
-    { label: "Lost Rx & PDF", sprint: "Week 3", icon: FileText },
-    { label: "Emergency Guides", sprint: "Week 7", icon: BookOpenCheck },
+    {
+      label: "BHW Workspace",
+      badge: "Home",
+      href: "/bhw",
+      icon: Users,
+      primary: true,
+    },
+    {
+      label: "Lost Rx & Referrals",
+      badge: "Search",
+      href: "/bhw#search-rx",
+      icon: FileText,
+    },
+    {
+      label: "Appointments",
+      badge: "Queue",
+      href: "/bhw#appointments",
+      icon: CalendarClock,
+    },
+    {
+      label: "Emergency Guides",
+      badge: "Guides",
+      href: "/resources",
+      icon: BookOpenCheck,
+    },
   ],
   PROFESSIONAL: [
-    { label: "Clinical Workspace", sprint: "Active", icon: Stethoscope, active: true },
-    { label: "Availability Slots", sprint: "Week 4", icon: CalendarClock },
-    { label: "Consultations & Rx", sprint: "Week 5", icon: FileText },
-    { label: "Guide Authoring", sprint: "Week 7", icon: BookOpenCheck },
+    {
+      label: "Clinical Workspace",
+      badge: "Home",
+      href: "/professional",
+      icon: Stethoscope,
+      primary: true,
+    },
+    {
+      label: "Availability Slots",
+      badge: "Slots",
+      href: "/professional#slots",
+      icon: CalendarClock,
+    },
+    {
+      label: "Consultations & Rx",
+      badge: "Care",
+      href: "/professional#consultations",
+      icon: FileText,
+    },
+    {
+      label: "Guide Authoring",
+      badge: "Guides",
+      href: "/resources",
+      icon: BookOpenCheck,
+    },
   ],
   ADMIN: [
-    { label: "Admin Console", sprint: "Active", icon: ShieldCheck, active: true },
-    { label: "Users & RBAC", sprint: "Week 8", icon: Users },
-    { label: "Audit & Health", sprint: "Week 8", icon: FileText },
-    { label: "Guide Authoring", sprint: "Week 7", icon: BookOpenCheck },
+    {
+      label: "Admin Console",
+      badge: "Home",
+      href: "/admin",
+      icon: ShieldCheck,
+      primary: true,
+    },
+    {
+      label: "Users & RBAC",
+      badge: "Users",
+      href: "/admin#users",
+      icon: Users,
+    },
+    {
+      label: "System Health",
+      badge: "Ops",
+      href: "/admin#health",
+      icon: Activity,
+    },
+    {
+      label: "Audit & Guides",
+      badge: "Audit",
+      href: "/admin#audit",
+      icon: BookOpenCheck,
+    },
   ],
 };
 
@@ -66,19 +152,21 @@ export function RoleShell({
   user: SessionUser;
   children: ReactNode;
 }) {
-  const homePath = getRoleHomePath(user.role);
   const navItems = ROLE_MODULES[user.role];
 
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
         <div className="flex flex-wrap items-center gap-3">
-          <span className="inline-flex items-center rounded-full border border-teal-300 bg-teal-50 px-2.5 py-0.5 text-xs font-bold uppercase tracking-wide text-teal-900">
+          <Link
+            href={getRoleHomePath(user.role)}
+            className="inline-flex items-center rounded-full border border-teal-300 bg-teal-50 px-2.5 py-0.5 text-xs font-bold uppercase tracking-wide text-teal-900 focus-visible:outline-2 focus-visible:outline-teal-700"
+          >
             {user.role}
-          </span>
+          </Link>
           <div>
             <p className="text-sm font-semibold text-slate-900">{user.fullName}</p>
-            <p className="text-xs text-slate-600">
+            <p className="text-xs text-slate-700">
               {ROLE_LABELS[user.role]} ({user.email})
             </p>
           </div>
@@ -88,7 +176,7 @@ export function RoleShell({
           <NotificationBell />
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 transition hover:bg-slate-100"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 transition hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-teal-700"
           >
             <Home className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Overview</span>
@@ -100,37 +188,38 @@ export function RoleShell({
       <nav aria-label="Role modules" className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
         {navItems.map((item) => {
           const Icon = item.icon;
-          if (item.active) {
+          if (item.primary) {
             return (
               <Link
                 key={item.label}
-                href={homePath}
-                className="flex items-center justify-between rounded-lg border border-teal-700 bg-teal-700 px-3.5 py-2.5 text-white shadow-xs"
+                href={item.href}
+                className="flex items-center justify-between rounded-lg border border-teal-700 bg-teal-700 px-3.5 py-2.5 text-white shadow-xs transition hover:bg-teal-800 focus-visible:outline-2 focus-visible:outline-teal-700"
               >
                 <span className="flex items-center gap-2 text-xs font-semibold">
                   <Icon className="h-4 w-4" aria-hidden="true" />
                   <span>{item.label}</span>
                 </span>
                 <span className="rounded bg-white/20 px-1.5 py-0.5 text-[10px] font-bold uppercase">
-                  {item.sprint}
+                  {item.badge}
                 </span>
               </Link>
             );
           }
 
           return (
-            <div
+            <Link
               key={item.label}
-              className="flex items-center justify-between rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-slate-700"
+              href={item.href}
+              className="flex items-center justify-between rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-slate-800 transition hover:border-teal-600 hover:bg-teal-50/40 focus-visible:outline-2 focus-visible:outline-teal-700"
             >
-              <span className="flex items-center gap-2 text-xs font-medium">
-                <Icon className="h-4 w-4 text-slate-500" aria-hidden="true" />
+              <span className="flex items-center gap-2 text-xs font-semibold">
+                <Icon className="h-4 w-4 text-teal-700" aria-hidden="true" />
                 <span>{item.label}</span>
               </span>
-              <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600">
-                {item.sprint}
+              <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-slate-700">
+                {item.badge}
               </span>
-            </div>
+            </Link>
           );
         })}
       </nav>

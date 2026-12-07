@@ -23,7 +23,7 @@ The repository starts with the `0.1.0` modular monolith skeleton.
 | Week 6 | P0 | FR-6 (P0) | Medication schedule, in-app reminder dispatcher, and dose adherence | Yes | Done | Verified (24 unit, 16 integration) |
 | Week 7 | P0 | FR-7 | Educational resources catalog and staff/admin authoring | Yes | Done | Verified (24 unit, 17 integration) |
 | Week 8 | P0 | FR-8 | Admin user management, system operations health, and audit log viewer | Yes | Done | Verified (24 unit, 18 integration) |
-| Week 9 | P0 | FR-1 to FR-8 | P0 cross-flow integration, accessibility, and RBAC hardening | Yes | Pending | Pending |
+| Week 9 | P0 | FR-1 to FR-8 | P0 cross-flow integration, accessibility, and RBAC hardening | Yes | Done | Verified (24 unit, 20 integration, build) |
 | Week 10 | P1 | FR-6 (P1) | Web Push (VAPID), email (SMTP/Mailpit) reminders, and worker loop | Yes | Pending | Pending |
 | Week 11 | P1 | FR-3 (P1) | Printed prescription QR codes and verification endpoint | Yes | Pending | Pending |
 | Week 12 | P1 | FR-9 | PWA offline read-only cache with IndexedDB and logout wipe | Yes | Pending | Pending |
