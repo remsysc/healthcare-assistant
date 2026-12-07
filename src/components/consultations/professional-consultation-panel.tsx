@@ -394,31 +394,31 @@ export function ProfessionalConsultationPanel({
 
           {patientAdherence ? (
             <div className="grid gap-3 text-xs sm:grid-cols-2">
-              <div className="rounded-xl border border-outline-variant/50 bg-surface-container-low/60 p-3.5">
+              <div className="rounded-xl bg-surface-container-low/60 p-3.5">
                 <p className="font-label font-semibold uppercase text-on-surface-variant">
                   7-day adherence
                 </p>
                 <p className="mt-1 font-display text-base font-bold text-on-surface tabular-nums">
-                  {patientAdherence.adherence7d.adherenceRate}% (
-                  {patientAdherence.adherence7d.takenCount}/
-                  {patientAdherence.adherence7d.totalCount} taken)
+                  {patientAdherence.adherence7d.totalCount > 0
+                    ? `${patientAdherence.adherence7d.adherenceRate}% (${patientAdherence.adherence7d.takenCount}/${patientAdherence.adherence7d.totalCount} taken)`
+                    : "No doses due yet"}
                 </p>
               </div>
-              <div className="rounded-xl border border-outline-variant/50 bg-surface-container-low/60 p-3.5">
+              <div className="rounded-xl bg-surface-container-low/60 p-3.5">
                 <p className="font-label font-semibold uppercase text-on-surface-variant">
                   30-day adherence
                 </p>
                 <p className="mt-1 font-display text-base font-bold text-on-surface tabular-nums">
-                  {patientAdherence.adherence30d.adherenceRate}% (
-                  {patientAdherence.adherence30d.takenCount}/
-                  {patientAdherence.adherence30d.totalCount} taken)
+                  {patientAdherence.adherence30d.totalCount > 0
+                    ? `${patientAdherence.adherence30d.adherenceRate}% (${patientAdherence.adherence30d.takenCount}/${patientAdherence.adherence30d.totalCount} taken)`
+                    : "No doses due yet"}
                 </p>
               </div>
             </div>
           ) : null}
 
           {patientPrescriptions.length > 0 ? (
-            <div className="rounded-xl border border-outline-variant/60 bg-surface-container-low/50 p-4 space-y-2.5">
+            <div className="space-y-2.5 rounded-xl bg-surface-container-low/60 p-4">
               <p className="font-label text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
                 Patient Prescriptions ({patientPrescriptions.length})
               </p>
@@ -426,7 +426,7 @@ export function ProfessionalConsultationPanel({
                 {patientPrescriptions.slice(0, 5).map((rx) => (
                   <div
                     key={rx.id}
-                    className="flex flex-wrap items-center justify-between gap-2 py-2 first:pt-0 last:pb-0"
+                    className="flex flex-wrap items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0"
                   >
                     <div>
                       <span className="font-mono font-bold text-on-surface tabular-nums">
@@ -448,13 +448,13 @@ export function ProfessionalConsultationPanel({
                       </p>
                     </div>
                     {rx.status === "ACTIVE" ? (
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex items-center gap-2">
                         <button
                           type="button"
                           onClick={() =>
                             void handleUpdatePrescriptionStatus(rx.id, "COMPLETED")
                           }
-                          className="min-h-8 rounded-lg border border-outline-variant/80 bg-surface-container-lowest px-2.5 py-1 font-label text-xs font-semibold text-on-surface hover:bg-surface-container-low"
+                          className="min-h-11 rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3.5 py-2 font-label text-xs font-semibold text-on-surface hover:bg-surface-container-low"
                         >
                           Complete
                         </button>
@@ -463,7 +463,7 @@ export function ProfessionalConsultationPanel({
                           onClick={() =>
                             void handleUpdatePrescriptionStatus(rx.id, "REVOKED")
                           }
-                          className="min-h-8 rounded-lg border border-error-container bg-error-container/70 px-2.5 py-1 font-label text-xs font-semibold text-on-error-container hover:bg-error-container"
+                          className="min-h-11 rounded-xl border border-error-container bg-error-container/70 px-3.5 py-2 font-label text-xs font-semibold text-on-error-container hover:bg-error-container"
                         >
                           Revoke
                         </button>
@@ -478,66 +478,122 @@ export function ProfessionalConsultationPanel({
       ) : null}
 
       <form onSubmit={handleSubmit} className="space-y-5">
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
-          <input
-            type="number"
-            aria-label="Systolic BP (mmHg)"
-            placeholder="BP Sys (mmHg)"
-            value={bpSystolic}
-            onChange={(e) => setBpSystolic(e.target.value)}
-            className="rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3 py-2.5 text-xs text-on-surface tabular-nums focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none"
-          />
-          <input
-            type="number"
-            aria-label="Diastolic BP (mmHg)"
-            placeholder="BP Dia (mmHg)"
-            value={bpDiastolic}
-            onChange={(e) => setBpDiastolic(e.target.value)}
-            className="rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3 py-2.5 text-xs text-on-surface tabular-nums focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none"
-          />
-          <input
-            type="number"
-            step="0.1"
-            aria-label="Temperature (Celsius)"
-            placeholder="Temp (C)"
-            value={tempC}
-            onChange={(e) => setTempC(e.target.value)}
-            className="rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3 py-2.5 text-xs text-on-surface tabular-nums focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none"
-          />
-          <input
-            type="number"
-            aria-label="Heart rate (bpm)"
-            placeholder="HR (bpm)"
-            value={heartRate}
-            onChange={(e) => setHeartRate(e.target.value)}
-            className="rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3 py-2.5 text-xs text-on-surface tabular-nums focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none"
-          />
-          <input
-            type="number"
-            step="0.1"
-            aria-label="Weight (kg)"
-            placeholder="Weight (kg)"
-            value={weightKg}
-            onChange={(e) => setWeightKg(e.target.value)}
-            className="rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3 py-2.5 text-xs text-on-surface tabular-nums focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none"
-          />
-          <input
-            type="number"
-            step="0.1"
-            aria-label="Height (cm)"
-            placeholder="Height (cm)"
-            value={heightCm}
-            onChange={(e) => setHeightCm(e.target.value)}
-            className="rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3 py-2.5 text-xs text-on-surface tabular-nums focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none"
-          />
-          <input
-            type="text"
-            readOnly
-            aria-label="Computed BMI"
-            placeholder="BMI (auto)"
-            value={computedBmi ? `BMI ${computedBmi}` : ""}
-            className="rounded-xl border border-outline-variant/50 bg-surface-container-low px-3 py-2.5 text-xs font-semibold text-on-surface-variant tabular-nums"
-          />
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+          <div className="space-y-1">
+            <label
+              htmlFor="vital-bp-sys"
+              className="block font-label text-xs font-semibold text-on-surface-variant"
+            >
+              Systolic BP (mmHg)
+            </label>
+            <input
+              id="vital-bp-sys"
+              type="number"
+              placeholder="120"
+              value={bpSystolic}
+              onChange={(e) => setBpSystolic(e.target.value)}
+              className="min-h-11 w-full rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3 py-2 text-sm text-on-surface tabular-nums focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none"
+            />
+          </div>
+          <div className="space-y-1">
+            <label
+              htmlFor="vital-bp-dia"
+              className="block font-label text-xs font-semibold text-on-surface-variant"
+            >
+              Diastolic BP (mmHg)
+            </label>
+            <input
+              id="vital-bp-dia"
+              type="number"
+              placeholder="80"
+              value={bpDiastolic}
+              onChange={(e) => setBpDiastolic(e.target.value)}
+              className="min-h-11 w-full rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3 py-2 text-sm text-on-surface tabular-nums focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none"
+            />
+          </div>
+          <div className="space-y-1">
+            <label
+              htmlFor="vital-temp"
+              className="block font-label text-xs font-semibold text-on-surface-variant"
+            >
+              Temperature (°C)
+            </label>
+            <input
+              id="vital-temp"
+              type="number"
+              step="0.1"
+              placeholder="36.6"
+              value={tempC}
+              onChange={(e) => setTempC(e.target.value)}
+              className="min-h-11 w-full rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3 py-2 text-sm text-on-surface tabular-nums focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none"
+            />
+          </div>
+          <div className="space-y-1">
+            <label
+              htmlFor="vital-hr"
+              className="block font-label text-xs font-semibold text-on-surface-variant"
+            >
+              Heart Rate (bpm)
+            </label>
+            <input
+              id="vital-hr"
+              type="number"
+              placeholder="72"
+              value={heartRate}
+              onChange={(e) => setHeartRate(e.target.value)}
+              className="min-h-11 w-full rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3 py-2 text-sm text-on-surface tabular-nums focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none"
+            />
+          </div>
+          <div className="space-y-1">
+            <label
+              htmlFor="vital-weight"
+              className="block font-label text-xs font-semibold text-on-surface-variant"
+            >
+              Weight (kg)
+            </label>
+            <input
+              id="vital-weight"
+              type="number"
+              step="0.1"
+              placeholder="65.0"
+              value={weightKg}
+              onChange={(e) => setWeightKg(e.target.value)}
+              className="min-h-11 w-full rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3 py-2 text-sm text-on-surface tabular-nums focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none"
+            />
+          </div>
+          <div className="space-y-1">
+            <label
+              htmlFor="vital-height"
+              className="block font-label text-xs font-semibold text-on-surface-variant"
+            >
+              Height (cm)
+            </label>
+            <input
+              id="vital-height"
+              type="number"
+              step="0.1"
+              placeholder="165"
+              value={heightCm}
+              onChange={(e) => setHeightCm(e.target.value)}
+              className="min-h-11 w-full rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3 py-2 text-sm text-on-surface tabular-nums focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none"
+            />
+          </div>
+          <div className="space-y-1">
+            <label
+              htmlFor="vital-bmi"
+              className="block font-label text-xs font-semibold text-on-surface-variant"
+            >
+              BMI (auto)
+            </label>
+            <input
+              id="vital-bmi"
+              type="text"
+              readOnly
+              placeholder="—"
+              value={computedBmi ? `${computedBmi}` : ""}
+              className="min-h-11 w-full rounded-xl border border-outline-variant/50 bg-surface-container-low px-3 py-2 text-sm font-semibold text-on-surface-variant tabular-nums"
+            />
+          </div>
         </div>
 
         <div className="grid gap-3 sm:grid-cols-2">

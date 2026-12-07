@@ -74,7 +74,10 @@ export default async function CitizenWorkspacePage() {
 
           <CitizenAppointmentsPanel />
 
-          <section className="rounded-2xl border border-outline-variant/60 bg-surface-container-lowest p-6 shadow-xs space-y-5">
+          <section
+            id="profile"
+            className="space-y-5 rounded-2xl border border-outline-variant/60 bg-surface-container-lowest p-6 shadow-xs"
+          >
             <div className="flex items-center gap-3 border-b border-outline-variant/50 pb-4">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-fixed/60 text-primary">
                 <ShieldAlert className="h-5 w-5" aria-hidden="true" />
@@ -84,54 +87,51 @@ export default async function CitizenWorkspacePage() {
                   Clinical Profile &amp; Emergency Contact
                 </h2>
                 <p className="text-xs text-on-surface-variant">
-                  Verified barangay patient record details
+                  Verified Barangay San Isidro patient record details
                 </p>
               </div>
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="rounded-xl border border-outline-variant/50 bg-surface-container-low/60 p-4">
-                <p className="font-label text-xs font-semibold uppercase text-on-surface-variant">
+            <dl className="grid gap-4 rounded-xl bg-surface-container-low/60 p-4 sm:grid-cols-2 lg:grid-cols-4">
+              <div>
+                <dt className="font-label text-xs font-semibold uppercase text-on-surface-variant">
                   Blood type
-                </p>
-                <p className="mt-1 text-sm font-bold text-on-surface">
+                </dt>
+                <dd className="mt-1 text-sm font-bold text-on-surface">
                   {patientProfile.bloodType ?? "Not recorded"}
-                </p>
+                </dd>
               </div>
-              <div className="rounded-xl border border-outline-variant/50 bg-surface-container-low/60 p-4">
-                <p className="font-label text-xs font-semibold uppercase text-on-surface-variant">
+              <div>
+                <dt className="font-label text-xs font-semibold uppercase text-on-surface-variant">
                   Sex
-                </p>
-                <p className="mt-1 text-sm font-bold text-on-surface">
+                </dt>
+                <dd className="mt-1 text-sm font-bold text-on-surface">
                   {patientProfile.sex}
-                </p>
+                </dd>
               </div>
-            </div>
-
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="rounded-xl border border-outline-variant/50 bg-surface-container-low/40 p-4">
-                <div className="flex items-center gap-1.5 font-label text-xs font-semibold text-on-surface-variant">
-                  <HeartPulse className="h-4 w-4 text-primary" aria-hidden="true" />
+              <div>
+                <dt className="flex items-center gap-1.5 font-label text-xs font-semibold uppercase text-on-surface-variant">
+                  <HeartPulse className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
                   <span>Chronic conditions</span>
-                </div>
-                <p className="mt-1.5 text-sm font-medium text-on-surface">
+                </dt>
+                <dd className="mt-1 text-sm font-medium text-on-surface">
                   {patientProfile.chronicConditions.length > 0
                     ? patientProfile.chronicConditions.join(", ")
                     : "None recorded"}
-                </p>
+                </dd>
               </div>
-              <div className="rounded-xl border border-outline-variant/50 bg-surface-container-low/40 p-4">
-                <p className="font-label text-xs font-semibold text-on-surface-variant">
+              <div>
+                <dt className="font-label text-xs font-semibold uppercase text-on-surface-variant">
                   Emergency contact
-                </p>
-                <p className="mt-1.5 text-sm font-medium text-on-surface">
+                </dt>
+                <dd className="mt-1 text-sm font-medium text-on-surface">
                   {patientProfile.emergencyContactName ?? "Not set"}
                   {patientProfile.emergencyContactPhone
                     ? ` (${patientProfile.emergencyContactPhone})`
                     : ""}
-                </p>
+                </dd>
               </div>
-            </div>
+            </dl>
 
             <CitizenContactForm
               patientId={patientProfile.id}

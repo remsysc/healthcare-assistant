@@ -1,3 +1,5 @@
+"use client";
+
 import {
   Activity,
   BellRing,
@@ -13,6 +15,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import type { UserRole } from "@/core/auth/rbac";
 import { getRoleHomePath } from "@/core/auth/routes";
@@ -23,8 +26,9 @@ import type { SessionUser } from "@/modules/auth/session";
 interface NavModuleItem {
   label: string;
   href: string;
+  matchPath: string;
   icon: LucideIcon;
-  primary?: boolean;
+  isDefaultSection?: boolean;
 }
 
 const ROLE_MODULES: Record<UserRole, NavModuleItem[]> = {
@@ -32,27 +36,32 @@ const ROLE_MODULES: Record<UserRole, NavModuleItem[]> = {
     {
       label: "Medication Schedule",
       href: "/citizen#schedule",
+      matchPath: "/citizen",
       icon: BellRing,
-      primary: true,
+      isDefaultSection: true,
     },
     {
       label: "Appointments",
       href: "/citizen#appointments",
+      matchPath: "/citizen#appointments",
       icon: CalendarClock,
     },
     {
       label: "Prescriptions",
       href: "/citizen#prescriptions",
+      matchPath: "/citizen#prescriptions",
       icon: FileText,
     },
     {
       label: "Emergency Guides",
       href: "/resources",
+      matchPath: "/resources",
       icon: BookOpenCheck,
     },
     {
       label: "Profile & Claim",
-      href: "/citizen",
+      href: "/citizen#profile",
+      matchPath: "/citizen#profile",
       icon: UserCheck,
     },
   ],
@@ -60,63 +69,62 @@ const ROLE_MODULES: Record<UserRole, NavModuleItem[]> = {
     {
       label: "Patient & Rx Lookup",
       href: "/bhw#search-rx",
+      matchPath: "/bhw",
       icon: FileText,
-      primary: true,
+      isDefaultSection: true,
     },
     {
       label: "Clinic Queue",
       href: "/bhw#appointments",
+      matchPath: "/bhw#appointments",
       icon: CalendarClock,
     },
     {
       label: "Register Walk-In",
       href: "/bhw#walk-in",
+      matchPath: "/bhw#walk-in",
       icon: Users,
-    },
-    {
-      label: "Emergency Guides",
-      href: "/resources",
-      icon: BookOpenCheck,
     },
   ],
   PROFESSIONAL: [
     {
       label: "Consultations & Rx",
       href: "/professional#consultations",
+      matchPath: "/professional",
       icon: Stethoscope,
-      primary: true,
+      isDefaultSection: true,
     },
     {
       label: "Availability & Queue",
       href: "/professional#slots",
+      matchPath: "/professional#slots",
       icon: CalendarClock,
-    },
-    {
-      label: "Clinical Guides",
-      href: "/resources",
-      icon: BookOpenCheck,
     },
   ],
   ADMIN: [
     {
       label: "Operations Overview",
       href: "/admin#health",
+      matchPath: "/admin",
       icon: Activity,
-      primary: true,
+      isDefaultSection: true,
     },
     {
       label: "User & RBAC Accounts",
       href: "/admin#users",
+      matchPath: "/admin#users",
       icon: Users,
     },
     {
       label: "Audit Logs",
       href: "/admin#audit",
+      matchPath: "/admin#audit",
       icon: FileText,
     },
     {
-      label: "Educational Guides",
-      href: "/resources",
+      label: "Manage Guides",
+      href: "/admin#resource-editor",
+      matchPath: "/admin#resource-editor",
       icon: BookOpenCheck,
     },
   ],
@@ -161,14 +169,71 @@ export function RoleShell({
   user: SessionUser;
   children: ReactNode;
 }) {
+  const pathname = usePathname();
   const navItems = ROLE_MODULES[user.role];
   const meta = ROLE_BADGE_META[user.role];
 
+  function isNavItemActive(item: NavModuleItem): boolean {
+    if (item.matchPath === "/resources") {
+      return pathname.startsWith("/resources");
+    }
+    if (item.isDefaultSection) {
+      return pathname === item.matchPath;
+    }
+    return false;
+  }
+
   return (
     <div className="flex flex-col items-start gap-6 lg:flex-row lg:gap-8">
-      <aside className="flex w-full shrink-0 flex-col justify-between rounded-2xl border border-outline-variant/60 bg-surface-container-lowest p-5 shadow-xs lg:sticky lg:top-24 lg:w-64">
+      <div className="w-full space-y-3 lg:hidden">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-outline-variant/60 bg-surface-container-lowest px-4 py-3">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <span
+                className={`inline-flex items-center rounded-full px-2.5 py-0.5 font-label text-xs font-semibold tracking-wide ${meta.badgeClass}`}
+              >
+                {meta.tag}
+              </span>
+              <span className="truncate font-display text-sm font-bold text-on-surface">
+                {user.fullName}
+              </span>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <NotificationBell />
+            <LogoutButton />
+          </div>
+        </div>
+
+        <nav
+          aria-label="Workspace navigation"
+          className="flex gap-2 overflow-x-auto pb-1"
+        >
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const active = isNavItemActive(item);
+            return (
+              <Link
+                key={item.label}
+                href={item.href}
+                aria-current={active ? "page" : undefined}
+                className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl px-3.5 py-2 font-label text-xs font-semibold transition-colors ${
+                  active
+                    ? "bg-primary-container text-on-primary shadow-xs"
+                    : "border border-outline-variant/70 bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container-low hover:text-primary"
+                }`}
+              >
+                <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>{item.label}</span>
+              </Link>
+            );
+          })}
+        </nav>
+      </div>
+
+      <aside className="hidden w-full shrink-0 flex-col justify-between rounded-2xl border border-outline-variant/60 bg-surface-container-lowest p-5 shadow-xs lg:sticky lg:top-24 lg:flex lg:w-64">
         <div className="space-y-5">
-          <div className="rounded-xl border border-outline-variant/50 bg-surface-container-low/70 p-4">
+          <div className="border-b border-outline-variant/50 pb-4">
             <div className="mb-2 flex items-center justify-between">
               <Link
                 href={getRoleHomePath(user.role)}
@@ -189,27 +254,20 @@ export function RoleShell({
             </p>
           </div>
 
-          <nav aria-label="Workspace navigation" className="space-y-1.5">
+          <nav aria-label="Workspace sidebar navigation" className="space-y-1.5">
             {navItems.map((item) => {
               const Icon = item.icon;
-              if (item.primary) {
-                return (
-                  <Link
-                    key={item.label}
-                    href={item.href}
-                    className="flex min-h-11 items-center gap-3 rounded-xl bg-primary-container px-3.5 py-2.5 font-label text-sm font-semibold text-on-primary shadow-xs transition-colors hover:bg-primary"
-                  >
-                    <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span>{item.label}</span>
-                  </Link>
-                );
-              }
-
+              const active = isNavItemActive(item);
               return (
                 <Link
                   key={item.label}
                   href={item.href}
-                  className="flex min-h-11 items-center gap-3 rounded-xl px-3.5 py-2.5 font-label text-sm font-semibold text-on-surface-variant transition-colors hover:bg-surface-container-low hover:text-primary"
+                  aria-current={active ? "page" : undefined}
+                  className={`flex min-h-11 items-center gap-3 rounded-xl px-3.5 py-2.5 font-label text-sm font-semibold transition-colors ${
+                    active
+                      ? "bg-primary-container text-on-primary shadow-xs hover:bg-primary"
+                      : "text-on-surface-variant hover:bg-surface-container-low hover:text-primary"
+                  }`}
                 >
                   <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>{item.label}</span>
@@ -228,7 +286,7 @@ export function RoleShell({
             <NotificationBell />
             <Link
               href="/"
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-2 font-label text-xs font-semibold text-on-surface-variant transition-colors hover:bg-surface-container-low hover:text-primary"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-2 font-label text-xs font-semibold text-on-surface-variant transition-colors hover:bg-surface-container-low hover:text-primary"
             >
               <Home className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Home</span>
@@ -238,7 +296,7 @@ export function RoleShell({
         </div>
       </aside>
 
-      <div className="min-w-0 flex-1 space-y-6 w-full">{children}</div>
+      <div className="min-w-0 w-full flex-1 space-y-6">{children}</div>
     </div>
   );
 }

@@ -72,7 +72,7 @@ export function CitizenContactForm({
   return (
     <form
       onSubmit={handleSubmit}
-      className="space-y-4 rounded-2xl border border-outline-variant/50 bg-surface-container-low/50 p-5"
+      className="space-y-4 border-t border-outline-variant/50 pt-5"
     >
       <h3 className="font-label text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
         Update contact &amp; emergency details
@@ -101,7 +101,7 @@ export function CitizenContactForm({
       ) : null}
 
       <div className="grid gap-3 sm:grid-cols-2">
-        <div className="space-y-1">
+        <div className="space-y-1.5">
           <label
             htmlFor="citizen-phone"
             className="block font-label text-xs font-semibold text-on-surface"
@@ -113,11 +113,11 @@ export function CitizenContactForm({
             type="tel"
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
-            className="w-full rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-2 text-sm text-on-surface focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-container/30"
+            className="min-h-11 w-full rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3.5 py-2.5 text-sm text-on-surface focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary-container/30"
           />
         </div>
 
-        <div className="space-y-1">
+        <div className="space-y-1.5">
           <label
             htmlFor="citizen-address"
             className="block font-label text-xs font-semibold text-on-surface"
@@ -129,11 +129,11 @@ export function CitizenContactForm({
             type="text"
             value={address}
             onChange={(e) => setAddress(e.target.value)}
-            className="w-full rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-2 text-sm text-on-surface focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-container/30"
+            className="min-h-11 w-full rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3.5 py-2.5 text-sm text-on-surface focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary-container/30"
           />
         </div>
 
-        <div className="space-y-1">
+        <div className="space-y-1.5">
           <label
             htmlFor="citizen-ec-name"
             className="block font-label text-xs font-semibold text-on-surface"
@@ -145,11 +145,11 @@ export function CitizenContactForm({
             type="text"
             value={emergencyContactName}
             onChange={(e) => setEmergencyContactName(e.target.value)}
-            className="w-full rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-2 text-sm text-on-surface focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-container/30"
+            className="min-h-11 w-full rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3.5 py-2.5 text-sm text-on-surface focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary-container/30"
           />
         </div>
 
-        <div className="space-y-1">
+        <div className="space-y-1.5">
           <label
             htmlFor="citizen-ec-phone"
             className="block font-label text-xs font-semibold text-on-surface"
@@ -161,7 +161,7 @@ export function CitizenContactForm({
             type="tel"
             value={emergencyContactPhone}
             onChange={(e) => setEmergencyContactPhone(e.target.value)}
-            className="w-full rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-2 text-sm text-on-surface focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-container/30"
+            className="min-h-11 w-full rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3.5 py-2.5 text-sm text-on-surface focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary-container/30"
           />
         </div>
       </div>
@@ -169,9 +169,9 @@ export function CitizenContactForm({
       <button
         type="submit"
         disabled={pending}
-        className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-primary-container px-4 py-2 font-label text-xs font-semibold text-on-primary shadow-xs transition-colors hover:bg-primary disabled:opacity-60"
+        className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary-container px-4 py-2.5 font-label text-xs font-semibold text-on-primary shadow-xs transition-colors hover:bg-primary disabled:opacity-60"
       >
-        <Save className="h-3.5 w-3.5" aria-hidden="true" />
+        <Save className="h-4 w-4" aria-hidden="true" />
         <span>{pending ? "Saving..." : "Save contact info"}</span>
       </button>
     </form>

@@ -95,7 +95,7 @@ export function PushSubscriptionToggle() {
             ? "Configure VAPID keys to enable browser push"
             : "Enable browser push notifications"
         }
-        className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-1.5 font-label text-xs font-semibold text-on-surface transition-colors hover:bg-surface-container-low disabled:opacity-60"
+        className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3.5 py-2 font-label text-xs font-semibold text-on-surface transition-colors hover:bg-surface-container-low disabled:opacity-60"
       >
         <Bell className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
         <span>

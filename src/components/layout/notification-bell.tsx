@@ -1,7 +1,7 @@
 "use client";
 
 import { Bell, Check } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 interface NotificationRow {
   id: string;
@@ -16,6 +16,8 @@ export function NotificationBell() {
   const [open, setOpen] = useState(false);
   const [notifications, setNotifications] = useState<NotificationRow[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
 
   const loadNotifications = useCallback(async () => {
     try {
@@ -38,6 +40,35 @@ export function NotificationBell() {
     void loadNotifications();
   }, [loadNotifications]);
 
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setOpen(false);
+        triggerRef.current?.focus();
+      }
+    }
+
+    function handleClickOutside(event: MouseEvent) {
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(event.target as Node)
+      ) {
+        setOpen(false);
+      }
+    }
+
+    document.addEventListener("keydown", handleKeyDown);
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, [open]);
+
   async function markRead(id: string) {
     const response = await fetch(`/api/v1/notifications/${id}/read`, {
       method: "PATCH",
@@ -48,13 +79,14 @@ export function NotificationBell() {
   }
 
   return (
-    <div className="relative">
+    <div ref={containerRef} className="relative">
       <button
+        ref={triggerRef}
         type="button"
         onClick={() => setOpen((prev) => !prev)}
         aria-label={`Notifications${unreadCount > 0 ? ` (${unreadCount} unread)` : ""}`}
         aria-expanded={open}
-        className="relative inline-flex min-h-10 items-center gap-2 rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3.5 py-2 font-label text-xs font-semibold text-on-surface transition-colors hover:bg-surface-container-low"
+        className="relative inline-flex min-h-11 items-center gap-2 rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3.5 py-2 font-label text-xs font-semibold text-on-surface transition-colors hover:bg-surface-container-low"
       >
         <Bell className="h-4 w-4 text-primary" aria-hidden="true" />
         <span>Inbox</span>
@@ -69,7 +101,7 @@ export function NotificationBell() {
         <div
           role="region"
           aria-label="Notification inbox"
-          className="absolute right-0 z-30 mt-2 w-80 rounded-2xl border border-outline-variant/80 bg-surface-container-lowest p-4 shadow-lg"
+          className="absolute right-0 z-30 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-2xl border border-outline-variant/80 bg-surface-container-lowest p-4 shadow-lg lg:left-0 lg:right-auto"
         >
           <div className="flex items-center justify-between border-b border-outline-variant/50 pb-2.5">
             <p className="font-display text-sm font-bold text-on-surface">
@@ -78,7 +110,7 @@ export function NotificationBell() {
             <button
               type="button"
               onClick={() => void loadNotifications()}
-              className="font-label text-xs font-semibold text-primary hover:underline"
+              className="inline-flex min-h-9 items-center px-2 font-label text-xs font-semibold text-primary hover:underline"
             >
               Refresh
             </button>
@@ -104,7 +136,7 @@ export function NotificationBell() {
                     <button
                       type="button"
                       onClick={() => void markRead(item.id)}
-                      className="mt-2 inline-flex items-center gap-1 font-label text-xs font-semibold text-primary hover:underline"
+                      className="mt-2 inline-flex min-h-9 items-center gap-1 font-label text-xs font-semibold text-primary hover:underline"
                     >
                       <Check className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>Mark read</span>

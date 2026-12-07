@@ -1,5 +1,4 @@
-import { BookOpenCheck, CalendarClock, FileText, Stethoscope } from "lucide-react";
-import Link from "next/link";
+import { CalendarClock, FileText, Users } from "lucide-react";
 import { redirect } from "next/navigation";
 import { ProfessionalSlotsAndAppointments } from "@/components/appointments/professional-slots-and-appointments";
 import { ProfessionalConsultationPanel } from "@/components/consultations/professional-consultation-panel";
@@ -16,15 +15,22 @@ export default async function ProfessionalWorkspacePage() {
     redirect(getRoleHomePath(session.user.role));
   }
 
-  const [openSlots, activePrescriptions, recentPatients] = await Promise.all([
-    db.availabilitySlot.count({
-      where: { professionalId: session.user.userId, isBooked: false },
-    }),
-    db.prescription.count({
-      where: { professionalId: session.user.userId, status: "ACTIVE" },
-    }),
-    listRecentPatientsForStaff(session.user, 25),
-  ]);
+  const [openSlots, activePrescriptions, activeQueueCount, recentPatients] =
+    await Promise.all([
+      db.availabilitySlot.count({
+        where: { professionalId: session.user.userId, isBooked: false },
+      }),
+      db.prescription.count({
+        where: { professionalId: session.user.userId, status: "ACTIVE" },
+      }),
+      db.appointment.count({
+        where: {
+          professionalId: session.user.userId,
+          status: { in: ["REQUESTED", "CONFIRMED", "IN_PROGRESS"] },
+        },
+      }),
+      listRecentPatientsForStaff(session.user, 25),
+    ]);
 
   return (
     <div className="space-y-6">
@@ -74,21 +80,17 @@ export default async function ProfessionalWorkspacePage() {
           </p>
         </div>
 
-        <Link
-          href="/resources"
-          className="group rounded-2xl border border-outline-variant/60 bg-surface-container-lowest p-5 shadow-xs transition-colors hover:border-primary-container"
-        >
+        <div className="rounded-2xl border border-outline-variant/60 bg-surface-container-lowest p-5 shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="font-label text-xs font-semibold text-on-surface-variant group-hover:text-primary">
-              Clinical &amp; Emergency Guides
+            <span className="font-label text-xs font-semibold text-on-surface-variant">
+              Active Queue
             </span>
-            <BookOpenCheck className="h-4 w-4 text-tertiary" aria-hidden="true" />
+            <Users className="h-4 w-4 text-tertiary" aria-hidden="true" />
           </div>
-          <p className="mt-2 flex items-center gap-1.5 text-xs font-medium text-on-surface">
-            <Stethoscope className="h-4 w-4 text-primary" aria-hidden="true" />
-            <span>View and author First Aid, CPR, and emergency guides.</span>
+          <p className="mt-2 font-display text-2xl font-bold text-on-surface tabular-nums">
+            {activeQueueCount}
           </p>
-        </Link>
+        </div>
       </section>
 
       <ProfessionalSlotsAndAppointments />

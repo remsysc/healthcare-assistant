@@ -230,7 +230,7 @@ export function AdminConsole({ currentUserId }: { currentUserId: string }) {
 
         {health ? (
           <div className="grid gap-4 text-xs sm:grid-cols-2 xl:grid-cols-4">
-            <div className="rounded-xl border border-outline-variant/50 bg-surface-container-low/60 p-4">
+            <div className="rounded-xl bg-surface-container-low/60 p-4">
               <p className="font-label font-semibold uppercase text-on-surface-variant">
                 PostgreSQL 16
               </p>
@@ -239,7 +239,7 @@ export function AdminConsole({ currentUserId }: { currentUserId: string }) {
                 <span>{health.dbLatencyMs} ms</span>
               </p>
             </div>
-            <div className="rounded-xl border border-outline-variant/50 bg-surface-container-low/60 p-4">
+            <div className="rounded-xl bg-surface-container-low/60 p-4">
               <p className="font-label font-semibold uppercase text-on-surface-variant">
                 Patients
               </p>
@@ -247,7 +247,7 @@ export function AdminConsole({ currentUserId }: { currentUserId: string }) {
                 {health.patientCount}
               </p>
             </div>
-            <div className="rounded-xl border border-outline-variant/50 bg-surface-container-low/60 p-4">
+            <div className="rounded-xl bg-surface-container-low/60 p-4">
               <p className="font-label font-semibold uppercase text-on-surface-variant">
                 Active Rx
               </p>
@@ -255,7 +255,7 @@ export function AdminConsole({ currentUserId }: { currentUserId: string }) {
                 {health.activePrescriptions}
               </p>
             </div>
-            <div className="rounded-xl border border-outline-variant/50 bg-surface-container-low/60 p-4">
+            <div className="rounded-xl bg-surface-container-low/60 p-4">
               <p className="font-label font-semibold uppercase text-on-surface-variant">
                 Last reminder tick
               </p>
@@ -295,14 +295,14 @@ export function AdminConsole({ currentUserId }: { currentUserId: string }) {
                 placeholder="Filter directory..."
                 value={userSearch}
                 onChange={(e) => setUserSearch(e.target.value)}
-                className="rounded-xl border border-outline-variant/80 bg-surface-container-low/40 py-2 pl-8 pr-3 text-xs text-on-surface"
+                className="min-h-11 rounded-xl border border-outline-variant/80 bg-surface-container-low/40 py-2 pl-8 pr-3 text-xs text-on-surface"
               />
             </div>
             <select
               aria-label="Filter users by role"
               value={userRoleFilter}
               onChange={(e) => setUserRoleFilter(e.target.value)}
-              className="rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-2 text-xs text-on-surface"
+              className="min-h-11 rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-2 text-xs text-on-surface"
             >
               <option value="">All roles</option>
               <option value="CITIZEN">CITIZEN</option>
@@ -314,7 +314,7 @@ export function AdminConsole({ currentUserId }: { currentUserId: string }) {
               aria-label="Filter users by status"
               value={userStatusFilter}
               onChange={(e) => setUserStatusFilter(e.target.value)}
-              className="rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-2 text-xs text-on-surface"
+              className="min-h-11 rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-2 text-xs text-on-surface"
             >
               <option value="">All statuses</option>
               <option value="ACTIVE">ACTIVE</option>
@@ -330,7 +330,7 @@ export function AdminConsole({ currentUserId }: { currentUserId: string }) {
             placeholder="Email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3 py-2.5 text-xs text-on-surface"
+            className="min-h-11 rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3 py-2.5 text-xs text-on-surface"
           />
           <input
             type="text"
@@ -338,7 +338,7 @@ export function AdminConsole({ currentUserId }: { currentUserId: string }) {
             placeholder="Full name"
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
-            className="rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3 py-2.5 text-xs text-on-surface"
+            className="min-h-11 rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3 py-2.5 text-xs text-on-surface"
           />
           <input
             type="password"
@@ -347,7 +347,7 @@ export function AdminConsole({ currentUserId }: { currentUserId: string }) {
             placeholder="Password (min 8)"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3 py-2.5 text-xs text-on-surface"
+            className="min-h-11 rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3 py-2.5 text-xs text-on-surface"
           />
           <select
             aria-label="New user role"
@@ -355,7 +355,7 @@ export function AdminConsole({ currentUserId }: { currentUserId: string }) {
             onChange={(e) =>
               setRole(e.target.value as "CITIZEN" | "BHW" | "PROFESSIONAL" | "ADMIN")
             }
-            className="rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-2.5 text-xs text-on-surface"
+            className="min-h-11 rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-2.5 text-xs text-on-surface"
           >
             <option value="CITIZEN">CITIZEN</option>
             <option value="BHW">BHW</option>
@@ -364,7 +364,7 @@ export function AdminConsole({ currentUserId }: { currentUserId: string }) {
           </select>
           <button
             type="submit"
-            className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-primary-container px-4 py-2 font-label text-xs font-semibold text-on-primary shadow-xs hover:bg-primary"
+            className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-primary-container px-4 py-2 font-label text-xs font-semibold text-on-primary shadow-xs hover:bg-primary"
           >
             <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Create user</span>
@@ -436,7 +436,7 @@ export function AdminConsole({ currentUserId }: { currentUserId: string }) {
                         role: e.target.value as AdminUserRow["role"],
                       })
                     }
-                    className="min-h-9 rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-2.5 py-1.5 text-xs text-on-surface disabled:opacity-60"
+                    className="min-h-11 rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-2 text-xs text-on-surface disabled:opacity-60"
                   >
                     <option value="CITIZEN">CITIZEN</option>
                     <option value="BHW">BHW</option>
@@ -452,7 +452,7 @@ export function AdminConsole({ currentUserId }: { currentUserId: string }) {
                           status: user.status === "ACTIVE" ? "DEACTIVATED" : "ACTIVE",
                         })
                       }
-                      className={`min-h-9 rounded-xl px-3.5 py-1.5 font-label text-xs font-semibold transition-colors ${
+                      className={`min-h-11 rounded-xl px-3.5 py-2 font-label text-xs font-semibold transition-colors ${
                         user.status === "ACTIVE"
                           ? "border border-error-container bg-error-container/60 text-on-error-container hover:bg-error-container"
                           : "bg-primary-container text-on-primary hover:bg-primary"
@@ -493,23 +493,25 @@ export function AdminConsole({ currentUserId }: { currentUserId: string }) {
         <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
           <input
             type="text"
-            placeholder="Filter action (e.g. PATIENT_RECORD_VIEWED)"
+            aria-label="Filter audit logs by action"
+            placeholder="Filter action"
             value={actionFilter}
             onChange={(e) => {
               setActionFilter(e.target.value);
               setAuditPage(1);
             }}
-            className="rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3 py-2 text-xs text-on-surface"
+            className="min-h-11 rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3 py-2 text-xs text-on-surface"
           />
           <input
             type="text"
+            aria-label="Filter audit logs by resource type"
             placeholder="Resource type"
             value={resourceFilter}
             onChange={(e) => {
               setResourceFilter(e.target.value);
               setAuditPage(1);
             }}
-            className="rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3 py-2 text-xs text-on-surface"
+            className="min-h-11 rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3 py-2 text-xs text-on-surface"
           />
           <select
             aria-label="Filter audit logs by actor"
@@ -518,7 +520,7 @@ export function AdminConsole({ currentUserId }: { currentUserId: string }) {
               setActorFilter(e.target.value);
               setAuditPage(1);
             }}
-            className="rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-2 text-xs text-on-surface"
+            className="min-h-11 rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-2 text-xs text-on-surface"
           >
             <option value="">All actors</option>
             {allUsers.map((u) => (
@@ -535,7 +537,7 @@ export function AdminConsole({ currentUserId }: { currentUserId: string }) {
               setFromDate(e.target.value);
               setAuditPage(1);
             }}
-            className="rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3 py-2 text-xs text-on-surface"
+            className="min-h-11 rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3 py-2 text-xs text-on-surface"
           />
           <input
             type="date"
@@ -545,7 +547,7 @@ export function AdminConsole({ currentUserId }: { currentUserId: string }) {
               setToDate(e.target.value);
               setAuditPage(1);
             }}
-            className="rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3 py-2 text-xs text-on-surface"
+            className="min-h-11 rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3 py-2 text-xs text-on-surface"
           />
         </div>
 
@@ -558,18 +560,18 @@ export function AdminConsole({ currentUserId }: { currentUserId: string }) {
             logs.map((entry) => (
               <div
                 key={entry.id}
-                className="flex flex-wrap items-center justify-between gap-2 py-3"
+                className="flex min-w-0 flex-col gap-1 py-3 lg:flex-row lg:items-center lg:justify-between lg:gap-4"
               >
-                <span className="font-mono font-bold text-on-surface">
+                <span className="shrink-0 font-mono font-bold text-on-surface">
                   {entry.action}
                 </span>
-                <span className="text-on-surface-variant">
+                <span className="min-w-0 flex-1 break-all text-on-surface-variant">
                   {entry.actor?.email ?? entry.actorRole ?? "SYSTEM"} &rarr;{" "}
                   <span className="font-mono tabular-nums">
                     {entry.resourceType}:{entry.resourceId}
                   </span>
                 </span>
-                <span className="text-on-surface-variant tabular-nums">
+                <span className="shrink-0 text-on-surface-variant tabular-nums">
                   {new Date(entry.createdAt).toLocaleString()}
                 </span>
               </div>
@@ -586,7 +588,7 @@ export function AdminConsole({ currentUserId }: { currentUserId: string }) {
               type="button"
               disabled={pagination.page <= 1}
               onClick={() => setAuditPage((prev) => Math.max(1, prev - 1))}
-              className="min-h-9 rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-1.5 font-label text-xs font-semibold text-on-surface hover:bg-surface-container-low disabled:opacity-50"
+              className="min-h-11 rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3.5 py-2 font-label text-xs font-semibold text-on-surface hover:bg-surface-container-low disabled:opacity-50"
             >
               Previous
             </button>
@@ -596,7 +598,7 @@ export function AdminConsole({ currentUserId }: { currentUserId: string }) {
               onClick={() =>
                 setAuditPage((prev) => Math.min(pagination.totalPages, prev + 1))
               }
-              className="min-h-9 rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-1.5 font-label text-xs font-semibold text-on-surface hover:bg-surface-container-low disabled:opacity-50"
+              className="min-h-11 rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3.5 py-2 font-label text-xs font-semibold text-on-surface hover:bg-surface-container-low disabled:opacity-50"
             >
               Next
             </button>

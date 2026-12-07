@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 480" fill="none" role="img" aria-label="Barangay health worker checking blood pressure for a senior resident">
+  <defs>
+    <linearGradient id="clinicWall" x1="0" y1="0" x2="800" y2="480" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F8FAFC"/>
+      <stop offset="55%" stop-color="#F1F5F9"/>
+      <stop offset="100%" stop-color="#E2E8F0"/>
+    </linearGradient>
+    <linearGradient id="windowGlow" x1="120" y1="20" x2="340" y2="260" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#FEF3C7" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="480" fill="url(#clinicWall)"/>
+  <rect x="64" y="42" width="210" height="170" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="3"/>
+  <line x1="169" y1="42" x2="169" y2="212" stroke="#CBD5E1" stroke-width="3"/>
+  <line x1="64" y1="127" x2="274" y2="127" stroke="#CBD5E1" stroke-width="3"/>
+  <rect x="64" y="42" width="210" height="170" rx="12" fill="url(#windowGlow)"/>
+  <rect x="520" y="38" width="220" height="148" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2.5"/>
+  <rect x="542" y="58" width="118" height="12" rx="4" fill="#065F46"/>
+  <rect x="542" y="82" width="164" height="8" rx="4" fill="#94A3B8"/>
+  <rect x="542" y="98" width="144" height="8" rx="4" fill="#CBD5E1"/>
+  <rect x="542" y="122" width="74" height="22" rx="11" fill="#D1FAE5"/>
+  <rect x="626" y="122" width="74" height="22" rx="11" fill="#FEF3C7"/>
+  <rect x="0" y="348" width="800" height="132" fill="#E2E8F0"/>
+  <rect x="0" y="344" width="800" height="6" fill="#CBD5E1"/>
+  <circle cx="348" cy="182" r="24" fill="#94A3B8" opacity="0.45"/>
+  <path d="M316 232c4-14 14-22 32-22s28 8 32 22l6 62h-76l6-62Z" fill="#CBD5E1" opacity="0.65"/>
+  <circle cx="436" cy="188" r="22" fill="#94A3B8" opacity="0.4"/>
+  <path d="M406 234c4-14 14-22 30-22s26 8 30 22l6 60h-72l6-60Z" fill="#CBD5E1" opacity="0.55"/>
+  <rect x="200" y="294" width="400" height="24" rx="8" fill="#B45309"/>
+  <rect x="232" y="318" width="16" height="106" rx="4" fill="#92400E"/>
+  <rect x="552" y="318" width="16" height="106" rx="4" fill="#92400E"/>
+  <rect x="330" y="268" width="116" height="26" rx="6" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>
+  <circle cx="352" cy="281" r="7" fill="#FEE2E2"/>
+  <rect x="366" y="277" width="66" height="8" rx="4" fill="#991B1B" opacity="0.75"/>
+  <rect x="466" y="262" width="44" height="32" rx="6" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>
+  <rect x="474" y="270" width="28" height="14" rx="3" fill="#D1FAE5"/>
+  <circle cx="204" cy="178" r="36" fill="#94A3B8"/>
+  <circle cx="212" cy="184" r="30" fill="#E0AC8E"/>
+  <path d="M178 176c6-22 46-24 58-2-12-8-40-8-58 2Z" fill="#CBD5E1"/>
+  <path d="M164 234c4-20 20-32 48-32h18c26 0 42 14 46 36l10 56H156l8-60Z" fill="#FEF3C7" stroke="#FDE68A" stroke-width="2.5"/>
+  <rect x="266" y="246" width="54" height="28" rx="10" fill="#1E293B"/>
+  <path d="M276 260c20 12 42 18 70 12" stroke="#475569" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="574" cy="172" r="38" fill="#1E293B"/>
+  <circle cx="566" cy="178" r="31" fill="#D9A384"/>
+  <path d="M538 170c8-24 52-24 62 0-16-8-44-8-62 0Z" fill="#1E293B"/>
+  <path d="M518 228c6-20 24-30 50-30h18c26 0 42 14 46 36l10 60H510l8-66Z" fill="#1E293B"/>
+  <path d="M554 202c-10 20-6 46 12 58 14 10 28-4 24-22" stroke="#F8FAFC" stroke-width="3.5" stroke-linecap="round"/>
+  <rect x="528" y="244" width="32" height="18" rx="4" fill="#FFFFFF"/>
+  <rect x="534" y="249" width="20" height="8" rx="2" fill="#991B1B"/>
+  <rect x="44" y="388" width="212" height="52" rx="14" fill="#FFFFFF" opacity="0.94"/>
+  <circle cx="74" cy="414" r="14" fill="#D1FAE5"/>
+  <path d="M68 414l4 4 8-8" stroke="#065F46" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="98" y="402" width="132" height="10" rx="4" fill="#0F172A"/>
+  <rect x="98" y="418" width="98" height="8" rx="4" fill="#64748B"/>
+</svg>

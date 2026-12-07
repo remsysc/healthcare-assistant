@@ -1,5 +1,11 @@
 import { assertAuthorized, canPerformAction, type ActorContext } from "@/core/auth/rbac";
-import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "@/core/errors";
+import {
+  ConflictError,
+  ForbiddenError,
+  NotFoundError,
+  UnauthorizedError,
+  ValidationError,
+} from "@/core/errors";
 import { slugifyResourceTitle } from "@/core/resources/slug";
 import { db } from "@/lib/db";
 import { recordAuditEvent } from "@/modules/audit/service";
@@ -29,12 +35,17 @@ const RESOURCE_SELECT = {
 } as const;
 
 export async function listResources(
-  actor: ActorContext,
+  actor: ActorContext | null,
   query: ListResourcesQuery
 ) {
-  assertAuthorized(actor, "resource:read_published");
+  if (actor) {
+    assertAuthorized(actor, "resource:read_published");
+  }
 
   if (query.includeDrafts) {
+    if (!actor) {
+      throw new UnauthorizedError("Authentication required to view draft resources");
+    }
     assertAuthorized(actor, "resource:read_drafts");
   }
 
@@ -58,8 +69,10 @@ export async function listResources(
   return { resources };
 }
 
-export async function getResourceBySlug(actor: ActorContext, slug: string) {
-  assertAuthorized(actor, "resource:read_published");
+export async function getResourceBySlug(actor: ActorContext | null, slug: string) {
+  if (actor) {
+    assertAuthorized(actor, "resource:read_published");
+  }
 
   const resource = await db.educationalResource.findUnique({
     where: { slug },
@@ -70,8 +83,13 @@ export async function getResourceBySlug(actor: ActorContext, slug: string) {
     throw new NotFoundError("Educational resource not found");
   }
 
-  if (!resource.isPublished && !canPerformAction(actor, "resource:read_drafts")) {
-    throw new ForbiddenError("You do not have permission to view draft resources");
+  if (!resource.isPublished) {
+    if (!actor) {
+      throw new UnauthorizedError("Authentication required to view draft resources");
+    }
+    if (!canPerformAction(actor, "resource:read_drafts")) {
+      throw new ForbiddenError("You do not have permission to view draft resources");
+    }
   }
 
   return { resource };

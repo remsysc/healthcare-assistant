@@ -90,8 +90,8 @@ export function LoginForm() {
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="citizen@barangay-health.local"
-            className="w-full rounded-xl border border-outline-variant/80 bg-surface-container-low/40 py-3 pl-10 pr-4 text-sm text-on-surface placeholder:text-outline transition-all focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary-container/30"
+            placeholder="juan.delacruz@email.com"
+            className="min-h-11 w-full rounded-xl border border-outline-variant/80 bg-surface-container-low/40 py-2.5 pl-10 pr-4 text-sm text-on-surface placeholder:text-outline transition-all focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary-container/30"
           />
         </div>
       </div>
@@ -117,14 +117,14 @@ export function LoginForm() {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder="Enter your password"
-            className="w-full rounded-xl border border-outline-variant/80 bg-surface-container-low/40 py-3 pl-10 pr-11 text-sm text-on-surface placeholder:text-outline transition-all focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary-container/30"
+            className="min-h-11 w-full rounded-xl border border-outline-variant/80 bg-surface-container-low/40 py-2.5 pl-10 pr-12 text-sm text-on-surface placeholder:text-outline transition-all focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary-container/30"
           />
           <button
             type="button"
             onClick={() => setShowPassword((prev) => !prev)}
-            aria-label={showPassword ? "Hide characters" : "Reveal characters"}
+            aria-label={showPassword ? "Hide password" : "Show password"}
             aria-pressed={showPassword}
-            className="absolute right-2.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-outline transition-colors hover:text-on-surface"
+            className="absolute right-0.5 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg text-outline transition-colors hover:text-on-surface"
           >
             {showPassword ? (
               <EyeOff className="h-4 w-4" aria-hidden="true" />
