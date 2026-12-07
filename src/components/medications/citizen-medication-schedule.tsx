@@ -2,6 +2,7 @@
 
 import { BellRing, Check, Clock, SkipForward } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { PushSubscriptionToggle } from "@/components/medications/push-subscription-toggle";
 
 interface DailyDoseItem {
   doseLogId: string | null;
@@ -112,6 +113,7 @@ export function CitizenMedicationSchedule() {
             </p>
           </div>
         </div>
+        <PushSubscriptionToggle />
       </div>
 
       {schedule ? (
