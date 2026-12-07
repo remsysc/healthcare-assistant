@@ -170,12 +170,20 @@ async function main() {
         {
           professionalId: doctor.id,
           startTime: tomorrow,
-          endTime: new Date(tomorrow.getTime() + 30 * 60 * 1000),
+          endTime: new Date(tomorrow.getTime() + 180 * 60 * 1000),
+          capacity: 10,
+          bookedCount: 0,
+          allowWalkIns: true,
+          label: "Morning Clinic",
         },
         {
           professionalId: doctor.id,
-          startTime: new Date(tomorrow.getTime() + 60 * 60 * 1000),
-          endTime: new Date(tomorrow.getTime() + 90 * 60 * 1000),
+          startTime: new Date(tomorrow.getTime() + 240 * 60 * 1000),
+          endTime: new Date(tomorrow.getTime() + 360 * 60 * 1000),
+          capacity: 5,
+          bookedCount: 0,
+          allowWalkIns: true,
+          label: "Afternoon Follow-up",
         },
       ],
     });

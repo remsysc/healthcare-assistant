@@ -19,6 +19,7 @@ export async function GET(request: Request) {
       to: url.searchParams.get("to") ?? undefined,
       professionalId: url.searchParams.get("professionalId") ?? undefined,
       includeBooked: url.searchParams.get("includeBooked") ?? undefined,
+      includePast: url.searchParams.get("includePast") ?? undefined,
     });
     const result = await listSlots(session.user, query);
     return NextResponse.json(result, { status: 200 });

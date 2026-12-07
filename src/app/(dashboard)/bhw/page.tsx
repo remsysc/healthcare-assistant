@@ -19,13 +19,23 @@ export default async function BhwWorkspacePage() {
     redirect(getRoleHomePath(session.user.role));
   }
 
-  const [patientCount, unclaimedCount, openReferrals, recentPatients] =
-    await Promise.all([
-      db.patientProfile.count(),
-      db.patientProfile.count({ where: { userId: null } }),
-      db.referral.count({ where: { status: "OPEN" } }),
-      listRecentPatientsForStaff(session.user, 25),
-    ]);
+  const [
+    patientCount,
+    unclaimedCount,
+    openReferrals,
+    recentPatients,
+    professionals,
+  ] = await Promise.all([
+    db.patientProfile.count(),
+    db.patientProfile.count({ where: { userId: null } }),
+    db.referral.count({ where: { status: "OPEN" } }),
+    listRecentPatientsForStaff(session.user, 25),
+    db.user.findMany({
+      where: { role: "PROFESSIONAL", status: "ACTIVE" },
+      select: { id: true, fullName: true },
+      orderBy: { fullName: "asc" },
+    }),
+  ]);
 
   const serializedPatients: SerializedPatientProfile[] = recentPatients.map(
     (patient) => ({
@@ -127,6 +137,7 @@ export default async function BhwWorkspacePage() {
           patientCode: p.patientCode,
           fullName: p.fullName,
         }))}
+        professionals={professionals}
       />
 
       <BhwWalkInPanel initialPatients={serializedPatients} />

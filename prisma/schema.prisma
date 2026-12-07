@@ -35,6 +35,12 @@ enum AppointmentStatus {
   NO_SHOW
 }
 
+enum QueuePriority {
+  NORMAL
+  PRIORITY
+  URGENT
+}
+
 enum ReferralStatus {
   OPEN
   COMPLETED
@@ -154,21 +160,30 @@ model AvailabilitySlot {
   professionalId String
   startTime      DateTime
   endTime        DateTime
+  capacity       Int      @default(1)
+  bookedCount    Int      @default(0)
+  allowWalkIns   Boolean  @default(true)
+  label          String?
   isBooked       Boolean  @default(false)
   createdAt      DateTime @default(now())
 
-  professional User         @relation("ProfessionalSlots", fields: [professionalId], references: [id], onDelete: Restrict)
-  appointment  Appointment?
+  professional User          @relation("ProfessionalSlots", fields: [professionalId], references: [id], onDelete: Restrict)
+  appointments Appointment[]
 
   @@index([professionalId, startTime, isBooked])
+  @@index([endTime, isBooked])
 }
 
 model Appointment {
   id             String            @id @default(uuid())
   patientId      String
   professionalId String
-  slotId         String?           @unique
+  slotId         String?
   status         AppointmentStatus @default(REQUESTED)
+  priority       QueuePriority     @default(NORMAL)
+  queueNumber    Int?
+  arrivedAt      DateTime?
+  isWalkIn       Boolean           @default(false)
   reason         String
   notes          String?
   scheduledAt    DateTime
@@ -182,8 +197,10 @@ model Appointment {
   createdBy    User              @relation("CreatedAppointments", fields: [createdById], references: [id], onDelete: Restrict)
   consultation Consultation?
 
+  @@index([slotId])
   @@index([patientId, scheduledAt])
   @@index([professionalId, status, scheduledAt])
+  @@index([scheduledAt, priority, arrivedAt])
 }
 
 model Consultation {

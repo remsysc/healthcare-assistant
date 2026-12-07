@@ -8,6 +8,10 @@ interface OpenSlot {
   id: string;
   startTime: string;
   endTime: string;
+  capacity: number;
+  bookedCount: number;
+  remainingCapacity: number;
+  label: string | null;
   professional: {
     id: string;
     fullName: string;
@@ -17,6 +21,8 @@ interface OpenSlot {
 interface CitizenAppointment {
   id: string;
   status: string;
+  priority: "NORMAL" | "PRIORITY" | "URGENT";
+  queueNumber: number | null;
   reason: string;
   scheduledAt: string;
   professional: {
@@ -185,7 +191,7 @@ export function CitizenAppointmentsPanel() {
               Appointments &amp; Clinic Booking
             </h2>
             <p className="text-xs text-on-surface-variant">
-              Select an open clinic window and describe your reason for visiting
+              Select an open clinic session and describe your reason for visiting
             </p>
           </div>
         </div>
@@ -208,7 +214,11 @@ export function CitizenAppointmentsPanel() {
               slots.map((slot) => (
                 <option key={slot.id} value={slot.id}>
                   {slot.professional.fullName} &mdash;{" "}
+                  {slot.label ? `${slot.label} ` : ""}
                   {new Date(slot.startTime).toLocaleString()}
+                  {slot.capacity > 1
+                    ? ` (${slot.remainingCapacity} of ${slot.capacity} spots left)`
+                    : ""}
                 </option>
               ))
             )}
@@ -275,6 +285,11 @@ export function CitizenAppointmentsPanel() {
                     >
                       {appt.status}
                     </span>
+                    {appt.queueNumber !== null ? (
+                      <span className="rounded-full bg-surface-container-low px-2.5 py-0.5 font-label text-xs font-semibold text-on-surface-variant tabular-nums">
+                        Queue #{appt.queueNumber}
+                      </span>
+                    ) : null}
                     <span className="text-sm font-semibold text-on-surface">
                       {appt.reason}
                     </span>
@@ -328,7 +343,9 @@ export function CitizenAppointmentsPanel() {
                     {slots.map((slot) => (
                       <option key={slot.id} value={slot.id}>
                         {slot.professional.fullName} &mdash;{" "}
-                        {new Date(slot.startTime).toLocaleString()}
+                        {slot.label ? `${slot.label} ` : ""}
+                        {new Date(slot.startTime).toLocaleString()} (
+                        {slot.remainingCapacity} left)
                       </option>
                     ))}
                   </select>
@@ -342,7 +359,7 @@ export function CitizenAppointmentsPanel() {
                   <button
                     type="button"
                     onClick={() => setReschedulingId(null)}
-                    className="min-h-9 rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-1.5 font-label text-xs font-semibold text-on-surface-variant"
+                    className="min-h-9 rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3.5 py-1.5 font-label text-xs font-semibold text-on-surface-variant"
                   >
                     Close
                   </button>

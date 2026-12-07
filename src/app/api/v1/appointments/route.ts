@@ -17,6 +17,9 @@ export async function GET(request: Request) {
     const query = listAppointmentsQuerySchema.parse({
       status: url.searchParams.get("status") ?? undefined,
       patientId: url.searchParams.get("patientId") ?? undefined,
+      professionalId: url.searchParams.get("professionalId") ?? undefined,
+      scope: url.searchParams.get("scope") ?? undefined,
+      mine: url.searchParams.get("mine") ?? undefined,
     });
     const result = await listAppointments(session.user, query);
     return NextResponse.json(result, { status: 200 });

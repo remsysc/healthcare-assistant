@@ -282,6 +282,7 @@ export function ProfessionalConsultationPanel({
       setRxNotes("");
       setSelectedAppointmentId("");
       await Promise.all([loadInProgress(), loadPatientContext(selectedPatientId)]);
+      window.dispatchEvent(new Event("bhc:appointments-updated"));
     } catch {
       setError("Network error while saving consultation.");
     } finally {

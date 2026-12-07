@@ -58,8 +58,8 @@ erDiagram
 | `User` | `id` (UUID), `email`, `passwordHash`, `fullName`, `role` (`CITIZEN` \| `BHW` \| `PROFESSIONAL` \| `ADMIN`), `status` (`ACTIVE` \| `DEACTIVATED`), `createdAt`, `updatedAt` | `UNIQUE(email)`; `INDEX(role, status)` |
 | `Session` | `id` (hashed token), `userId`, `expiresAt`, `createdAt` | `FK(userId -> User.id)` ON DELETE CASCADE; `INDEX(userId)` |
 | `PatientProfile` | `id`, `userId` (nullable), `patientCode`, `fullName`, `birthDate`, `sex`, `phone`, `address`, `bloodType`, `allergies` (text/array), `chronicConditions` (text/array), `emergencyContactName`, `emergencyContactPhone`, `claimCodeHash` (nullable), `claimCodeExpiresAt` (nullable), `createdById`, `createdAt`, `updatedAt` | `UNIQUE(userId)` (nullable); `UNIQUE(patientCode)`; `INDEX(fullName, birthDate)` for Case 1 search |
-| `AvailabilitySlot` | `id`, `professionalId`, `startTime`, `endTime`, `isBooked`, `createdAt` | `FK(professionalId -> User.id)`; `INDEX(professionalId, startTime, isBooked)`; check `endTime > startTime` |
-| `Appointment` | `id`, `patientId`, `professionalId`, `slotId` (nullable), `status`, `reason`, `notes`, `scheduledAt`, `createdById`, `createdAt`, `updatedAt` | `UNIQUE(slotId)` (nullable, prevents double booking); `INDEX(patientId, scheduledAt)`; `INDEX(professionalId, status, scheduledAt)` |
+| `AvailabilitySlot` | `id`, `professionalId`, `startTime`, `endTime`, `capacity` (int, default `1`), `bookedCount` (int, default `0`), `allowWalkIns` (bool, default `true`), `label` (nullable), `isBooked` (derived `bookedCount >= capacity`), `createdAt` | `FK(professionalId -> User.id)`; `INDEX(professionalId, startTime, isBooked)`; `INDEX(endTime, isBooked)`; check `endTime > startTime` and `bookedCount <= capacity` |
+| `Appointment` | `id`, `patientId`, `professionalId`, `slotId` (nullable), `status`, `priority` (`NORMAL` \| `PRIORITY` \| `URGENT`), `queueNumber` (nullable int, daily sequence), `arrivedAt` (nullable), `isWalkIn` (bool), `reason`, `notes`, `scheduledAt`, `createdById`, `createdAt`, `updatedAt` | `INDEX(slotId)`; `INDEX(patientId, scheduledAt)`; `INDEX(professionalId, status, scheduledAt)`; `INDEX(scheduledAt, priority, arrivedAt)` |
 | `Consultation` | `id`, `appointmentId` (nullable), `patientId`, `professionalId`, `bpSystolic`, `bpDiastolic`, `tempC`, `heartRate`, `weightKg`, `heightCm`, `chiefComplaint`, `diagnosis`, `clinicalNotes`, `createdAt` | `UNIQUE(appointmentId)` (nullable); `INDEX(patientId, createdAt)` |
 | `Referral` | `id`, `patientId`, `createdById`, `reason`, `targetFacility`, `status` (`OPEN` \| `COMPLETED` \| `CANCELLED`), `createdAt`, `updatedAt` | `INDEX(patientId, status)` |
 | `Prescription` | `id`, `referenceCode`, `consultationId` (nullable), `patientId`, `professionalId`, `status` (`ACTIVE` \| `COMPLETED` \| `REVOKED`), `issuedAt`, `expiresAt` (nullable), `notes` | `UNIQUE(referenceCode)` (e.g., `RX-2026-000142`); `INDEX(patientId, status, issuedAt)` |
@@ -82,24 +82,33 @@ All transitions below live in `src/core/` as pure TypeScript functions returning
 stateDiagram-v2
     [*] --> REQUESTED : "Citizen or BHW requests"
     REQUESTED --> CONFIRMED : "Professional/BHW confirms"
+    REQUESTED --> IN_PROGRESS : "Immediate walk-in start"
     REQUESTED --> CANCELLED : "Citizen/Staff cancels"
     REQUESTED --> RESCHEDULED : "New slot/time proposed"
+    REQUESTED --> NO_SHOW : "Patient missed visit"
     RESCHEDULED --> CONFIRMED : "New slot confirmed"
+    RESCHEDULED --> IN_PROGRESS : "Consultation started"
     RESCHEDULED --> CANCELLED : "Cancelled"
+    RESCHEDULED --> NO_SHOW : "Patient missed slot"
     CONFIRMED --> IN_PROGRESS : "Consultation started"
     CONFIRMED --> RESCHEDULED : "Slot/time changed"
     CONFIRMED --> CANCELLED : "Cancelled"
     CONFIRMED --> NO_SHOW : "Patient missed slot"
     IN_PROGRESS --> COMPLETED : "Consultation saved"
+    IN_PROGRESS --> CONFIRMED : "Returned to queue"
+    IN_PROGRESS --> CANCELLED : "Patient left mid-visit"
+    NO_SHOW --> CONFIRMED : "Late arrival reinstated"
+    NO_SHOW --> RESCHEDULED : "Late arrival rescheduled"
     COMPLETED --> [*]
     CANCELLED --> [*]
-    NO_SHOW --> [*]
 ```
 
 **Invariants:**
-- Terminal states (`COMPLETED`, `CANCELLED`, `NO_SHOW`) allow zero outgoing transitions.
-- Moving out of a reserved `AvailabilitySlot` via `CANCELLED`, `NO_SHOW`, or `RESCHEDULED` releases the old slot (`isBooked = false`, `slotId = null` or updated atomically).
+- Terminal states (`COMPLETED`, `CANCELLED`) allow zero outgoing transitions.
+- Moving out of a reserved `AvailabilitySlot` via `CANCELLED`, `NO_SHOW`, or `RESCHEDULED` atomically decrements `bookedCount`, recomputes `isBooked = (bookedCount >= capacity)`, and clears or swaps `slotId`.
+- Rescheduling into a `newSlotId` belonging to another `PROFESSIONAL` atomically updates `Appointment.professionalId` to match the target session.
 - `IN_PROGRESS -> COMPLETED` requires an associated `Consultation` record.
+- Active clinic queue ordering (`src/core/appointments/queue.ts`) sorts `IN_PROGRESS` first, then `priority` (`URGENT` > `PRIORITY` > `NORMAL`), then checked-in patients (`arrivedAt` ascending), then `scheduledAt` and `queueNumber`.
 
 ### 3.2 Medication Dose Lifecycle
 
@@ -186,12 +195,14 @@ Standard HTTP codes: `200`, `201`, `400` (validation), `401` (unauthenticated), 
 - `POST /api/v1/patients/claim` — (`CITIZEN`) Body `{ patientCode, claimCode }` binds walk-in profile to authenticated user.
 - `POST /api/v1/referrals` — (`BHW`, `PROFESSIONAL`) Log referral for patient or walk-in case.
 
-### 5.3 Appointments & Slots (Case 4)
-- `GET /api/v1/slots?from=...&to=...` — List open availability slots (all authenticated roles).
-- `POST /api/v1/slots` / `DELETE /api/v1/slots/:id` — (`PROFESSIONAL`) Manage own unbooked slots.
-- `GET /api/v1/appointments` — List appointments scoped by role (`CITIZEN` sees own; staff sees clinic schedule).
-- `POST /api/v1/appointments` — (`CITIZEN`, `BHW`) Request appointment; reserves `slotId` transactionally if provided.
-- `PATCH /api/v1/appointments/:id/transition` — Transition appointment state (`CONFIRMED`, `IN_PROGRESS`, `RESCHEDULED`, `CANCELLED`, `NO_SHOW`) validated by the pure state machine.
+### 5.3 Appointments, Session Blocks & Clinic Queue (Case 4)
+- `GET /api/v1/slots?from=...&to=...&includePast=true` — List upcoming open session blocks with `capacity`, `bookedCount`, `remainingCapacity`, `allowWalkIns`, and `label` (hides ended sessions by default).
+- `POST /api/v1/slots` — (`PROFESSIONAL`) Create a single session block or bulk-generate blocks across `blockMinutes` and `repeatDays` (1 to 14).
+- `PATCH /api/v1/slots/:id` — (`PROFESSIONAL`) Adjust own session `capacity` (`>= bookedCount`), `label`, `allowWalkIns`, or time window (when `bookedCount === 0`).
+- `DELETE /api/v1/slots/:id` — (`PROFESSIONAL`) Delete own session block when `bookedCount === 0`.
+- `GET /api/v1/appointments?scope=queue&mine=true` — List appointments scoped by role; `scope=queue` returns active queue statuses sorted by `IN_PROGRESS`, `priority`, `arrivedAt`, `scheduledAt`, and `queueNumber`.
+- `POST /api/v1/appointments` — (`CITIZEN`, `BHW`) Request a session-backed or slot-optional walk-in appointment; atomically increments `bookedCount` when `slotId` is supplied, assigns a daily `queueNumber`, and supports staff `priority`, `isWalkIn`, and `checkInNow`.
+- `PATCH /api/v1/appointments/:id/transition` — Transition appointment status and/or update staff queue metadata (`priority`, `checkIn`), syncing `professionalId` when rescheduling across clinicians.
 
 ### 5.4 Consultations & Prescriptions (Cases 1 & 4)
 - `POST /api/v1/consultations` — (`PROFESSIONAL`) Create consultation (vitals, chief complaint, diagnosis, notes), optionally issue linked `Prescription` + `PrescriptionItem[]`, optionally mark linked appointment `COMPLETED`.
