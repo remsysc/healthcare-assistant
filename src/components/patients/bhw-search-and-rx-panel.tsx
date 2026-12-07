@@ -293,15 +293,23 @@ export function BhwSearchAndRxPanel() {
                         ))}
                       </ul>
                     </div>
-                    <a
-                      href={`/api/v1/prescriptions/${rx.id}/pdf`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-teal-700 bg-teal-700 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-teal-800"
-                    >
-                      <FileDown className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Download PDF</span>
-                    </a>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <a
+                        href={`/prescriptions/verify/${rx.referenceCode}`}
+                        className="inline-flex items-center rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 transition hover:bg-slate-100"
+                      >
+                        Verify
+                      </a>
+                      <a
+                        href={`/api/v1/prescriptions/${rx.id}/pdf`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-teal-700 bg-teal-700 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-teal-800"
+                      >
+                        <FileDown className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Download PDF</span>
+                      </a>
+                    </div>
                   </div>
                 ))}
               </div>

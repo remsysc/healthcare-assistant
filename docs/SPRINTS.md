@@ -25,7 +25,7 @@ The repository starts with the `0.1.0` modular monolith skeleton.
 | Week 8 | P0 | FR-8 | Admin user management, system operations health, and audit log viewer | Yes | Done | Verified (24 unit, 18 integration) |
 | Week 9 | P0 | FR-1 to FR-8 | P0 cross-flow integration, accessibility, and RBAC hardening | Yes | Done | Verified (24 unit, 20 integration, build) |
 | Week 10 | P1 | FR-6 (P1) | Web Push (VAPID), email (SMTP/Mailpit) reminders, and worker loop | Yes | Done | Verified (24 unit, 21 integration, Mailpit SMTP) |
-| Week 11 | P1 | FR-3 (P1) | Printed prescription QR codes and verification endpoint | Yes | Pending | Pending |
+| Week 11 | P1 | FR-3 (P1) | Printed prescription QR codes and verification endpoint | Yes | Done | Verified (24 unit, 22 integration) |
 | Week 12 | P1 | FR-9 | PWA offline read-only cache with IndexedDB and logout wipe | Yes | Pending | Pending |
 | Week 13 | P1 | FR-6 (P1) | Patient adherence summary metrics and NFR performance checks | Yes | Pending | Pending |
 | Week 14 | P1 | FR-1 to FR-9 | Full Playwright E2E regression suite and release readiness | Yes | Pending | Pending |

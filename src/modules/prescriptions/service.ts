@@ -1,6 +1,12 @@
+import QRCode from "qrcode";
 import { assertAuthorized, type ActorContext } from "@/core/auth/rbac";
-import { NotFoundError } from "@/core/errors";
+import { NotFoundError, ValidationError } from "@/core/errors";
+import {
+  isValidPrescriptionReferenceCode,
+  normalizePrescriptionReferenceCode,
+} from "@/core/prescriptions/reference-code";
 import { db } from "@/lib/db";
+import { getEnv } from "@/lib/env";
 import { buildPrescriptionPdf } from "@/lib/pdf";
 import { recordAuditEvent } from "@/modules/audit/service";
 import type {
@@ -129,6 +135,63 @@ export async function getPrescriptionById(
   return { prescription };
 }
 
+export async function verifyPrescriptionByReferenceCode(
+  actor: ActorContext,
+  rawReferenceCode: string,
+  meta: { ipAddress: string | null }
+) {
+  if (actor.role !== "CITIZEN") {
+    assertAuthorized(actor, "prescription:verify");
+  }
+
+  const referenceCode = normalizePrescriptionReferenceCode(rawReferenceCode);
+  if (!isValidPrescriptionReferenceCode(referenceCode)) {
+    throw new ValidationError("Reference code must match RX-YYYY-NNNNNN");
+  }
+
+  const prescription = await db.prescription.findUnique({
+    where: { referenceCode },
+    select: PRESCRIPTION_SELECT,
+  });
+
+  if (!prescription) {
+    throw new NotFoundError("Prescription not found");
+  }
+
+  assertAuthorized(actor, "prescription:verify", prescription.patient.userId);
+
+  await recordAuditEvent(db, {
+    actorId: actor.userId,
+    actorRole: actor.role,
+    action: "PRESCRIPTION_VERIFIED",
+    resourceType: "Prescription",
+    resourceId: prescription.id,
+    metadata: {
+      referenceCode: prescription.referenceCode,
+      status: prescription.status,
+    },
+    ipAddress: meta.ipAddress,
+  });
+
+  return {
+    authentic: true,
+    prescription: {
+      id: prescription.id,
+      referenceCode: prescription.referenceCode,
+      status: prescription.status,
+      issuedAt: prescription.issuedAt,
+      expiresAt: prescription.expiresAt,
+      notes: prescription.notes,
+      patient: {
+        patientCode: prescription.patient.patientCode,
+        fullName: prescription.patient.fullName,
+      },
+      professional: prescription.professional,
+      items: prescription.items,
+    },
+  };
+}
+
 export async function exportPrescriptionPdf(
   actor: ActorContext,
   prescriptionId: string,
@@ -153,6 +216,14 @@ export async function exportPrescriptionPdf(
 
   assertAuthorized(actor, "prescription:pdf", prescription.patient.userId);
 
+  const baseUrl = getEnv().APP_URL.replace(/\/+$/, "");
+  const verificationUrl = `${baseUrl}/prescriptions/verify/${prescription.referenceCode}`;
+  const qrPngBytes = await QRCode.toBuffer(verificationUrl, {
+    type: "png",
+    width: 140,
+    margin: 1,
+  });
+
   const bytes = await buildPrescriptionPdf({
     referenceCode: prescription.referenceCode,
     status: prescription.status,
@@ -162,6 +233,8 @@ export async function exportPrescriptionPdf(
     patient: prescription.patient,
     professional: prescription.professional,
     items: prescription.items,
+    verificationUrl,
+    qrPngBytes: new Uint8Array(qrPngBytes),
   });
 
   await recordAuditEvent(db, {
