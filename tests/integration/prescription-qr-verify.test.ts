@@ -1,14 +1,6 @@
 import { PDFDocument } from "pdf-lib";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-const TEST_DATABASE_URL =
-  process.env.TEST_DATABASE_URL ??
-  "postgresql://postgres:postgres@127.0.0.1:5432/healthcare_assistant_test?schema=public";
-
-process.env.DATABASE_URL = TEST_DATABASE_URL;
-process.env.APP_URL = "http://localhost:3000";
-process.env.SESSION_SECRET = "integration-test-session-secret-32chars";
-
 const cookieJar = new Map<string, string>();
 
 vi.mock("next/headers", () => ({
