@@ -1,6 +1,6 @@
-const APP_SHELL_CACHE = "healthcare-shell-v2";
+const APP_SHELL_CACHE = "healthcare-shell-v3";
 const RESOURCE_CACHE = "healthcare-resources-v1";
-const PRECACHE_URLS = ["/", "/resources"];
+const PRECACHE_URLS = ["/", "/resources", "/images/cabuyao-city-seal.webp"];
 const CACHEABLE_PAGES = new Set([
   "/",
   "/resources",

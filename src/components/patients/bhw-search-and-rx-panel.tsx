@@ -487,7 +487,7 @@ export function BhwSearchAndRxPanel() {
                           onClick={() =>
                             void handleUpdateReferralStatus(ref.id, "COMPLETED")
                           }
-                          className="min-h-8 rounded-lg bg-tertiary-fixed px-2.5 py-1 font-label text-xs font-semibold text-on-tertiary-fixed hover:bg-tertiary-fixed/80"
+                          className="min-h-9 rounded-lg bg-tertiary-fixed px-2.5 py-1 font-label text-xs font-semibold text-on-tertiary-fixed hover:bg-tertiary-fixed/80"
                         >
                           Mark completed
                         </button>
@@ -496,7 +496,7 @@ export function BhwSearchAndRxPanel() {
                           onClick={() =>
                             void handleUpdateReferralStatus(ref.id, "CANCELLED")
                           }
-                          className="min-h-8 rounded-lg border border-error-container bg-error-container/70 px-2.5 py-1 font-label text-xs font-semibold text-on-error-container hover:bg-error-container"
+                          className="min-h-9 rounded-lg border border-error-container bg-error-container/70 px-2.5 py-1 font-label text-xs font-semibold text-on-error-container hover:bg-error-container"
                         >
                           Cancel
                         </button>

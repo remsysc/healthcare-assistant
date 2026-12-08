@@ -97,6 +97,48 @@ const eslintConfig = [
           ],
         },
       ],
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "Literal[value=/\\btext-\\[(?:[1-9]|1[01])px\\]/]",
+          message:
+            "Do not use sub-12px text classes. Use text-xs (12px) or larger.",
+        },
+        {
+          selector:
+            "TemplateElement[value.raw=/\\btext-\\[(?:[1-9]|1[01])px\\]/]",
+          message:
+            "Do not use sub-12px text classes. Use text-xs (12px) or larger.",
+        },
+        {
+          selector: "Literal[value=/\\bmin-h-[1-8]\\b/]",
+          message:
+            "Do not use sub-36px control heights (min-h-8 or smaller). Use min-h-9 for dense rows or min-h-11 for primary touch targets.",
+        },
+        {
+          selector:
+            "Literal[value=/\\b(?:bg|text|border)-(?:slate|gray|zinc|red|emerald|amber|blue|teal|indigo|sky|rose|green|yellow)-[0-9]{2,3}\\b/]",
+          message:
+            "Do not use raw Tailwind palette colors in UI components. Use semantic tokens from src/app/globals.css.",
+        },
+        {
+          selector:
+            "TemplateElement[value.raw=/\\b(?:bg|text|border)-(?:slate|gray|zinc|red|emerald|amber|blue|teal|indigo|sky|rose|green|yellow)-[0-9]{2,3}\\b/]",
+          message:
+            "Do not use raw Tailwind palette colors in UI components. Use semantic tokens from src/app/globals.css.",
+        },
+        {
+          selector: "Literal[value=/^#[0-9a-fA-F]{3,8}$/]",
+          message:
+            "Do not hardcode hex colors in UI components. Use semantic tokens from src/app/globals.css.",
+        },
+        {
+          selector:
+            "Literal[value=/^https?:\\/\\/(?:upload\\.wikimedia\\.org|images\\.pexels\\.com)\\//]",
+          message:
+            "Do not hotlink remote Wikimedia or Pexels images. Bundle local WebP/SVG assets under public/images/.",
+        },
+      ],
     },
   },
   {
