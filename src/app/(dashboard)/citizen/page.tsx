@@ -26,7 +26,7 @@ export default async function CitizenWorkspacePage() {
           <span className="font-label text-xs font-semibold uppercase tracking-wider text-primary-container">
             Daily Care &bull; Resident Portal
           </span>
-          <h1 className="mt-1 font-display text-2xl font-bold text-on-surface">
+          <h1 className="mt-1 text-balance font-display text-2xl font-bold text-on-surface">
             Welcome, {session.user.fullName}
           </h1>
           <p className="mt-1 text-sm text-on-surface-variant">

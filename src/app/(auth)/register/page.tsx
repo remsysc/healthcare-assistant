@@ -14,7 +14,8 @@ export default async function RegisterPage() {
   }
 
   return (
-    <div className="mx-auto max-w-xl space-y-4 px-4 py-8 sm:px-6 lg:py-12">
+    <div className="flex min-h-[calc(100dvh-9.5rem)] w-full items-center justify-center px-4 py-8 sm:px-6 lg:py-12">
+      <div className="w-full max-w-xl space-y-4">
       <section className="rounded-2xl border border-outline-variant/60 bg-surface-container-lowest p-7 shadow-sm sm:p-8">
         <div className="mb-6 flex items-center gap-3">
           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary-fixed text-primary">
@@ -53,6 +54,7 @@ export default async function RegisterPage() {
         <BookOpenCheck className="h-4 w-4 shrink-0 text-tertiary" aria-hidden="true" />
         <span>Need emergency first-aid? Open free guides</span>
       </Link>
+      </div>
     </div>
   );
 }

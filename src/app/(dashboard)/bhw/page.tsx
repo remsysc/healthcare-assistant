@@ -58,7 +58,7 @@ export default async function BhwWorkspacePage() {
           <span className="font-label text-xs font-semibold uppercase tracking-wider text-primary-container">
             Barangay Health Worker
           </span>
-          <h1 className="mt-1 font-display text-2xl font-bold text-on-surface">
+          <h1 className="mt-1 text-balance font-display text-2xl font-bold text-on-surface">
             Walk-In Desk &amp; Prescription Retrieval
           </h1>
           <p className="mt-1 text-sm text-on-surface-variant">

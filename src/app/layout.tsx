@@ -54,7 +54,7 @@ export default async function RootLayout({
         <PwaRuntime />
         <header className="sticky top-0 z-30 w-full border-b border-outline-variant/60 bg-surface-container-lowest/95 backdrop-blur-xs print:hidden">
           <div className="h-1 w-full bg-primary" />
-          <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6 lg:px-8">
+          <div className="mx-auto flex w-full max-w-screen-2xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6 lg:px-10">
             <Link
               href="/"
               className="group flex min-h-11 min-w-0 items-center gap-2.5 rounded-lg py-0.5 sm:gap-3"
@@ -91,7 +91,7 @@ export default async function RootLayout({
         </main>
 
         <footer className="mt-auto w-full border-t border-outline-variant/60 bg-surface-container-lowest print:hidden">
-          <div className="mx-auto flex w-full max-w-7xl flex-col items-start justify-between gap-4 px-4 py-5 text-xs text-on-surface-variant sm:px-6 md:flex-row md:items-center lg:px-8">
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col items-start justify-between gap-4 px-4 py-5 text-xs text-on-surface-variant sm:px-6 md:flex-row md:items-center lg:px-10">
             <div className="flex items-center gap-3">
               <Image
                 src={BRAND.sealPath}

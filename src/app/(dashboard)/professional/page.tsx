@@ -30,7 +30,7 @@ export default async function ProfessionalWorkspacePage() {
           <span className="font-label text-xs font-semibold uppercase tracking-wider text-primary-container">
             Clinician Workspace
           </span>
-          <h1 className="mt-1 font-display text-2xl font-bold text-on-surface">
+          <h1 className="mt-1 text-balance font-display text-2xl font-bold text-on-surface">
             Consultation, Clinical Vitals &amp; E-Prescription
           </h1>
           <p className="mt-1 text-sm text-on-surface-variant">
@@ -38,7 +38,7 @@ export default async function ProfessionalWorkspacePage() {
           </p>
         </div>
         <div className="inline-flex items-center gap-2 self-start rounded-full border border-secondary-fixed-dim bg-secondary-fixed/70 px-3.5 py-2 font-label text-xs font-semibold text-on-secondary-fixed">
-          <span className="h-2 w-2 rounded-full bg-tertiary" />
+          <span className="h-2 w-2 rounded-full bg-tertiary" aria-hidden="true" />
           <span>{session.user.fullName} &bull; On Duty</span>
         </div>
       </div>
