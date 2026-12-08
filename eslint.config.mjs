@@ -14,6 +14,21 @@ const eslintConfig = [
     ignores: [".next/**", "out/**", "build/**", "next-env.d.ts"],
   },
   ...compat.extends("next/core-web-vitals", "next/typescript"),
+  {
+    files: ["src/modules/**/*.ts"],
+    ignores: ["src/modules/patients/**/*.ts"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector:
+            "CallExpression[callee.object.property.name='patientProfile'][callee.property.name=/^(findUnique|findFirst)$/] Property[key.name='where'] Property[key.name='userId']",
+          message:
+            "Do not hand-roll citizen patientProfile lookups by userId. Use resolvePatientReadScope or resolveRequiredCitizenPatientId from '@/modules/patients/scope'.",
+        },
+      ],
+    },
+  },
 ];
 
 export default eslintConfig;

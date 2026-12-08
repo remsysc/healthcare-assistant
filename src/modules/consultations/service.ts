@@ -4,6 +4,7 @@ import { ConflictError, NotFoundError, ValidationError } from "@/core/errors";
 import { db } from "@/lib/db";
 import { recordAuditEvent } from "@/modules/audit/service";
 import { isUniqueConstraintError } from "@/modules/patients/code-generator";
+import { resolvePatientReadScope } from "@/modules/patients/scope";
 import { generateNextPrescriptionReferenceCode } from "@/modules/prescriptions/code-generator";
 import type {
   CreateConsultationInput,
@@ -218,28 +219,17 @@ export async function listConsultations(
   query: ListConsultationsQuery,
   meta: { ipAddress: string | null }
 ) {
-  if (actor.role === "CITIZEN") {
-    const ownProfile = await db.patientProfile.findUnique({
-      where: { userId: actor.userId },
-      select: { id: true, userId: true },
-    });
-
-    if (!ownProfile) {
-      if (query.patientId) {
-        assertAuthorized(actor, "consultation:read", null);
-      }
-      assertAuthorized(actor, "consultation:read", actor.userId);
-      return { consultations: [] };
-    }
-
-    if (query.patientId && query.patientId !== ownProfile.id) {
-      assertAuthorized(actor, "consultation:read", null);
-    }
-
-    assertAuthorized(actor, "consultation:read", ownProfile.userId);
-
+  const scope = await resolvePatientReadScope(
+    actor,
+    "consultation:read",
+    query.patientId
+  );
+  if (scope.kind === "unlinked-citizen") {
+    return { consultations: [] };
+  }
+  if (scope.kind === "citizen") {
     const consultations = await db.consultation.findMany({
-      where: { patientId: ownProfile.id },
+      where: { patientId: scope.patientId },
       orderBy: { createdAt: "desc" },
       take: 50,
       select: CONSULTATION_SELECT,
@@ -247,8 +237,6 @@ export async function listConsultations(
 
     return { consultations };
   }
-
-  assertAuthorized(actor, "consultation:read");
 
   const consultations = await db.consultation.findMany({
     where: query.patientId ? { patientId: query.patientId } : undefined,

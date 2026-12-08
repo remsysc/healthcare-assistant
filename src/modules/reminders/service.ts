@@ -1,5 +1,5 @@
 import { assertAuthorized, type ActorContext } from "@/core/auth/rbac";
-import { ForbiddenError, NotFoundError, ValidationError } from "@/core/errors";
+import { NotFoundError, ValidationError } from "@/core/errors";
 import { transitionDoseStatus } from "@/core/medications/dose-machine";
 import {
   buildDoseNotificationIdempotencyKey,
@@ -17,6 +17,7 @@ import { sendMedicationReminderEmail } from "@/lib/mailer";
 import { isWebPushConfigured, sendWebPushNotification } from "@/lib/web-push";
 import { recordAuditEvent } from "@/modules/audit/service";
 import { isUniqueConstraintError } from "@/modules/patients/code-generator";
+import { resolvePatientReadScope } from "@/modules/patients/scope";
 import type { LogDoseInput, ScheduleQuery } from "@/modules/reminders/schemas";
 
 export async function getPatientAdherenceMetrics(
@@ -48,40 +49,27 @@ export async function getMedicationSchedule(
 ) {
   const now = new Date();
   const clinicDate = query.date ?? formatClinicDate(now);
-  let targetPatientId: string | null = null;
+  const scope = await resolvePatientReadScope(
+    actor,
+    "medication:read_schedule",
+    query.patientId
+  );
+  if (scope.kind === "unlinked-citizen") {
+    return {
+      date: clinicDate,
+      patientId: null,
+      activeItems: [],
+      dailyDoses: [],
+      adherence7d: computeAdherenceSummary([], now, 7),
+      adherence30d: computeAdherenceSummary([], now, 30),
+    };
+  }
 
-  if (actor.role === "CITIZEN") {
-    const ownProfile = await db.patientProfile.findUnique({
-      where: { userId: actor.userId },
-      select: { id: true, userId: true },
-    });
-
-    if (!ownProfile) {
-      if (query.patientId) {
-        throw new ForbiddenError(
-          "Citizens can only view their own medication schedule"
-        );
-      }
-      assertAuthorized(actor, "medication:read_schedule", actor.userId);
-      return {
-        date: clinicDate,
-        patientId: null,
-        activeItems: [],
-        dailyDoses: [],
-        adherence7d: computeAdherenceSummary([], now, 7),
-        adherence30d: computeAdherenceSummary([], now, 30),
-      };
-    }
-
-    if (query.patientId && query.patientId !== ownProfile.id) {
-      throw new ForbiddenError("Citizens can only view their own medication schedule");
-    }
-
-    assertAuthorized(actor, "medication:read_schedule", ownProfile.userId);
-    targetPatientId = ownProfile.id;
+  let targetPatientId: string;
+  if (scope.kind === "citizen") {
+    targetPatientId = scope.patientId;
   } else {
-    assertAuthorized(actor, "medication:read_schedule");
-    if (!query.patientId) {
+    if (!scope.patientId) {
       throw new ValidationError("patientId query parameter is required for staff");
     }
     const patient = await db.patientProfile.findUnique({

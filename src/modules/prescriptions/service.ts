@@ -9,6 +9,7 @@ import { db } from "@/lib/db";
 import { getEnv } from "@/lib/env";
 import { buildPrescriptionPdf } from "@/lib/pdf";
 import { recordAuditEvent } from "@/modules/audit/service";
+import { resolvePatientReadScope } from "@/modules/patients/scope";
 import type {
   ListPrescriptionsQuery,
   UpdatePrescriptionInput,
@@ -61,36 +62,23 @@ export async function listPrescriptions(
   actor: ActorContext,
   query: ListPrescriptionsQuery
 ) {
-  if (actor.role === "CITIZEN") {
-    const ownProfile = await db.patientProfile.findUnique({
-      where: { userId: actor.userId },
-      select: { id: true, userId: true },
-    });
-
-    if (!ownProfile) {
-      if (query.patientId) {
-        assertAuthorized(actor, "prescription:read", null);
-      }
-      assertAuthorized(actor, "prescription:read", actor.userId);
-      return { prescriptions: [] };
-    }
-
-    if (query.patientId && query.patientId !== ownProfile.id) {
-      assertAuthorized(actor, "prescription:read", null);
-    }
-
-    assertAuthorized(actor, "prescription:read", ownProfile.userId);
-
+  const scope = await resolvePatientReadScope(
+    actor,
+    "prescription:read",
+    query.patientId
+  );
+  if (scope.kind === "unlinked-citizen") {
+    return { prescriptions: [] };
+  }
+  if (scope.kind === "citizen") {
     const prescriptions = await db.prescription.findMany({
-      where: { patientId: ownProfile.id },
+      where: { patientId: scope.patientId },
       orderBy: { issuedAt: "desc" },
       select: PRESCRIPTION_SELECT,
     });
 
     return { prescriptions };
   }
-
-  assertAuthorized(actor, "prescription:read");
 
   const prescriptions = await db.prescription.findMany({
     where: query.patientId ? { patientId: query.patientId } : undefined,

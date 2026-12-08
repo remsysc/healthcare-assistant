@@ -14,6 +14,10 @@ import {
 } from "@/core/errors";
 import { db } from "@/lib/db";
 import { createAppointmentNotification } from "@/modules/notifications/service";
+import {
+  resolvePatientReadScope,
+  resolveRequiredCitizenPatientId,
+} from "@/modules/patients/scope";
 import type {
   CreateAppointmentInput,
   CreateSlotInput,
@@ -373,29 +377,18 @@ export async function listAppointments(
   actor: ActorContext,
   query: ListAppointmentsQuery
 ) {
-  if (actor.role === "CITIZEN") {
-    const ownPatient = await db.patientProfile.findUnique({
-      where: { userId: actor.userId },
-      select: { id: true, userId: true },
-    });
-
-    if (!ownPatient) {
-      if (query.patientId) {
-        assertAuthorized(actor, "appointment:read", null);
-      }
-      assertAuthorized(actor, "appointment:read", actor.userId);
-      return { appointments: [] };
-    }
-
-    if (query.patientId && query.patientId !== ownPatient.id) {
-      assertAuthorized(actor, "appointment:read", null);
-    }
-
-    assertAuthorized(actor, "appointment:read", ownPatient.userId);
-
+  const scope = await resolvePatientReadScope(
+    actor,
+    "appointment:read",
+    query.patientId
+  );
+  if (scope.kind === "unlinked-citizen") {
+    return { appointments: [] };
+  }
+  if (scope.kind === "citizen") {
     const appointments = await db.appointment.findMany({
       where: {
-        patientId: ownPatient.id,
+        patientId: scope.patientId,
         ...(query.status ? { status: query.status } : {}),
       },
       orderBy: { scheduledAt: "desc" },
@@ -405,8 +398,6 @@ export async function listAppointments(
 
     return { appointments };
   }
-
-  assertAuthorized(actor, "appointment:read");
 
   const effectiveProfessionalId =
     query.mine && actor.role === "PROFESSIONAL"
@@ -459,20 +450,10 @@ export async function requestAppointment(
 
   let targetPatientId = input.patientId;
   if (actor.role === "CITIZEN") {
-    const ownProfile = await db.patientProfile.findUnique({
-      where: { userId: actor.userId },
-      select: { id: true },
+    targetPatientId = await resolveRequiredCitizenPatientId(actor, input.patientId, {
+      unlinked: "Link or claim a patient profile before requesting an appointment",
+      foreign: "Citizens can only request appointments for themselves",
     });
-
-    if (!ownProfile) {
-      throw new ValidationError(
-        "Link or claim a patient profile before requesting an appointment"
-      );
-    }
-    if (input.patientId && input.patientId !== ownProfile.id) {
-      throw new ForbiddenError("Citizens can only request appointments for themselves");
-    }
-    targetPatientId = ownProfile.id;
   } else if (!targetPatientId) {
     throw new ValidationError("patientId is required when booking on behalf of a patient");
   }
