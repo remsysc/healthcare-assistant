@@ -4,7 +4,7 @@ import { AdminConsole } from "@/components/admin/admin-console";
 import { ClinicBoardManager } from "@/components/clinic-board/clinic-board-manager";
 import { ResourceEditorPanel } from "@/components/resources/resource-editor-panel";
 import { getRoleHomePath } from "@/core/auth/routes";
-import { db } from "@/lib/db";
+import { getAdminDashboardMetrics } from "@/modules/admin/service";
 import { requireSession } from "@/modules/auth/session";
 
 export const dynamic = "force-dynamic";
@@ -15,11 +15,8 @@ export default async function AdminWorkspacePage() {
     redirect(getRoleHomePath(session.user.role));
   }
 
-  const [activeUsers, activeSessions, totalAudits] = await Promise.all([
-    db.user.count({ where: { status: "ACTIVE" } }),
-    db.session.count({ where: { expiresAt: { gt: new Date() } } }),
-    db.auditLog.count(),
-  ]);
+  const { activeUsers, activeSessions, totalAudits } =
+    await getAdminDashboardMetrics(session.user);
 
   return (
     <div className="space-y-6">
@@ -28,7 +25,7 @@ export default async function AdminWorkspacePage() {
           <span className="font-label text-xs font-semibold uppercase tracking-wider text-primary-container">
             City Health Operations
           </span>
-          <h1 className="mt-1 font-display text-2xl font-bold text-on-surface">
+          <h1 className="mt-1 text-balance font-display text-2xl font-bold text-on-surface">
             System Operations &amp; Access Control
           </h1>
           <p className="mt-1 text-sm text-on-surface-variant">
@@ -36,7 +33,7 @@ export default async function AdminWorkspacePage() {
           </p>
         </div>
         <div className="inline-flex items-center gap-2 self-start rounded-full bg-tertiary-fixed/70 px-3.5 py-2 font-label text-xs font-semibold text-on-tertiary-fixed">
-          <span className="h-2 w-2 rounded-full bg-tertiary" />
+          <span className="h-2 w-2 rounded-full bg-tertiary" aria-hidden="true" />
           <span>System Healthy</span>
         </div>
       </div>

@@ -548,19 +548,19 @@ export function ProfessionalSlotsAndAppointments() {
                     </div>
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span
-                        className={`rounded-full px-2 py-0.5 font-label text-[11px] font-semibold ${getPriorityBadge(
+                        className={`rounded-full px-2 py-0.5 font-label text-xs font-semibold ${getPriorityBadge(
                           appt.priority
                         )}`}
                       >
                         {appt.priority}
                       </span>
                       {appt.isWalkIn ? (
-                        <span className="rounded-full bg-surface-container-high px-2 py-0.5 font-label text-[11px] font-semibold text-on-surface-variant">
+                        <span className="rounded-full bg-surface-container-high px-2 py-0.5 font-label text-xs font-semibold text-on-surface-variant">
                           WALK-IN
                         </span>
                       ) : null}
                       {appt.arrivedAt ? (
-                        <span className="rounded-full bg-tertiary-fixed px-2 py-0.5 font-label text-[11px] font-semibold text-on-tertiary-fixed">
+                        <span className="rounded-full bg-tertiary-fixed px-2 py-0.5 font-label text-xs font-semibold text-on-tertiary-fixed">
                           ARRIVED
                         </span>
                       ) : null}

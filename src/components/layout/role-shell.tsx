@@ -306,7 +306,7 @@ export function RoleShell({
             <div className="mb-2 flex items-center justify-between">
               <Link
                 href={getRoleHomePath(user.role)}
-                className={`inline-flex items-center rounded-full px-2.5 py-0.5 font-label text-xs font-semibold tracking-wide ${meta.badgeClass}`}
+                className={`inline-flex min-h-9 items-center rounded-full px-3 py-1 font-label text-xs font-semibold tracking-wide ${meta.badgeClass}`}
               >
                 {meta.tag}
               </Link>

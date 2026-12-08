@@ -2,6 +2,7 @@ import { assertAuthorized, type ActorContext } from "@/core/auth/rbac";
 import { NotFoundError } from "@/core/errors";
 import { db } from "@/lib/db";
 import { recordAuditEvent } from "@/modules/audit/service";
+import { resolvePatientReadScope } from "@/modules/patients/scope";
 import type {
   CreateReferralInput,
   ListReferralsQuery,
@@ -83,29 +84,18 @@ export async function listReferrals(
   actor: ActorContext,
   query: ListReferralsQuery
 ) {
-  if (actor.role === "CITIZEN") {
-    const ownPatient = await db.patientProfile.findUnique({
-      where: { userId: actor.userId },
-      select: { id: true, userId: true },
-    });
-
-    if (!ownPatient) {
-      if (query.patientId) {
-        assertAuthorized(actor, "referral:read", null);
-      }
-      assertAuthorized(actor, "referral:read", actor.userId);
-      return { referrals: [] };
-    }
-
-    if (query.patientId && query.patientId !== ownPatient.id) {
-      assertAuthorized(actor, "referral:read", null);
-    }
-
-    assertAuthorized(actor, "referral:read", ownPatient.userId);
-
+  const scope = await resolvePatientReadScope(
+    actor,
+    "referral:read",
+    query.patientId
+  );
+  if (scope.kind === "unlinked-citizen") {
+    return { referrals: [] };
+  }
+  if (scope.kind === "citizen") {
     const referrals = await db.referral.findMany({
       where: {
-        patientId: ownPatient.id,
+        patientId: scope.patientId,
         ...(query.status ? { status: query.status } : {}),
       },
       orderBy: { createdAt: "desc" },
@@ -114,8 +104,6 @@ export async function listReferrals(
 
     return { referrals };
   }
-
-  assertAuthorized(actor, "referral:read");
 
   const referrals = await db.referral.findMany({
     where: {

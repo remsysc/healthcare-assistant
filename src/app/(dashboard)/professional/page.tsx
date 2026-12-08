@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { ProfessionalSlotsAndAppointments } from "@/components/appointments/professional-slots-and-appointments";
 import { ProfessionalConsultationPanel } from "@/components/consultations/professional-consultation-panel";
 import { getRoleHomePath } from "@/core/auth/routes";
-import { db } from "@/lib/db";
+import { getProfessionalDashboardMetrics } from "@/modules/appointments/service";
 import { requireSession } from "@/modules/auth/session";
 import { listRecentPatientsForStaff } from "@/modules/patients/service";
 
@@ -15,22 +15,13 @@ export default async function ProfessionalWorkspacePage() {
     redirect(getRoleHomePath(session.user.role));
   }
 
-  const [openSlots, activePrescriptions, activeQueueCount, recentPatients] =
-    await Promise.all([
-      db.availabilitySlot.count({
-        where: { professionalId: session.user.userId, isBooked: false },
-      }),
-      db.prescription.count({
-        where: { professionalId: session.user.userId, status: "ACTIVE" },
-      }),
-      db.appointment.count({
-        where: {
-          professionalId: session.user.userId,
-          status: { in: ["REQUESTED", "CONFIRMED", "IN_PROGRESS"] },
-        },
-      }),
-      listRecentPatientsForStaff(session.user, 25),
-    ]);
+  const [
+    { openSlots, activePrescriptions, activeQueueCount },
+    recentPatients,
+  ] = await Promise.all([
+    getProfessionalDashboardMetrics(session.user),
+    listRecentPatientsForStaff(session.user, 25),
+  ]);
 
   return (
     <div className="space-y-6">
@@ -39,7 +30,7 @@ export default async function ProfessionalWorkspacePage() {
           <span className="font-label text-xs font-semibold uppercase tracking-wider text-primary-container">
             Clinician Workspace
           </span>
-          <h1 className="mt-1 font-display text-2xl font-bold text-on-surface">
+          <h1 className="mt-1 text-balance font-display text-2xl font-bold text-on-surface">
             Consultation, Clinical Vitals &amp; E-Prescription
           </h1>
           <p className="mt-1 text-sm text-on-surface-variant">
@@ -47,7 +38,7 @@ export default async function ProfessionalWorkspacePage() {
           </p>
         </div>
         <div className="inline-flex items-center gap-2 self-start rounded-full border border-secondary-fixed-dim bg-secondary-fixed/70 px-3.5 py-2 font-label text-xs font-semibold text-on-secondary-fixed">
-          <span className="h-2 w-2 rounded-full bg-tertiary" />
+          <span className="h-2 w-2 rounded-full bg-tertiary" aria-hidden="true" />
           <span>{session.user.fullName} &bull; On Duty</span>
         </div>
       </div>

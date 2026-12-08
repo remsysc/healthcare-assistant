@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter, Plus_Jakarta_Sans, Public_Sans } from "next/font/google";
+import { Inter, Plus_Jakarta_Sans } from "next/font/google";
 import { PhoneCall } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -7,11 +7,9 @@ import type { ReactNode } from "react";
 import { HeaderNav } from "@/components/layout/header-nav";
 import { PwaRuntime } from "@/components/layout/pwa-runtime";
 import { getRoleHomePath } from "@/core/auth/routes";
+import { BRAND } from "@/core/brand";
 import { getOptionalSession } from "@/modules/auth/session";
 import "./globals.css";
-
-const CABUYAO_SEAL_URL =
-  "https://upload.wikimedia.org/wikipedia/en/7/79/Ph_seal_cabuyao_city.png";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -26,17 +24,9 @@ const plusJakartaSans = Plus_Jakarta_Sans({
   display: "swap",
 });
 
-const publicSans = Public_Sans({
-  subsets: ["latin"],
-  variable: "--font-public-sans",
-  weight: ["500", "600", "700"],
-  display: "swap",
-});
-
 export const metadata: Metadata = {
-  title: "Barangay San Isidro Health Center — City of Cabuyao",
-  description:
-    "Official public health portal of Barangay San Isidro Health Center, City of Cabuyao, Laguna. Book clinic visits, track prescriptions and medication reminders, and access free first-aid guides.",
+  title: BRAND.fullTitle,
+  description: BRAND.description,
   manifest: "/manifest.webmanifest",
 };
 
@@ -52,7 +42,7 @@ export default async function RootLayout({
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${plusJakartaSans.variable} ${publicSans.variable}`}
+      className={`${inter.variable} ${plusJakartaSans.variable}`}
     >
       <body className="flex min-h-screen flex-col bg-surface font-sans text-on-surface antialiased">
         <a
@@ -64,14 +54,14 @@ export default async function RootLayout({
         <PwaRuntime />
         <header className="sticky top-0 z-30 w-full border-b border-outline-variant/60 bg-surface-container-lowest/95 backdrop-blur-xs print:hidden">
           <div className="h-1 w-full bg-primary" />
-          <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6 lg:px-8">
+          <div className="mx-auto flex w-full max-w-screen-2xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6 lg:px-10">
             <Link
               href="/"
               className="group flex min-h-11 min-w-0 items-center gap-2.5 rounded-lg py-0.5 sm:gap-3"
             >
               <div className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-surface-container-lowest p-0.5 ring-1 ring-outline-variant/80 sm:h-10 sm:w-10">
                 <Image
-                  src={CABUYAO_SEAL_URL}
+                  src={BRAND.sealPath}
                   alt="Official Seal of the City of Cabuyao, Laguna"
                   width={40}
                   height={40}
@@ -80,10 +70,10 @@ export default async function RootLayout({
               </div>
               <div className="flex min-w-0 flex-col">
                 <span className="truncate font-display text-sm font-bold leading-snug tracking-tight text-on-surface transition-colors group-hover:text-primary sm:text-base">
-                  Barangay San Isidro Health Center
+                  {BRAND.name}
                 </span>
                 <span className="truncate font-label text-xs font-semibold uppercase tracking-wider text-secondary">
-                  City of Cabuyao, Laguna
+                  {BRAND.municipality}
                 </span>
               </div>
             </Link>
@@ -101,10 +91,10 @@ export default async function RootLayout({
         </main>
 
         <footer className="mt-auto w-full border-t border-outline-variant/60 bg-surface-container-lowest print:hidden">
-          <div className="mx-auto flex w-full max-w-7xl flex-col items-start justify-between gap-4 px-4 py-5 text-xs text-on-surface-variant sm:px-6 md:flex-row md:items-center lg:px-8">
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col items-start justify-between gap-4 px-4 py-5 text-xs text-on-surface-variant sm:px-6 md:flex-row md:items-center lg:px-10">
             <div className="flex items-center gap-3">
               <Image
-                src={CABUYAO_SEAL_URL}
+                src={BRAND.sealPath}
                 alt="Official Seal of the City of Cabuyao"
                 width={36}
                 height={36}
@@ -112,7 +102,7 @@ export default async function RootLayout({
               />
               <div className="space-y-0.5">
                 <p className="font-display text-sm font-bold text-on-surface">
-                  Barangay San Isidro Health Center
+                  {BRAND.name}
                 </p>
                 <p>
                   Public Health Service &bull; City Government of Cabuyao, Laguna

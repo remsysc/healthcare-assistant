@@ -33,14 +33,10 @@ import { listStockItems } from "@/modules/stock/service";
 
 export const dynamic = "force-dynamic";
 
-const HERO_COMMUNITY_CARE_IMAGE =
-  "https://images.pexels.com/photos/8460414/pexels-photo-8460414.jpeg";
-const CLINIC_TEAM_IMAGE =
-  "https://images.pexels.com/photos/6129145/pexels-photo-6129145.jpeg";
-const CABUYAO_TOWN_PLAZA_IMAGE =
-  "https://upload.wikimedia.org/wikipedia/commons/1/17/Cabuyao_Town_Plaza%2C_Laguna%2C_Jul_2024_%281%29.jpg";
-const CABUYAO_HERITAGE_IMAGE =
-  "https://upload.wikimedia.org/wikipedia/commons/b/b9/Cabuyao_st_polycarp_parish.jpg";
+const HERO_COMMUNITY_CARE_IMAGE = "/images/hero-community-care.webp";
+const CLINIC_TEAM_IMAGE = "/images/clinic-team.webp";
+const CABUYAO_TOWN_PLAZA_IMAGE = "/images/cabuyao-town-plaza.webp";
+const CABUYAO_HERITAGE_IMAGE = "/images/cabuyao-st-polycarp.webp";
 
 function getClinicOpenStatus(now: Date): { isOpen: boolean; label: string } {
   const parts = new Intl.DateTimeFormat("en-US", {
@@ -76,8 +72,9 @@ export default async function HomePage() {
 
   return (
     <div className="w-full">
-      <section className="w-full border-b border-outline-variant/60 bg-gradient-to-b from-surface-container-lowest via-surface to-surface-container-low/70">
-        <div className="mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-10 px-4 py-10 sm:px-6 sm:py-12 lg:grid-cols-12 lg:gap-12 lg:px-8 lg:py-16">
+      <section className="flex min-h-[calc(100dvh-4.25rem)] w-full flex-col justify-between border-b border-outline-variant/60 bg-gradient-to-b from-primary-fixed/35 via-surface-container-lowest to-surface-container-low/80">
+        <div className="flex flex-1 items-center">
+          <div className="mx-auto grid w-full max-w-screen-2xl grid-cols-1 items-center gap-10 px-4 py-10 sm:px-6 sm:py-12 lg:grid-cols-12 lg:gap-12 lg:px-10 lg:py-16">
           <div className="flex flex-col gap-6 lg:col-span-7">
             <div className="inline-flex items-center gap-2 self-start rounded-full border border-secondary-fixed-dim bg-secondary-fixed/70 px-3.5 py-1.5 text-on-secondary-fixed">
               <ShieldCheck
@@ -163,7 +160,7 @@ export default async function HomePage() {
           </div>
 
           <div id="portal-signin" className="lg:col-span-5">
-            <div className="mx-auto w-full max-w-md rounded-2xl border border-outline-variant/70 bg-surface-container-lowest p-6 shadow-md sm:p-8 lg:ml-auto lg:mr-0">
+            <div className="mx-auto w-full max-w-lg rounded-2xl border border-outline-variant/70 bg-surface-container-lowest p-6 shadow-md sm:p-8 lg:ml-auto lg:mr-0">
               {session ? (
                 <div className="space-y-6">
                   <div>
@@ -232,10 +229,11 @@ export default async function HomePage() {
               )}
             </div>
           </div>
+          </div>
         </div>
 
         <div className="w-full border-t border-outline-variant/60 bg-surface-container-low">
-          <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-2.5 text-xs text-on-surface-variant sm:px-6 lg:px-8">
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-2.5 text-xs text-on-surface-variant sm:px-6 lg:px-10">
             <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
               <div className="flex items-center gap-2">
                 <MapPin
@@ -296,7 +294,7 @@ export default async function HomePage() {
         aria-labelledby="services-heading"
         className="w-full border-b border-outline-variant/60 bg-surface-container-lowest py-14 lg:py-20"
       >
-        <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto w-full max-w-screen-2xl px-4 sm:px-6 lg:px-10">
           <div className="flex flex-col gap-3 pb-10 lg:flex-row lg:items-end lg:justify-between">
             <div className="space-y-2">
               <span className="font-label text-xs font-semibold uppercase tracking-wider text-primary-container">
@@ -382,7 +380,7 @@ export default async function HomePage() {
         aria-labelledby="programs-heading"
         className="w-full border-b border-outline-variant/60 bg-surface py-14 lg:py-20"
       >
-        <div className="mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:gap-12 lg:px-8">
+        <div className="mx-auto grid w-full max-w-screen-2xl grid-cols-1 items-center gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:gap-12 lg:px-10">
           <div className="space-y-5 lg:col-span-5">
             <span className="font-label text-xs font-semibold uppercase tracking-wider text-secondary">
               Barangay San Isidro Health Center
@@ -503,7 +501,7 @@ export default async function HomePage() {
         aria-labelledby="availability-heading"
         className="w-full border-b border-outline-variant/60 bg-surface-container-low/60 py-14 lg:py-20"
       >
-        <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto w-full max-w-screen-2xl px-4 sm:px-6 lg:px-10">
           <div className="flex flex-col gap-4 pb-8 sm:flex-row sm:items-end sm:justify-between">
             <div className="space-y-1.5">
               <span className="font-label text-xs font-semibold uppercase tracking-wider text-primary-container">
@@ -636,7 +634,7 @@ export default async function HomePage() {
       </section>
 
       <section className="w-full bg-surface-container-lowest py-14 lg:py-20">
-        <div className="mx-auto grid w-full max-w-7xl grid-cols-1 gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:gap-12 lg:px-8">
+        <div className="mx-auto grid w-full max-w-screen-2xl grid-cols-1 gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:gap-12 lg:px-10">
           <div className="space-y-5 lg:col-span-7">
             <div className="space-y-1">
               <span className="font-label text-xs font-semibold uppercase tracking-wider text-primary-container">

@@ -299,3 +299,15 @@ export async function getAdminSystemHealth(actor: ActorContext) {
     lastReminderTickMeta: lastTick?.metadataJson ?? null,
   };
 }
+
+export async function getAdminDashboardMetrics(actor: ActorContext) {
+  assertAuthorized(actor, "admin:read_health");
+
+  const [activeUsers, activeSessions, totalAudits] = await Promise.all([
+    db.user.count({ where: { status: "ACTIVE" } }),
+    db.session.count({ where: { expiresAt: { gt: new Date() } } }),
+    db.auditLog.count(),
+  ]);
+
+  return { activeUsers, activeSessions, totalAudits };
+}
