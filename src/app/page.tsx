@@ -33,14 +33,10 @@ import { listStockItems } from "@/modules/stock/service";
 
 export const dynamic = "force-dynamic";
 
-const HERO_COMMUNITY_CARE_IMAGE =
-  "https://images.pexels.com/photos/8460414/pexels-photo-8460414.jpeg";
-const CLINIC_TEAM_IMAGE =
-  "https://images.pexels.com/photos/6129145/pexels-photo-6129145.jpeg";
-const CABUYAO_TOWN_PLAZA_IMAGE =
-  "https://upload.wikimedia.org/wikipedia/commons/1/17/Cabuyao_Town_Plaza%2C_Laguna%2C_Jul_2024_%281%29.jpg";
-const CABUYAO_HERITAGE_IMAGE =
-  "https://upload.wikimedia.org/wikipedia/commons/b/b9/Cabuyao_st_polycarp_parish.jpg";
+const HERO_COMMUNITY_CARE_IMAGE = "/images/hero-community-care.webp";
+const CLINIC_TEAM_IMAGE = "/images/clinic-team.webp";
+const CABUYAO_TOWN_PLAZA_IMAGE = "/images/cabuyao-town-plaza.webp";
+const CABUYAO_HERITAGE_IMAGE = "/images/cabuyao-st-polycarp.webp";
 
 function getClinicOpenStatus(now: Date): { isOpen: boolean; label: string } {
   const parts = new Intl.DateTimeFormat("en-US", {

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter, Plus_Jakarta_Sans, Public_Sans } from "next/font/google";
+import { Inter, Plus_Jakarta_Sans } from "next/font/google";
 import { PhoneCall } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -10,8 +10,7 @@ import { getRoleHomePath } from "@/core/auth/routes";
 import { getOptionalSession } from "@/modules/auth/session";
 import "./globals.css";
 
-const CABUYAO_SEAL_URL =
-  "https://upload.wikimedia.org/wikipedia/en/7/79/Ph_seal_cabuyao_city.png";
+const CABUYAO_SEAL_URL = "/images/cabuyao-city-seal.webp";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -23,13 +22,6 @@ const plusJakartaSans = Plus_Jakarta_Sans({
   subsets: ["latin"],
   variable: "--font-plus-jakarta",
   weight: ["600", "700", "800"],
-  display: "swap",
-});
-
-const publicSans = Public_Sans({
-  subsets: ["latin"],
-  variable: "--font-public-sans",
-  weight: ["500", "600", "700"],
   display: "swap",
 });
 
@@ -52,7 +44,7 @@ export default async function RootLayout({
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${plusJakartaSans.variable} ${publicSans.variable}`}
+      className={`${inter.variable} ${plusJakartaSans.variable}`}
     >
       <body className="flex min-h-screen flex-col bg-surface font-sans text-on-surface antialiased">
         <a

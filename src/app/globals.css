@@ -1,12 +1,12 @@
 @import "tailwindcss";
 
 @theme inline {
-  --color-primary: #7f1d1d;
-  --color-primary-container: #991b1b;
-  --color-primary-fixed: #fee2e2;
-  --color-primary-fixed-dim: #fca5a5;
+  --color-primary: #6b1526;
+  --color-primary-container: #881c30;
+  --color-primary-fixed: #f7e6ea;
+  --color-primary-fixed-dim: #e4bcc6;
   --color-on-primary: #ffffff;
-  --color-on-primary-fixed: #7f1d1d;
+  --color-on-primary-fixed: #5a1020;
 
   --color-secondary: #b45309;
   --color-secondary-fixed: #fef3c7;
@@ -35,7 +35,7 @@
 
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
-  --font-label: var(--font-public-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-label: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 }
 
 :root {
@@ -65,7 +65,7 @@ button:not(:disabled),
 }
 
 :where(a, button, input, select, textarea, [tabindex]):focus-visible {
-  outline: 2px solid #7f1d1d;
+  outline: 2px solid #6b1526;
   outline-offset: 2px;
 }
 

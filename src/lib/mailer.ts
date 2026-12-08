@@ -28,9 +28,9 @@ export async function sendMedicationReminderEmail(input: {
     text: [
       `Hello ${input.patientName},`,
       "",
-      `This is your Barangay Health Center reminder to take ${input.medicationName} (${input.dosage}) scheduled at ${timeString} (Asia/Manila).`,
+      `This is your Barangay San Isidro Health Center reminder to take ${input.medicationName} (${input.dosage}) scheduled at ${timeString} (Asia/Manila).`,
       "",
-      "Open the HealthCare Assistant app to mark this dose as TAKEN, SKIPPED, or SNOOZED.",
+      "Open the Barangay San Isidro Health Center portal to mark this dose as TAKEN, SKIPPED, or SNOOZED.",
     ].join("\n"),
   });
 }
