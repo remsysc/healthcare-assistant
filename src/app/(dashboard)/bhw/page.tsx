@@ -8,9 +8,11 @@ import {
   type SerializedPatientProfile,
 } from "@/components/patients/bhw-walkin-panel";
 import { getRoleHomePath } from "@/core/auth/routes";
-import { db } from "@/lib/db";
 import { requireSession } from "@/modules/auth/session";
-import { listRecentPatientsForStaff } from "@/modules/patients/service";
+import {
+  getBhwDashboardSummary,
+  listRecentPatientsForStaff,
+} from "@/modules/patients/service";
 
 export const dynamic = "force-dynamic";
 
@@ -21,21 +23,11 @@ export default async function BhwWorkspacePage() {
   }
 
   const [
-    patientCount,
-    unclaimedCount,
-    openReferrals,
+    { patientCount, unclaimedCount, openReferrals, professionals },
     recentPatients,
-    professionals,
   ] = await Promise.all([
-    db.patientProfile.count(),
-    db.patientProfile.count({ where: { userId: null } }),
-    db.referral.count({ where: { status: "OPEN" } }),
+    getBhwDashboardSummary(session.user),
     listRecentPatientsForStaff(session.user, 25),
-    db.user.findMany({
-      where: { role: "PROFESSIONAL", status: "ACTIVE" },
-      select: { id: true, fullName: true },
-      orderBy: { fullName: "asc" },
-    }),
   ]);
 
   const serializedPatients: SerializedPatientProfile[] = recentPatients.map(

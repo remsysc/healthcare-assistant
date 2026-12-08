@@ -503,3 +503,21 @@ export async function searchPatients(
 
   return { patients };
 }
+
+export async function getBhwDashboardSummary(actor: ActorContext) {
+  assertAuthorized(actor, "patient:search");
+
+  const [patientCount, unclaimedCount, openReferrals, professionals] =
+    await Promise.all([
+      db.patientProfile.count(),
+      db.patientProfile.count({ where: { userId: null } }),
+      db.referral.count({ where: { status: "OPEN" } }),
+      db.user.findMany({
+        where: { role: "PROFESSIONAL", status: "ACTIVE" },
+        select: { id: true, fullName: true },
+        orderBy: { fullName: "asc" },
+      }),
+    ]);
+
+  return { patientCount, unclaimedCount, openReferrals, professionals };
+}

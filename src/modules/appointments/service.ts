@@ -668,3 +668,24 @@ export async function transitionAppointment(
 
   return { appointment };
 }
+
+export async function getProfessionalDashboardMetrics(actor: ActorContext) {
+  assertAuthorized(actor, "appointment:manage");
+
+  const [openSlots, activePrescriptions, activeQueueCount] = await Promise.all([
+    db.availabilitySlot.count({
+      where: { professionalId: actor.userId, isBooked: false },
+    }),
+    db.prescription.count({
+      where: { professionalId: actor.userId, status: "ACTIVE" },
+    }),
+    db.appointment.count({
+      where: {
+        professionalId: actor.userId,
+        status: { in: ["REQUESTED", "CONFIRMED", "IN_PROGRESS"] },
+      },
+    }),
+  ]);
+
+  return { openSlots, activePrescriptions, activeQueueCount };
+}

@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { ProfessionalSlotsAndAppointments } from "@/components/appointments/professional-slots-and-appointments";
 import { ProfessionalConsultationPanel } from "@/components/consultations/professional-consultation-panel";
 import { getRoleHomePath } from "@/core/auth/routes";
-import { db } from "@/lib/db";
+import { getProfessionalDashboardMetrics } from "@/modules/appointments/service";
 import { requireSession } from "@/modules/auth/session";
 import { listRecentPatientsForStaff } from "@/modules/patients/service";
 
@@ -15,22 +15,13 @@ export default async function ProfessionalWorkspacePage() {
     redirect(getRoleHomePath(session.user.role));
   }
 
-  const [openSlots, activePrescriptions, activeQueueCount, recentPatients] =
-    await Promise.all([
-      db.availabilitySlot.count({
-        where: { professionalId: session.user.userId, isBooked: false },
-      }),
-      db.prescription.count({
-        where: { professionalId: session.user.userId, status: "ACTIVE" },
-      }),
-      db.appointment.count({
-        where: {
-          professionalId: session.user.userId,
-          status: { in: ["REQUESTED", "CONFIRMED", "IN_PROGRESS"] },
-        },
-      }),
-      listRecentPatientsForStaff(session.user, 25),
-    ]);
+  const [
+    { openSlots, activePrescriptions, activeQueueCount },
+    recentPatients,
+  ] = await Promise.all([
+    getProfessionalDashboardMetrics(session.user),
+    listRecentPatientsForStaff(session.user, 25),
+  ]);
 
   return (
     <div className="space-y-6">

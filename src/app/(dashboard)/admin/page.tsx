@@ -4,7 +4,7 @@ import { AdminConsole } from "@/components/admin/admin-console";
 import { ClinicBoardManager } from "@/components/clinic-board/clinic-board-manager";
 import { ResourceEditorPanel } from "@/components/resources/resource-editor-panel";
 import { getRoleHomePath } from "@/core/auth/routes";
-import { db } from "@/lib/db";
+import { getAdminDashboardMetrics } from "@/modules/admin/service";
 import { requireSession } from "@/modules/auth/session";
 
 export const dynamic = "force-dynamic";
@@ -15,11 +15,8 @@ export default async function AdminWorkspacePage() {
     redirect(getRoleHomePath(session.user.role));
   }
 
-  const [activeUsers, activeSessions, totalAudits] = await Promise.all([
-    db.user.count({ where: { status: "ACTIVE" } }),
-    db.session.count({ where: { expiresAt: { gt: new Date() } } }),
-    db.auditLog.count(),
-  ]);
+  const { activeUsers, activeSessions, totalAudits } =
+    await getAdminDashboardMetrics(session.user);
 
   return (
     <div className="space-y-6">
