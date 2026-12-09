@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import * as webpush from "web-push";
 
 const vapidKeys = webpush.generateVAPIDKeys();
@@ -11,47 +11,27 @@ process.env.VAPID_PUBLIC_KEY = vapidKeys.publicKey;
 process.env.VAPID_PRIVATE_KEY = vapidKeys.privateKey;
 process.env.VAPID_SUBJECT = "mailto:admin@barangay-health.local";
 
-const cookieJar = new Map<string, string>();
-
-vi.mock("next/headers", () => ({
-  cookies: async () => ({
-    get(name: string) {
-      const value = cookieJar.get(name);
-      return value !== undefined ? { name, value } : undefined;
-    },
-  }),
-}));
-
 import { db } from "@/lib/db";
-import { hashPassword } from "@/modules/auth/password";
-import { createSession, SESSION_COOKIE_NAME } from "@/modules/auth/session";
 import {
   DELETE as unsubscribePushDelete,
   GET as pushStatusGet,
   POST as subscribePushPost,
 } from "@/app/api/v1/push/subscribe/route";
 import { dispatchDueReminders } from "@/modules/reminders/service";
+import type { NotificationTransport } from "@/modules/notifications/transport";
+import { actAs, getFixturePasswordHash, resetDatabase } from "./harness";
 
 describe("Multi-channel Email (Mailpit) and Web Push reminders integration", () => {
   let citizenId = "";
-
-  async function actAs(userId: string) {
-    cookieJar.clear();
-    const session = await createSession(db, userId);
-    cookieJar.set(SESSION_COOKIE_NAME, session.rawToken);
-  }
 
   beforeAll(async () => {
     await db.$connect();
   });
 
   beforeEach(async () => {
-    cookieJar.clear();
-    await db.$executeRawUnsafe(
-      'TRUNCATE TABLE "AuditLog", "PushSubscription", "Notification", "MedicationDoseLog", "PrescriptionItem", "Prescription", "Consultation", "Referral", "Appointment", "AvailabilitySlot", "Session", "PatientProfile", "User" RESTART IDENTITY CASCADE'
-    );
+    await resetDatabase();
 
-    const passwordHash = await hashPassword("HealthCare123!");
+    const passwordHash = await getFixturePasswordHash();
     const bhw = await db.user.create({
       data: {
         email: "bhw@multi.local",
@@ -183,5 +163,108 @@ describe("Multi-channel Email (Mailpit) and Web Push reminders integration", () 
       })
     );
     expect(unsubRes.status).toBe(200);
+  });
+
+  it("delivers web push via transport seam, handles partial multi-device delivery, and prunes 404/410 subscriptions", async () => {
+    const patient = await db.patientProfile.findUniqueOrThrow({
+      where: { userId: citizenId },
+      select: { id: true },
+    });
+
+    const prof = await db.user.create({
+      data: {
+        email: "prof-push@multi.local",
+        passwordHash: await getFixturePasswordHash(),
+        fullName: "Dr. Push Test",
+        role: "PROFESSIONAL",
+        status: "ACTIVE",
+      },
+      select: { id: true },
+    });
+
+    await db.prescription.create({
+      data: {
+        referenceCode: "RX-2026-990002",
+        patientId: patient.id,
+        professionalId: prof.id,
+        status: "ACTIVE",
+        items: {
+          create: {
+            medicationName: "Amlodipine",
+            dosage: "5mg",
+            frequency: "Once daily",
+            scheduleTimes: ["09:00"],
+            startDate: new Date("2026-12-01T00:00:00.000Z"),
+            reminderEnabled: true,
+          },
+        },
+      },
+    });
+
+    await db.pushSubscription.createMany({
+      data: [
+        {
+          userId: citizenId,
+          endpoint: "https://push.local/active-device",
+          p256dh: "key-active",
+          auth: "auth-active",
+        },
+        {
+          userId: citizenId,
+          endpoint: "https://push.local/gone-device-410",
+          p256dh: "key-gone",
+          auth: "auth-gone",
+        },
+      ],
+    });
+
+    const partialTransport: NotificationTransport = {
+      sendReminderEmail: async () => {},
+      isWebPushConfigured: () => true,
+      sendWebPush: async (sub) => {
+        if (sub.endpoint.endsWith("gone-device-410")) {
+          throw { statusCode: 410 };
+        }
+      },
+    };
+
+    const partialResult = await dispatchDueReminders({
+      now: new Date("2026-12-10T01:02:00.000Z"),
+      channels: ["WEB_PUSH"],
+      transport: partialTransport,
+    });
+
+    expect(partialResult.sentNotifications).toBe(1);
+    expect(partialResult.failedNotifications).toBe(0);
+
+    const remainingAfterPartial = await db.pushSubscription.findMany({
+      where: { userId: citizenId },
+      select: { endpoint: true },
+    });
+    expect(remainingAfterPartial).toEqual([
+      { endpoint: "https://push.local/active-device" },
+    ]);
+
+    const deadOnlyTransport: NotificationTransport = {
+      sendReminderEmail: async () => {},
+      isWebPushConfigured: () => true,
+      sendWebPush: async () => {
+        throw { statusCode: 404 };
+      },
+    };
+
+    const deadResult = await dispatchDueReminders({
+      now: new Date("2026-12-11T01:02:00.000Z"),
+      channels: ["WEB_PUSH"],
+      transport: deadOnlyTransport,
+    });
+
+    expect(deadResult.sentNotifications).toBe(0);
+    expect(deadResult.failedNotifications).toBe(1);
+
+    const remainingAfterDead = await db.pushSubscription.findMany({
+      where: { userId: citizenId },
+    });
+    expect(remainingAfterDead).toHaveLength(0);
   });
 });

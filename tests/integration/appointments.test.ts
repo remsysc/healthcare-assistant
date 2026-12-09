@@ -1,19 +1,5 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-
-const cookieJar = new Map<string, string>();
-
-vi.mock("next/headers", () => ({
-  cookies: async () => ({
-    get(name: string) {
-      const value = cookieJar.get(name);
-      return value !== undefined ? { name, value } : undefined;
-    },
-  }),
-}));
-
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/lib/db";
-import { hashPassword } from "@/modules/auth/password";
-import { createSession, SESSION_COOKIE_NAME } from "@/modules/auth/session";
 import { GET as listSlotsGet, POST as createSlotPost } from "@/app/api/v1/slots/route";
 import {
   DELETE as deleteSlotDelete,
@@ -24,6 +10,7 @@ import {
   POST as createAppointmentPost,
 } from "@/app/api/v1/appointments/route";
 import { PATCH as transitionAppointmentPatch } from "@/app/api/v1/appointments/[id]/transition/route";
+import { actAs, getFixturePasswordHash, resetDatabase } from "./harness";
 
 describe("Availability Slots and Appointment Lifecycle integration", () => {
   let doctorId = "";
@@ -34,23 +21,14 @@ describe("Availability Slots and Appointment Lifecycle integration", () => {
   let patientAId = "";
   let patientBId = "";
 
-  async function actAs(userId: string) {
-    cookieJar.clear();
-    const session = await createSession(db, userId);
-    cookieJar.set(SESSION_COOKIE_NAME, session.rawToken);
-  }
-
   beforeAll(async () => {
     await db.$connect();
   });
 
   beforeEach(async () => {
-    cookieJar.clear();
-    await db.$executeRawUnsafe(
-      'TRUNCATE TABLE "AuditLog", "Notification", "MedicationDoseLog", "PrescriptionItem", "Prescription", "Consultation", "Referral", "Appointment", "AvailabilitySlot", "Session", "PatientProfile", "User" RESTART IDENTITY CASCADE'
-    );
+    await resetDatabase();
 
-    const passwordHash = await hashPassword("HealthCare123!");
+    const passwordHash = await getFixturePasswordHash();
     const doctor = await db.user.create({
       data: {
         email: "doctor@test.local",
@@ -460,5 +438,113 @@ describe("Availability Slots and Appointment Lifecycle integration", () => {
       where: { userId: citizenAId, type: "APPOINTMENT_UPDATE" },
     });
     expect(notificationCount).toBe(1);
+  });
+
+  it("keeps sequential queue numbers across 08:00 AM Manila (00:00 UTC) and prevents double slot release on concurrent cancel", async () => {
+    await actAs(bhwId);
+
+    const earlyRes = await createAppointmentPost(
+      new Request("http://localhost:3000/api/v1/appointments", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          patientId: patientAId,
+          professionalId: doctorId,
+          scheduledAt: "2026-12-09T23:30:00.000Z",
+          isWalkIn: true,
+          reason: "Early Manila clinic check-in",
+        }),
+      })
+    );
+    expect(earlyRes.status).toBe(201);
+    const earlyBody = (await earlyRes.json()) as {
+      appointment: { queueNumber: number };
+    };
+    expect(earlyBody.appointment.queueNumber).toBe(1);
+
+    const laterRes = await createAppointmentPost(
+      new Request("http://localhost:3000/api/v1/appointments", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          patientId: patientBId,
+          professionalId: doctorId,
+          scheduledAt: "2026-12-10T00:30:00.000Z",
+          isWalkIn: true,
+          reason: "After 8AM Manila clinic check-in",
+        }),
+      })
+    );
+    expect(laterRes.status).toBe(201);
+    const laterBody = (await laterRes.json()) as {
+      appointment: { queueNumber: number };
+    };
+    expect(laterBody.appointment.queueNumber).toBe(2);
+
+    await actAs(doctorId);
+    const slotRes = await createSlotPost(
+      new Request("http://localhost:3000/api/v1/slots", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          startTime: "2027-02-01T01:00:00.000Z",
+          endTime: "2027-02-01T02:00:00.000Z",
+          capacity: 1,
+        }),
+      })
+    );
+    expect(slotRes.status).toBe(201);
+    const { slot } = (await slotRes.json()) as { slot: { id: string } };
+
+    await actAs(citizenAId);
+    const bookRes = await createAppointmentPost(
+      new Request("http://localhost:3000/api/v1/appointments", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          slotId: slot.id,
+          reason: "Concurrent cancel race check",
+        }),
+      })
+    );
+    expect(bookRes.status).toBe(201);
+    const { appointment } = (await bookRes.json()) as {
+      appointment: { id: string };
+    };
+
+    const [firstCancel, secondCancel] = await Promise.all([
+      transitionAppointmentPatch(
+        new Request(
+          `http://localhost:3000/api/v1/appointments/${appointment.id}/transition`,
+          {
+            method: "PATCH",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ status: "CANCELLED" }),
+          }
+        ),
+        { params: Promise.resolve({ id: appointment.id }) }
+      ),
+      transitionAppointmentPatch(
+        new Request(
+          `http://localhost:3000/api/v1/appointments/${appointment.id}/transition`,
+          {
+            method: "PATCH",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ status: "CANCELLED" }),
+          }
+        ),
+        { params: Promise.resolve({ id: appointment.id }) }
+      ),
+    ]);
+
+    const statuses = [firstCancel.status, secondCancel.status].sort((a, b) => a - b);
+    expect(statuses).toEqual([200, 422]);
+
+    const slotAfter = await db.availabilitySlot.findUniqueOrThrow({
+      where: { id: slot.id },
+      select: { bookedCount: true, isBooked: true },
+    });
+    expect(slotAfter.bookedCount).toBe(0);
+    expect(slotAfter.isBooked).toBe(false);
   });
 });
