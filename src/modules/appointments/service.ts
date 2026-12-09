@@ -16,7 +16,7 @@ import { db } from "@/lib/db";
 import { createAppointmentNotification } from "@/modules/notifications/service";
 import {
   resolvePatientReadScope,
-  resolveRequiredCitizenPatientId,
+  resolveRequiredPatientTarget,
 } from "@/modules/patients/scope";
 import type {
   CreateAppointmentInput,
@@ -446,17 +446,19 @@ export async function requestAppointment(
   actor: ActorContext,
   input: CreateAppointmentInput
 ) {
-  assertAuthorized(actor, "appointment:request");
-
-  let targetPatientId = input.patientId;
-  if (actor.role === "CITIZEN") {
-    targetPatientId = await resolveRequiredCitizenPatientId(actor, input.patientId, {
-      unlinked: "Link or claim a patient profile before requesting an appointment",
-      foreign: "Citizens can only request appointments for themselves",
-    });
-  } else if (!targetPatientId) {
-    throw new ValidationError("patientId is required when booking on behalf of a patient");
-  }
+  const { patientId: targetPatientId } = await resolveRequiredPatientTarget(
+    actor,
+    "appointment:request",
+    input.patientId,
+    {
+      missingStaffPatientIdMessage:
+        "patientId is required when booking on behalf of a patient",
+      unlinkedCitizenMessage:
+        "Link or claim a patient profile before requesting an appointment",
+      foreignCitizenMessage:
+        "Citizens can only request appointments for themselves",
+    }
+  );
 
   const effectivePriority = actor.role === "CITIZEN" ? "NORMAL" : input.priority;
   const effectiveWalkIn =
