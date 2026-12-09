@@ -1,9 +1,6 @@
-import { type ActorContext } from "@/core/auth/rbac";
+import type { ActorContext } from "@/core/auth/rbac";
 import { transitionDoseStatus } from "@/core/medications/dose-machine";
-import {
-  buildDoseNotificationIdempotencyKey,
-  type ReminderChannel,
-} from "@/core/medications/idempotency";
+import type { ReminderChannel } from "@/core/medications/idempotency";
 import {
   computeAdherenceSummary,
   computeDailyScheduleSlots,
@@ -14,15 +11,16 @@ import {
   formatClinicDate,
 } from "@/core/time/clinic-clock";
 import { db } from "@/lib/db";
-import { sendMedicationReminderEmail } from "@/lib/mailer";
-import { isWebPushConfigured, sendWebPushNotification } from "@/lib/web-push";
-import { recordAuditEvent } from "@/modules/audit/service";
 import { isUniqueConstraintError } from "@/lib/db-errors";
+import { recordAuditEvent } from "@/modules/audit/service";
+import { deliverReminderIntent } from "@/modules/notifications/service";
+import type { NotificationTransport } from "@/modules/notifications/transport";
 import {
   loadAuthorizedPatientRecord,
   resolvePatientReadScope,
   resolveStaffPatientTarget,
 } from "@/modules/patients/scope";
+import { listPushSubscriptionsByUserIds } from "@/modules/push/service";
 import type { LogDoseInput, ScheduleQuery } from "@/modules/reminders/schemas";
 
 export async function getPatientAdherenceMetrics(
@@ -231,6 +229,7 @@ export async function logMedicationDose(
 export async function dispatchDueReminders(options?: {
   now?: Date;
   channels?: ReminderChannel[];
+  transport?: NotificationTransport;
 }) {
   const now = options?.now ?? new Date();
   const channels: ReminderChannel[] = options?.channels ?? [
@@ -332,20 +331,23 @@ export async function dispatchDueReminders(options?: {
           user: {
             select: {
               email: true,
-              pushSubscriptions: {
-                select: {
-                  id: true,
-                  endpoint: true,
-                  p256dh: true,
-                  auth: true,
-                },
-              },
             },
           },
         },
       },
     },
   });
+
+  const userIds = Array.from(
+    new Set(
+      dueLogs
+        .map((dose) => dose.patient.userId)
+        .filter((userId): userId is string => Boolean(userId))
+    )
+  );
+  const subscriptionsByUser = channels.includes("WEB_PUSH")
+    ? await listPushSubscriptionsByUserIds(userIds)
+    : new Map();
 
   let sentNotifications = 0;
   let failedNotifications = 0;
@@ -357,176 +359,37 @@ export async function dispatchDueReminders(options?: {
       continue;
     }
 
-    const snoozeIso =
+    const snoozeUntilIso =
       dose.status === "SNOOZED" && dose.snoozeUntil
         ? dose.snoozeUntil.toISOString()
         : undefined;
 
-    const title = `Medication reminder: ${dose.prescriptionItem.medicationName}`;
-    const body = `Take ${dose.prescriptionItem.medicationName} (${dose.prescriptionItem.dosage}).`;
+    const counts = await deliverReminderIntent(
+      {
+        doseLogId: dose.id,
+        userId,
+        recipientEmail: dose.patient.user?.email ?? null,
+        patientName: dose.patient.fullName,
+        medicationName: dose.prescriptionItem.medicationName,
+        dosage: dose.prescriptionItem.dosage,
+        scheduledFor: dose.scheduledFor,
+        snoozeUntilIso,
+        title: `Medication reminder: ${dose.prescriptionItem.medicationName}`,
+        body: `Take ${dose.prescriptionItem.medicationName} (${dose.prescriptionItem.dosage}).`,
+        payloadJson: {
+          doseLogId: dose.id,
+          scheduledFor: dose.scheduledFor.toISOString(),
+        },
+        pushSubscriptions: subscriptionsByUser.get(userId) ?? [],
+      },
+      channels,
+      now,
+      options?.transport
+    );
 
-    for (const channel of channels) {
-      const idempotencyKey = buildDoseNotificationIdempotencyKey(
-        dose.id,
-        channel,
-        snoozeIso
-      );
-
-      if (channel === "IN_APP") {
-        try {
-          await db.notification.create({
-            data: {
-              userId,
-              type: "MEDICATION_REMINDER",
-              channel,
-              title,
-              body,
-              payloadJson: {
-                doseLogId: dose.id,
-                scheduledFor: dose.scheduledFor.toISOString(),
-              },
-              status: "SENT",
-              idempotencyKey,
-              sentAt: now,
-            },
-          });
-          sentNotifications += 1;
-        } catch (error) {
-          if (isUniqueConstraintError(error, "idempotencyKey")) {
-            skippedDuplicates += 1;
-          } else {
-            throw error;
-          }
-        }
-        continue;
-      }
-
-      if (channel === "EMAIL") {
-        const recipientEmail = dose.patient.user?.email;
-        if (!recipientEmail) {
-          continue;
-        }
-
-        let notificationId: string | null = null;
-        try {
-          const created = await db.notification.create({
-            data: {
-              userId,
-              type: "MEDICATION_REMINDER",
-              channel,
-              title,
-              body,
-              payloadJson: {
-                doseLogId: dose.id,
-                scheduledFor: dose.scheduledFor.toISOString(),
-              },
-              status: "QUEUED",
-              idempotencyKey,
-            },
-            select: { id: true },
-          });
-          notificationId = created.id;
-        } catch (error) {
-          if (isUniqueConstraintError(error, "idempotencyKey")) {
-            skippedDuplicates += 1;
-            continue;
-          }
-          throw error;
-        }
-
-        try {
-          await sendMedicationReminderEmail({
-            to: recipientEmail,
-            patientName: dose.patient.fullName,
-            medicationName: dose.prescriptionItem.medicationName,
-            dosage: dose.prescriptionItem.dosage,
-            scheduledFor: dose.scheduledFor,
-          });
-          await db.notification.update({
-            where: { id: notificationId },
-            data: { status: "SENT", sentAt: new Date() },
-          });
-          sentNotifications += 1;
-        } catch {
-          await db.notification.update({
-            where: { id: notificationId },
-            data: { status: "FAILED" },
-          });
-          failedNotifications += 1;
-        }
-        continue;
-      }
-
-      if (channel === "WEB_PUSH") {
-        const subscriptions = dose.patient.user?.pushSubscriptions ?? [];
-        if (subscriptions.length === 0 || !isWebPushConfigured()) {
-          continue;
-        }
-
-        let notificationId: string | null = null;
-        try {
-          const created = await db.notification.create({
-            data: {
-              userId,
-              type: "MEDICATION_REMINDER",
-              channel,
-              title,
-              body,
-              payloadJson: {
-                doseLogId: dose.id,
-                scheduledFor: dose.scheduledFor.toISOString(),
-              },
-              status: "QUEUED",
-              idempotencyKey,
-            },
-            select: { id: true },
-          });
-          notificationId = created.id;
-        } catch (error) {
-          if (isUniqueConstraintError(error, "idempotencyKey")) {
-            skippedDuplicates += 1;
-            continue;
-          }
-          throw error;
-        }
-
-        let anySuccess = false;
-        for (const sub of subscriptions) {
-          try {
-            await sendWebPushNotification(sub, {
-              title,
-              body,
-              url: "/citizen#schedule",
-            });
-            anySuccess = true;
-          } catch (error) {
-            const statusCode =
-              typeof error === "object" &&
-              error !== null &&
-              "statusCode" in error
-                ? Number((error as { statusCode?: unknown }).statusCode)
-                : 0;
-            if (statusCode === 404 || statusCode === 410) {
-              await db.pushSubscription.deleteMany({ where: { id: sub.id } });
-            }
-          }
-        }
-
-        if (anySuccess) {
-          await db.notification.update({
-            where: { id: notificationId },
-            data: { status: "SENT", sentAt: new Date() },
-          });
-          sentNotifications += 1;
-        } else {
-          await db.notification.update({
-            where: { id: notificationId },
-            data: { status: "FAILED" },
-          });
-          failedNotifications += 1;
-        }
-      }
-    }
+    sentNotifications += counts.sentNotifications;
+    failedNotifications += counts.failedNotifications;
+    skippedDuplicates += counts.skippedDuplicates;
   }
 
   await recordAuditEvent(db, {
