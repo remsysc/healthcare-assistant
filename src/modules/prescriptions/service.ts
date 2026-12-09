@@ -1,5 +1,9 @@
 import QRCode from "qrcode";
-import { assertAuthorized, type ActorContext } from "@/core/auth/rbac";
+import {
+  assertAuthorized,
+  assertRoleAuthorized,
+  type ActorContext,
+} from "@/core/auth/rbac";
 import { NotFoundError, ValidationError } from "@/core/errors";
 import {
   isValidPrescriptionReferenceCode,
@@ -9,7 +13,10 @@ import { db } from "@/lib/db";
 import { getEnv } from "@/lib/env";
 import { buildPrescriptionPdf } from "@/lib/pdf";
 import { recordAuditEvent } from "@/modules/audit/service";
-import { resolvePatientReadScope } from "@/modules/patients/scope";
+import {
+  loadAuthorizedPatientRecord,
+  resolvePatientReadScope,
+} from "@/modules/patients/scope";
 import type {
   ListPrescriptionsQuery,
   UpdatePrescriptionInput,
@@ -95,20 +102,17 @@ export async function getPrescriptionById(
   prescriptionId: string,
   meta: { ipAddress: string | null }
 ) {
-  if (actor.role !== "CITIZEN") {
-    assertAuthorized(actor, "prescription:read");
-  }
-
-  const prescription = await db.prescription.findUnique({
-    where: { id: prescriptionId },
-    select: PRESCRIPTION_SELECT,
+  const prescription = await loadAuthorizedPatientRecord({
+    actor,
+    action: "prescription:read",
+    notFoundMessage: "Prescription not found",
+    getOwnerUserId: (item) => item.patient.userId,
+    load: () =>
+      db.prescription.findUnique({
+        where: { id: prescriptionId },
+        select: PRESCRIPTION_SELECT,
+      }),
   });
-
-  if (!prescription) {
-    throw new NotFoundError("Prescription not found");
-  }
-
-  assertAuthorized(actor, "prescription:read", prescription.patient.userId);
 
   await recordAuditEvent(db, {
     actorId: actor.userId,
@@ -131,25 +135,24 @@ export async function verifyPrescriptionByReferenceCode(
   rawReferenceCode: string,
   meta: { ipAddress: string | null }
 ) {
-  if (actor.role !== "CITIZEN") {
-    assertAuthorized(actor, "prescription:verify");
-  }
+  assertRoleAuthorized(actor, "prescription:verify");
 
   const referenceCode = normalizePrescriptionReferenceCode(rawReferenceCode);
   if (!isValidPrescriptionReferenceCode(referenceCode)) {
     throw new ValidationError("Reference code must match RX-YYYY-NNNNNN");
   }
 
-  const prescription = await db.prescription.findUnique({
-    where: { referenceCode },
-    select: PRESCRIPTION_SELECT,
+  const prescription = await loadAuthorizedPatientRecord({
+    actor,
+    action: "prescription:verify",
+    notFoundMessage: "Prescription not found",
+    getOwnerUserId: (item) => item.patient.userId,
+    load: () =>
+      db.prescription.findUnique({
+        where: { referenceCode },
+        select: PRESCRIPTION_SELECT,
+      }),
   });
-
-  if (!prescription) {
-    throw new NotFoundError("Prescription not found");
-  }
-
-  assertAuthorized(actor, "prescription:verify", prescription.patient.userId);
 
   await recordAuditEvent(db, {
     actorId: actor.userId,
@@ -192,18 +195,17 @@ export async function exportPrescriptionPdf(
   referenceCode: string;
   bytes: Uint8Array;
 }> {
-  if (actor.role !== "CITIZEN") {
-    assertAuthorized(actor, "prescription:pdf");
-  }
-
-  const prescription = await db.prescription.findUnique({
-    where: { id: prescriptionId },
-    select: PRESCRIPTION_SELECT,
+  const prescription = await loadAuthorizedPatientRecord({
+    actor,
+    action: "prescription:pdf",
+    notFoundMessage: "Prescription not found",
+    getOwnerUserId: (item) => item.patient.userId,
+    load: () =>
+      db.prescription.findUnique({
+        where: { id: prescriptionId },
+        select: PRESCRIPTION_SELECT,
+      }),
   });
-
-  if (!prescription) {
-    throw new NotFoundError("Prescription not found");
-  }
 
   assertAuthorized(actor, "prescription:pdf", prescription.patient.userId);
 

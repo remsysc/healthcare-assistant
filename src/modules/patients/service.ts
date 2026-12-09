@@ -9,6 +9,7 @@ import {
 import { db } from "@/lib/db";
 import { recordAuditEvent } from "@/modules/audit/service";
 import { hashPassword, verifyPassword } from "@/modules/auth/password";
+import { loadAuthorizedPatientRecord } from "@/modules/patients/scope";
 import { getPatientAdherenceMetrics } from "@/modules/reminders/service";
 import {
   generateClaimCode,
@@ -117,34 +118,31 @@ export async function getPatientDetail(
   patientId: string,
   meta: PatientRequestMeta
 ): Promise<PatientDetailResult> {
-  if (actor.role !== "CITIZEN") {
-    assertAuthorized(actor, "patient:read");
-  }
-
-  const record = await db.patientProfile.findUnique({
-    where: { id: patientId },
-    select: {
-      ...PUBLIC_PATIENT_SELECT,
-      consultations: {
-        orderBy: { createdAt: "desc" },
-        select: PATIENT_DETAIL_CONSULTATION_SELECT,
-      },
-      prescriptions: {
-        orderBy: { issuedAt: "desc" },
-        select: PATIENT_DETAIL_PRESCRIPTION_SELECT,
-      },
-      referrals: {
-        orderBy: { createdAt: "desc" },
-        select: PATIENT_DETAIL_REFERRAL_SELECT,
-      },
-    },
+  const record = await loadAuthorizedPatientRecord({
+    actor,
+    action: "patient:read",
+    notFoundMessage: "Patient profile not found",
+    getOwnerUserId: (item) => item.userId,
+    load: () =>
+      db.patientProfile.findUnique({
+        where: { id: patientId },
+        select: {
+          ...PUBLIC_PATIENT_SELECT,
+          consultations: {
+            orderBy: { createdAt: "desc" },
+            select: PATIENT_DETAIL_CONSULTATION_SELECT,
+          },
+          prescriptions: {
+            orderBy: { issuedAt: "desc" },
+            select: PATIENT_DETAIL_PRESCRIPTION_SELECT,
+          },
+          referrals: {
+            orderBy: { createdAt: "desc" },
+            select: PATIENT_DETAIL_REFERRAL_SELECT,
+          },
+        },
+      }),
   });
-
-  if (!record) {
-    throw new NotFoundError("Patient profile not found");
-  }
-
-  assertAuthorized(actor, "patient:read", record.userId);
 
   const { consultations, prescriptions, referrals, ...patient } = record;
 
@@ -225,20 +223,17 @@ export async function updatePatientProfile(
     ? "patient:update_clinical"
     : "patient:update_contact";
 
-  if (actor.role !== "CITIZEN" || requiredAction === "patient:update_clinical") {
-    assertAuthorized(actor, requiredAction);
-  }
-
-  const existing = await db.patientProfile.findUnique({
-    where: { id: patientId },
-    select: { id: true, userId: true, patientCode: true },
+  const existing = await loadAuthorizedPatientRecord({
+    actor,
+    action: requiredAction,
+    notFoundMessage: "Patient profile not found",
+    getOwnerUserId: (item) => item.userId,
+    load: () =>
+      db.patientProfile.findUnique({
+        where: { id: patientId },
+        select: { id: true, userId: true, patientCode: true },
+      }),
   });
-
-  if (!existing) {
-    throw new NotFoundError("Patient profile not found");
-  }
-
-  assertAuthorized(actor, requiredAction, existing.userId);
 
   const updateData = buildUpdateData(input);
   const updatedFields = Object.keys(updateData);

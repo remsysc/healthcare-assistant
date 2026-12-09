@@ -145,17 +145,34 @@ const OWNERSHIP_REQUIRED_FOR_CITIZEN: ReadonlySet<PermissionAction> = new Set([
   "dose:log_own",
 ]);
 
-export function canPerformAction(
+export function canRolePerformAction(
   actor: ActorContext,
-  action: PermissionAction,
-  targetOwnerUserId?: string | null
+  action: PermissionAction
 ): boolean {
   if (actor.status !== "ACTIVE") {
     return false;
   }
 
-  const allowed = ROLE_ACTIONS[actor.role];
-  if (!allowed.has(action)) {
+  return ROLE_ACTIONS[actor.role].has(action);
+}
+
+export function assertRoleAuthorized(
+  actor: ActorContext,
+  action: PermissionAction
+): void {
+  if (!canRolePerformAction(actor, action)) {
+    throw new ForbiddenError(
+      `Role ${actor.role} is not authorized to perform ${action}`
+    );
+  }
+}
+
+export function canPerformAction(
+  actor: ActorContext,
+  action: PermissionAction,
+  targetOwnerUserId?: string | null
+): boolean {
+  if (!canRolePerformAction(actor, action)) {
     return false;
   }
 

@@ -1,5 +1,4 @@
-import { assertAuthorized, type ActorContext } from "@/core/auth/rbac";
-import { NotFoundError, ValidationError } from "@/core/errors";
+import { type ActorContext } from "@/core/auth/rbac";
 import { transitionDoseStatus } from "@/core/medications/dose-machine";
 import {
   buildDoseNotificationIdempotencyKey,
@@ -17,7 +16,11 @@ import { sendMedicationReminderEmail } from "@/lib/mailer";
 import { isWebPushConfigured, sendWebPushNotification } from "@/lib/web-push";
 import { recordAuditEvent } from "@/modules/audit/service";
 import { isUniqueConstraintError } from "@/modules/patients/code-generator";
-import { resolvePatientReadScope } from "@/modules/patients/scope";
+import {
+  loadAuthorizedPatientRecord,
+  resolvePatientReadScope,
+  resolveStaffPatientTarget,
+} from "@/modules/patients/scope";
 import type { LogDoseInput, ScheduleQuery } from "@/modules/reminders/schemas";
 
 export async function getPatientAdherenceMetrics(
@@ -69,24 +72,16 @@ export async function getMedicationSchedule(
   if (scope.kind === "citizen") {
     targetPatientId = scope.patientId;
   } else {
-    if (!scope.patientId) {
-      throw new ValidationError("patientId query parameter is required for staff");
-    }
-    const patient = await db.patientProfile.findUnique({
-      where: { id: query.patientId },
-      select: { id: true },
+    targetPatientId = await resolveStaffPatientTarget(scope.patientId, {
+      missingMessage: "patientId query parameter is required for staff",
     });
-    if (!patient) {
-      throw new NotFoundError("Patient profile not found");
-    }
-    targetPatientId = patient.id;
 
     await recordAuditEvent(db, {
       actorId: actor.userId,
       actorRole: actor.role,
       action: "ADHERENCE_SUMMARY_VIEWED",
       resourceType: "PatientProfile",
-      resourceId: patient.id,
+      resourceId: targetPatientId,
       metadata: { date: clinicDate },
       ipAddress: meta.ipAddress,
     });
@@ -175,25 +170,26 @@ export async function logMedicationDose(
   doseId: string,
   input: LogDoseInput
 ) {
-  const existing = await db.medicationDoseLog.findUnique({
-    where: { id: doseId },
-    select: {
-      id: true,
-      patientId: true,
-      status: true,
-      patient: {
+  const existing = await loadAuthorizedPatientRecord({
+    actor,
+    action: "dose:log_own",
+    notFoundMessage: "Medication dose log not found",
+    getOwnerUserId: (item) => item.patient.userId,
+    load: () =>
+      db.medicationDoseLog.findUnique({
+        where: { id: doseId },
         select: {
-          userId: true,
+          id: true,
+          patientId: true,
+          status: true,
+          patient: {
+            select: {
+              userId: true,
+            },
+          },
         },
-      },
-    },
+      }),
   });
-
-  if (!existing) {
-    throw new NotFoundError("Medication dose log not found");
-  }
-
-  assertAuthorized(actor, "dose:log_own", existing.patient.userId);
 
   const now = new Date();
   const snoozeUntil =

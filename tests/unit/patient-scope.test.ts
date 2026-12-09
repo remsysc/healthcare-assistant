@@ -1,20 +1,10 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ForbiddenError, ValidationError } from "@/core/errors";
-
-const findUniqueMock = vi.fn();
-
-vi.mock("@/lib/db", () => ({
-  db: {
-    patientProfile: {
-      findUnique: (...args: unknown[]) => findUniqueMock(...args),
-    },
-  },
-}));
-
+import { describe, expect, it } from "vitest";
 import {
-  resolvePatientReadScope,
-  resolveRequiredCitizenPatientId,
-} from "@/modules/patients/scope";
+  evaluatePatientReadScope,
+  evaluateRequiredCitizenPatientId,
+} from "@/core/auth/patient-scope";
+import { assertRoleAuthorized, canRolePerformAction } from "@/core/auth/rbac";
+import { ForbiddenError, ValidationError } from "@/core/errors";
 
 const CITIZEN = {
   userId: "user-citizen-1",
@@ -28,72 +18,95 @@ const BHW = {
   status: "ACTIVE" as const,
 };
 
-describe("resolvePatientReadScope", () => {
-  beforeEach(() => {
-    findUniqueMock.mockReset();
-  });
+const DEACTIVATED_CITIZEN = {
+  userId: "user-citizen-2",
+  role: "CITIZEN" as const,
+  status: "DEACTIVATED" as const,
+};
 
-  it("rejects an unlinked citizen querying a foreign patientId with ForbiddenError", async () => {
-    findUniqueMock.mockResolvedValueOnce(null);
-
-    await expect(
-      resolvePatientReadScope(CITIZEN, "appointment:read", "foreign-patient-id")
-    ).rejects.toBeInstanceOf(ForbiddenError);
-  });
-
-  it("returns unlinked-citizen when an unlinked citizen omits patientId", async () => {
-    findUniqueMock.mockResolvedValueOnce(null);
-
-    const scope = await resolvePatientReadScope(CITIZEN, "appointment:read");
-    expect(scope).toEqual({ kind: "unlinked-citizen" });
-  });
-
-  it("rejects a linked citizen querying another patientId with ForbiddenError", async () => {
-    findUniqueMock.mockResolvedValueOnce({
-      id: "patient-1",
-      userId: CITIZEN.userId,
-    });
-
-    await expect(
-      resolvePatientReadScope(CITIZEN, "prescription:read", "patient-2")
-    ).rejects.toBeInstanceOf(ForbiddenError);
-  });
-
-  it("scopes a linked citizen to their own patientId", async () => {
-    findUniqueMock.mockResolvedValueOnce({
-      id: "patient-1",
-      userId: CITIZEN.userId,
-    });
-
-    const scope = await resolvePatientReadScope(CITIZEN, "referral:read");
-    expect(scope).toEqual({ kind: "citizen", patientId: "patient-1" });
-  });
-
-  it("passes requested patientId through for authorized staff", async () => {
-    const scope = await resolvePatientReadScope(BHW, "consultation:read", "patient-9");
-    expect(scope).toEqual({ kind: "staff", patientId: "patient-9" });
-    expect(findUniqueMock).not.toHaveBeenCalled();
+describe("role capability checks", () => {
+  it("checks role capabilities without ownership and rejects deactivated actors", () => {
+    expect(canRolePerformAction(CITIZEN, "dose:log_own")).toBe(true);
+    expect(canRolePerformAction(BHW, "dose:log_own")).toBe(false);
+    expect(canRolePerformAction(DEACTIVATED_CITIZEN, "patient:read")).toBe(false);
+    expect(() =>
+      assertRoleAuthorized(DEACTIVATED_CITIZEN, "prescription:read")
+    ).toThrow(ForbiddenError);
   });
 });
 
-describe("resolveRequiredCitizenPatientId", () => {
-  beforeEach(() => {
-    findUniqueMock.mockReset();
+describe("evaluatePatientReadScope", () => {
+  it("rejects an unlinked citizen querying a foreign patientId with ForbiddenError", () => {
+    expect(() =>
+      evaluatePatientReadScope(
+        CITIZEN,
+        "appointment:read",
+        null,
+        "foreign-patient-id"
+      )
+    ).toThrow(ForbiddenError);
   });
 
-  it("throws ValidationError when citizen has no linked profile", async () => {
-    findUniqueMock.mockResolvedValueOnce(null);
+  it("returns unlinked-citizen when an unlinked citizen omits patientId", () => {
+    const scope = evaluatePatientReadScope(CITIZEN, "appointment:read", null);
+    expect(scope).toEqual({ kind: "unlinked-citizen" });
+  });
 
-    await expect(resolveRequiredCitizenPatientId(CITIZEN)).rejects.toBeInstanceOf(
+  it("rejects a linked citizen querying another patientId with ForbiddenError", () => {
+    expect(() =>
+      evaluatePatientReadScope(
+        CITIZEN,
+        "prescription:read",
+        { id: "patient-1", userId: CITIZEN.userId },
+        "patient-2"
+      )
+    ).toThrow(ForbiddenError);
+  });
+
+  it("scopes a linked citizen to their own patientId", () => {
+    const scope = evaluatePatientReadScope(CITIZEN, "referral:read", {
+      id: "patient-1",
+      userId: CITIZEN.userId,
+    });
+    expect(scope).toEqual({ kind: "citizen", patientId: "patient-1" });
+  });
+
+  it("passes requested patientId through for authorized staff", () => {
+    const scope = evaluatePatientReadScope(
+      BHW,
+      "consultation:read",
+      null,
+      "patient-9"
+    );
+    expect(scope).toEqual({ kind: "staff", patientId: "patient-9" });
+  });
+
+  it("rejects deactivated actors before inspecting profile", () => {
+    expect(() =>
+      evaluatePatientReadScope(DEACTIVATED_CITIZEN, "patient:read", {
+        id: "patient-2",
+        userId: DEACTIVATED_CITIZEN.userId,
+      })
+    ).toThrow(ForbiddenError);
+  });
+});
+
+describe("evaluateRequiredCitizenPatientId", () => {
+  it("throws ValidationError when citizen has no linked profile", () => {
+    expect(() => evaluateRequiredCitizenPatientId(CITIZEN, null)).toThrow(
       ValidationError
     );
   });
 
-  it("throws ForbiddenError when citizen passes a foreign patientId", async () => {
-    findUniqueMock.mockResolvedValueOnce({ id: "patient-1" });
+  it("throws ForbiddenError when citizen passes a foreign patientId", () => {
+    expect(() =>
+      evaluateRequiredCitizenPatientId(CITIZEN, "patient-1", "patient-2")
+    ).toThrow(ForbiddenError);
+  });
 
-    await expect(
-      resolveRequiredCitizenPatientId(CITIZEN, "patient-2")
-    ).rejects.toBeInstanceOf(ForbiddenError);
+  it("returns own patientId for active linked citizen", () => {
+    expect(evaluateRequiredCitizenPatientId(CITIZEN, "patient-1")).toBe(
+      "patient-1"
+    );
   });
 });
