@@ -48,6 +48,59 @@ export async function subscribePush(
   return { subscription };
 }
 
+export interface PushSubscriptionRecord {
+  id: string;
+  userId: string;
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+}
+
+export async function listPushSubscriptionsByUserIds(
+  userIds: string[]
+): Promise<Map<string, PushSubscriptionRecord[]>> {
+  const map = new Map<string, PushSubscriptionRecord[]>();
+  if (userIds.length === 0) {
+    return map;
+  }
+
+  const rows = await db.pushSubscription.findMany({
+    where: { userId: { in: userIds } },
+    select: {
+      id: true,
+      userId: true,
+      endpoint: true,
+      p256dh: true,
+      auth: true,
+    },
+  });
+
+  for (const row of rows) {
+    const existing = map.get(row.userId);
+    if (existing) {
+      existing.push(row);
+    } else {
+      map.set(row.userId, [row]);
+    }
+  }
+
+  return map;
+}
+
+export async function prunePushSubscriptions(
+  subscriptionIds: string[]
+): Promise<number> {
+  if (subscriptionIds.length === 0) {
+    return 0;
+  }
+
+  const deleted = await db.pushSubscription.deleteMany({
+    where: { id: { in: subscriptionIds } },
+  });
+
+  return deleted.count;
+}
+
 export async function unsubscribePush(
   actor: ActorContext,
   input: UnsubscribePushInput

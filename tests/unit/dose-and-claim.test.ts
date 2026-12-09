@@ -1,10 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ConflictError, InvalidTransitionError, ValidationError } from "@/core/errors";
 import { transitionDoseStatus } from "@/core/medications/dose-machine";
-import {
-  buildDoseNotificationIdempotencyKey,
-  calculateAdherenceRate,
-} from "@/core/medications/idempotency";
+import { buildDoseNotificationIdempotencyKey } from "@/core/medications/idempotency";
 import {
   assertCanIssueClaimCode,
   assertPatientClaimable,
@@ -44,16 +41,13 @@ describe("Medication dose lifecycle and idempotency", () => {
     );
   });
 
-  it("builds deterministic notification idempotency keys and calculates adherence", () => {
+  it("builds deterministic notification idempotency keys", () => {
     expect(buildDoseNotificationIdempotencyKey("dose-1", "IN_APP")).toBe(
       "dose:dose-1:IN_APP:initial"
     );
     expect(
       buildDoseNotificationIdempotencyKey("dose-1", "EMAIL", "2026-12-02T08:30:00.000Z")
     ).toBe("dose:dose-1:EMAIL:snooze:2026-12-02T08:30:00.000Z");
-
-    expect(calculateAdherenceRate(0, 0)).toBe(100);
-    expect(calculateAdherenceRate(7, 10)).toBe(70);
   });
 });
 

@@ -10,14 +10,3 @@ export function buildDoseNotificationIdempotencyKey(
   }
   return `dose:${doseLogId}:${channel}:initial`;
 }
-
-export function calculateAdherenceRate(
-  takenCount: number,
-  totalResolvedOrDueCount: number
-): number {
-  if (totalResolvedOrDueCount <= 0) {
-    return 100;
-  }
-  const clampedTaken = Math.max(0, Math.min(takenCount, totalResolvedOrDueCount));
-  return Math.round((clampedTaken / totalResolvedOrDueCount) * 100);
-}
