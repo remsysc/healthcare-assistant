@@ -15,7 +15,7 @@ import { db } from "@/lib/db";
 import { sendMedicationReminderEmail } from "@/lib/mailer";
 import { isWebPushConfigured, sendWebPushNotification } from "@/lib/web-push";
 import { recordAuditEvent } from "@/modules/audit/service";
-import { isUniqueConstraintError } from "@/modules/patients/code-generator";
+import { isUniqueConstraintError } from "@/lib/db-errors";
 import {
   loadAuthorizedPatientRecord,
   resolvePatientReadScope,

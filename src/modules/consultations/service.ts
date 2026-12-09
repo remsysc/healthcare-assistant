@@ -2,10 +2,13 @@ import { transitionAppointmentStatus } from "@/core/appointments/state-machine";
 import { assertAuthorized, type ActorContext } from "@/core/auth/rbac";
 import { ConflictError, NotFoundError, ValidationError } from "@/core/errors";
 import { db } from "@/lib/db";
+import { isUniqueConstraintError } from "@/lib/db-errors";
 import { recordAuditEvent } from "@/modules/audit/service";
-import { isUniqueConstraintError } from "@/modules/patients/code-generator";
 import { resolvePatientReadScope } from "@/modules/patients/scope";
-import { generateNextPrescriptionReferenceCode } from "@/modules/prescriptions/code-generator";
+import {
+  issuePrescriptionInTx,
+  withPrescriptionReferenceRetry,
+} from "@/modules/prescriptions/service";
 import type {
   CreateConsultationInput,
   ListConsultationsQuery,
@@ -79,7 +82,8 @@ export async function createConsultation(
   const now = new Date();
 
   try {
-    const result = await db.$transaction(async (tx) => {
+    const result = await withPrescriptionReferenceRetry(() =>
+      db.$transaction(async (tx) => {
       const patient = await tx.patientProfile.findUnique({
         where: { id: input.patientId },
         select: { id: true, patientCode: true },
@@ -157,45 +161,17 @@ export async function createConsultation(
       });
 
       if (input.prescription) {
-        const referenceCode = await generateNextPrescriptionReferenceCode(tx, now);
-        const createdRx = await tx.prescription.create({
-          data: {
-            referenceCode,
-            consultationId: consultation.id,
-            patientId: patient.id,
-            professionalId: actor.userId,
-            status: "ACTIVE",
-            expiresAt: input.prescription.expiresAt ?? null,
-            notes: input.prescription.notes ?? null,
-            items: {
-              create: input.prescription.items.map((item) => ({
-                medicationName: item.medicationName,
-                dosage: item.dosage,
-                frequency: item.frequency,
-                scheduleTimes: item.scheduleTimes,
-                startDate: item.startDate,
-                endDate: item.endDate ?? null,
-                instructions: item.instructions ?? null,
-                reminderEnabled: item.reminderEnabled,
-              })),
-            },
-          },
-          select: { id: true, referenceCode: true },
-        });
-
-        await recordAuditEvent(tx, {
-          actorId: actor.userId,
-          actorRole: actor.role,
-          action: "PRESCRIPTION_ISSUED",
-          resourceType: "Prescription",
-          resourceId: createdRx.id,
-          metadata: {
-            referenceCode: createdRx.referenceCode,
-            patientId: patient.id,
-            patientCode: patient.patientCode,
-            itemCount: input.prescription.items.length,
-          },
+        await issuePrescriptionInTx(tx, {
+          consultationId: consultation.id,
+          patientId: patient.id,
+          patientCode: patient.patientCode,
+          professionalId: actor.userId,
+          actor,
+          expiresAt: input.prescription.expiresAt,
+          notes: input.prescription.notes,
+          items: input.prescription.items,
           ipAddress: meta.ipAddress,
+          now,
         });
       }
 
@@ -203,7 +179,8 @@ export async function createConsultation(
         where: { id: consultation.id },
         select: CONSULTATION_SELECT,
       });
-    });
+    })
+    );
 
     return { consultation: result };
   } catch (error) {

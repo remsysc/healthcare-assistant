@@ -1,3 +1,4 @@
+import type { Prisma } from "@prisma/client";
 import QRCode from "qrcode";
 import {
   assertAuthorized,
@@ -6,10 +7,12 @@ import {
 } from "@/core/auth/rbac";
 import { NotFoundError, ValidationError } from "@/core/errors";
 import {
+  formatPrescriptionReferenceCode,
   isValidPrescriptionReferenceCode,
   normalizePrescriptionReferenceCode,
 } from "@/core/prescriptions/reference-code";
 import { db } from "@/lib/db";
+import { withUniqueConstraintRetry } from "@/lib/db-errors";
 import { getEnv } from "@/lib/env";
 import { buildPrescriptionPdf } from "@/lib/pdf";
 import { recordAuditEvent } from "@/modules/audit/service";
@@ -64,6 +67,112 @@ const PRESCRIPTION_SELECT = {
     },
   },
 } as const;
+
+const MAX_PRESCRIPTION_REFERENCE_RETRIES = 3;
+
+async function generateNextPrescriptionReferenceCode(
+  tx: Prisma.TransactionClient,
+  now: Date
+): Promise<string> {
+  const year = now.getUTCFullYear();
+  const prefix = `RX-${year}-`;
+  const latest = await tx.prescription.findFirst({
+    where: { referenceCode: { startsWith: prefix } },
+    orderBy: { referenceCode: "desc" },
+    select: { referenceCode: true },
+  });
+
+  if (!latest) {
+    return formatPrescriptionReferenceCode(year, 1);
+  }
+
+  const suffix = Number(latest.referenceCode.slice(prefix.length));
+  const nextSequence = Number.isInteger(suffix) && suffix >= 1 ? suffix + 1 : 1;
+  return formatPrescriptionReferenceCode(year, nextSequence);
+}
+
+export function withPrescriptionReferenceRetry<T>(
+  operation: () => Promise<T>
+): Promise<T> {
+  return withUniqueConstraintRetry(
+    {
+      field: "referenceCode",
+      maxAttempts: MAX_PRESCRIPTION_REFERENCE_RETRIES,
+      exhaustedMessage: "Unable to allocate a unique prescription reference code",
+    },
+    operation
+  );
+}
+
+export interface IssuePrescriptionTxInput {
+  consultationId: string;
+  patientId: string;
+  patientCode: string;
+  professionalId: string;
+  actor: ActorContext;
+  notes?: string | null;
+  expiresAt?: Date | null;
+  items: Array<{
+    medicationName: string;
+    dosage: string;
+    frequency: string;
+    scheduleTimes: string[];
+    startDate: Date;
+    endDate?: Date | null;
+    instructions?: string | null;
+    reminderEnabled?: boolean;
+  }>;
+  ipAddress: string | null;
+  now: Date;
+}
+
+export async function issuePrescriptionInTx(
+  tx: Prisma.TransactionClient,
+  input: IssuePrescriptionTxInput
+) {
+  const referenceCode = await generateNextPrescriptionReferenceCode(tx, input.now);
+  const createdRx = await tx.prescription.create({
+    data: {
+      referenceCode,
+      consultationId: input.consultationId,
+      patientId: input.patientId,
+      professionalId: input.professionalId,
+      status: "ACTIVE",
+      expiresAt: input.expiresAt ?? null,
+      notes: input.notes ?? null,
+      items: {
+        create: input.items.map((item) => ({
+          medicationName: item.medicationName,
+          dosage: item.dosage,
+          frequency: item.frequency,
+          scheduleTimes: item.scheduleTimes,
+          startDate: item.startDate,
+          endDate: item.endDate ?? null,
+          instructions: item.instructions ?? null,
+          reminderEnabled: item.reminderEnabled ?? true,
+        })),
+      },
+    },
+    select: { id: true, referenceCode: true },
+  });
+
+  await recordAuditEvent(tx, {
+    actorId: input.actor.userId,
+    actorRole: input.actor.role,
+    action: "PRESCRIPTION_ISSUED",
+    resourceType: "Prescription",
+    resourceId: createdRx.id,
+    metadata: {
+      referenceCode: createdRx.referenceCode,
+      patientId: input.patientId,
+      patientCode: input.patientCode,
+      itemCount: input.items.length,
+    },
+    ipAddress: input.ipAddress,
+  });
+
+  return createdRx;
+}
 
 export async function listPrescriptions(
   actor: ActorContext,

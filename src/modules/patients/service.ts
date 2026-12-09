@@ -1,4 +1,4 @@
-import type { Prisma } from "@prisma/client";
+import type { Prisma, Sex, UserRole } from "@prisma/client";
 import { assertAuthorized, type ActorContext } from "@/core/auth/rbac";
 import { ConflictError, NotFoundError, ValidationError } from "@/core/errors";
 import {
@@ -6,16 +6,14 @@ import {
   assertPatientClaimable,
   computeClaimCodeExpiry,
 } from "@/core/patients/claim-policy";
+import { formatPatientCode } from "@/core/patients/patient-code";
 import { db } from "@/lib/db";
+import { isUniqueConstraintError, withUniqueConstraintRetry } from "@/lib/db-errors";
 import { recordAuditEvent } from "@/modules/audit/service";
 import { hashPassword, verifyPassword } from "@/modules/auth/password";
 import { loadAuthorizedPatientRecord } from "@/modules/patients/scope";
 import { getPatientAdherenceMetrics } from "@/modules/reminders/service";
-import {
-  generateClaimCode,
-  generateNextPatientCode,
-  isUniqueConstraintError,
-} from "@/modules/patients/code-generator";
+import { generateClaimCode } from "@/modules/patients/code-generator";
 import {
   PATIENT_CLINICAL_FIELDS,
   type ClaimPatientInput,
@@ -36,6 +34,102 @@ import {
 
 const MAX_PATIENT_CODE_RETRIES = 3;
 
+async function generateNextPatientCode(
+  tx: Prisma.TransactionClient,
+  now: Date
+): Promise<string> {
+  const year = now.getUTCFullYear();
+  const prefix = `BHC-${year}-`;
+  const latest = await tx.patientProfile.findFirst({
+    where: { patientCode: { startsWith: prefix } },
+    orderBy: { patientCode: "desc" },
+    select: { patientCode: true },
+  });
+
+  if (!latest) {
+    return formatPatientCode(year, 1);
+  }
+
+  const suffix = Number(latest.patientCode.slice(prefix.length));
+  const nextSequence = Number.isInteger(suffix) && suffix >= 1 ? suffix + 1 : 1;
+  return formatPatientCode(year, nextSequence);
+}
+
+export function withPatientCodeRetry<T>(operation: () => Promise<T>): Promise<T> {
+  return withUniqueConstraintRetry(
+    {
+      field: "patientCode",
+      maxAttempts: MAX_PATIENT_CODE_RETRIES,
+      exhaustedMessage: "Unable to allocate a unique patient code",
+    },
+    operation
+  );
+}
+
+export interface CreatePatientProfileTxInput {
+  userId: string | null;
+  fullName: string;
+  birthDate: Date;
+  sex: Sex;
+  phone?: string | null;
+  address?: string | null;
+  bloodType?: string | null;
+  allergies?: string[];
+  chronicConditions?: string[];
+  emergencyContactName?: string | null;
+  emergencyContactPhone?: string | null;
+  claimCodeHash?: string | null;
+  claimCodeExpiresAt?: Date | null;
+  createdById: string;
+  actorId: string;
+  actorRole: UserRole;
+  auditMetadata: Record<string, unknown>;
+  ipAddress: string | null;
+  now: Date;
+}
+
+export async function createPatientProfileInTx(
+  tx: Prisma.TransactionClient,
+  input: CreatePatientProfileTxInput
+): Promise<PublicPatientProfile> {
+  const patientCode = await generateNextPatientCode(tx, input.now);
+  const created = await tx.patientProfile.create({
+    data: {
+      userId: input.userId,
+      patientCode,
+      fullName: input.fullName,
+      birthDate: input.birthDate,
+      sex: input.sex,
+      phone: input.phone ?? null,
+      address: input.address ?? null,
+      bloodType: input.bloodType ?? null,
+      allergies: input.allergies ?? [],
+      chronicConditions: input.chronicConditions ?? [],
+      emergencyContactName: input.emergencyContactName ?? null,
+      emergencyContactPhone: input.emergencyContactPhone ?? null,
+      claimCodeHash: input.claimCodeHash ?? null,
+      claimCodeExpiresAt: input.claimCodeExpiresAt ?? null,
+      createdById: input.createdById,
+    },
+    select: PUBLIC_PATIENT_SELECT,
+  });
+
+  await recordAuditEvent(tx, {
+    actorId: input.actorId,
+    actorRole: input.actorRole,
+    action: "PATIENT_CREATED",
+    resourceType: "PatientProfile",
+    resourceId: created.id,
+    metadata: {
+      patientCode: created.patientCode,
+      ...input.auditMetadata,
+    },
+    ipAddress: input.ipAddress,
+  });
+
+  return created;
+}
+
 export async function createWalkInPatient(
   actor: ActorContext,
   input: CreateWalkInPatientInput,
@@ -48,69 +142,49 @@ export async function createWalkInPatient(
   const now = new Date();
   const claimCodeExpiresAt = computeClaimCodeExpiry(now);
 
-  for (let attempt = 0; attempt < MAX_PATIENT_CODE_RETRIES; attempt += 1) {
-    try {
-      const patient = await db.$transaction(async (tx) => {
-        const patientCode = await generateNextPatientCode(tx, now);
-        const created = await tx.patientProfile.create({
-          data: {
-            userId: null,
-            patientCode,
-            fullName: input.fullName,
-            birthDate: input.birthDate,
-            sex: input.sex,
-            phone: input.phone ?? null,
-            address: input.address ?? null,
-            bloodType: input.bloodType ?? null,
-            allergies: input.allergies,
-            chronicConditions: input.chronicConditions,
-            emergencyContactName: input.emergencyContactName ?? null,
-            emergencyContactPhone: input.emergencyContactPhone ?? null,
-            claimCodeHash,
-            claimCodeExpiresAt,
-            createdById: actor.userId,
-          },
-          select: PUBLIC_PATIENT_SELECT,
-        });
-
-        await recordAuditEvent(tx, {
-          actorId: actor.userId,
-          actorRole: actor.role,
-          action: "PATIENT_CREATED",
-          resourceType: "PatientProfile",
-          resourceId: created.id,
-          metadata: { patientCode: created.patientCode, walkIn: true },
-          ipAddress: meta.ipAddress,
-        });
-
-        await recordAuditEvent(tx, {
-          actorId: actor.userId,
-          actorRole: actor.role,
-          action: "CLAIM_CODE_ISSUED",
-          resourceType: "PatientProfile",
-          resourceId: created.id,
-          metadata: {
-            patientCode: created.patientCode,
-            expiresAt: claimCodeExpiresAt.toISOString(),
-            initial: true,
-          },
-          ipAddress: meta.ipAddress,
-        });
-
-        return created;
+  const patient = await withPatientCodeRetry(() =>
+    db.$transaction(async (tx) => {
+      const created = await createPatientProfileInTx(tx, {
+        userId: null,
+        fullName: input.fullName,
+        birthDate: input.birthDate,
+        sex: input.sex,
+        phone: input.phone,
+        address: input.address,
+        bloodType: input.bloodType,
+        allergies: input.allergies,
+        chronicConditions: input.chronicConditions,
+        emergencyContactName: input.emergencyContactName,
+        emergencyContactPhone: input.emergencyContactPhone,
+        claimCodeHash,
+        claimCodeExpiresAt,
+        createdById: actor.userId,
+        actorId: actor.userId,
+        actorRole: actor.role,
+        auditMetadata: { walkIn: true },
+        ipAddress: meta.ipAddress,
+        now,
       });
 
-      return { patient, claimCode, claimCodeExpiresAt };
-    } catch (error) {
-      const isLastAttempt = attempt === MAX_PATIENT_CODE_RETRIES - 1;
-      if (isUniqueConstraintError(error, "patientCode") && !isLastAttempt) {
-        continue;
-      }
-      throw error;
-    }
-  }
+      await recordAuditEvent(tx, {
+        actorId: actor.userId,
+        actorRole: actor.role,
+        action: "CLAIM_CODE_ISSUED",
+        resourceType: "PatientProfile",
+        resourceId: created.id,
+        metadata: {
+          patientCode: created.patientCode,
+          expiresAt: claimCodeExpiresAt.toISOString(),
+          initial: true,
+        },
+        ipAddress: meta.ipAddress,
+      });
 
-  throw new ConflictError("Unable to allocate a unique patient code");
+      return created;
+    })
+  );
+
+  return { patient, claimCode, claimCodeExpiresAt };
 }
 
 export async function getPatientDetail(
