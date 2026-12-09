@@ -1,4 +1,4 @@
-import { formatClinicDate } from "../src/core/medications/schedule-calc";
+import { formatClinicDate } from "../src/core/time/clinic-clock";
 import { db } from "../src/lib/db";
 import { listAppointments } from "../src/modules/appointments/service";
 import { hashPassword } from "../src/modules/auth/password";

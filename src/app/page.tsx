@@ -27,6 +27,7 @@ import {
   STOCK_STATUS_META,
   formatStockBadgeLabel,
 } from "@/core/clinic-board/registry";
+import { getClinicOpenStatus } from "@/core/time/clinic-clock";
 import { listAdvisories } from "@/modules/advisories/service";
 import { getOptionalSession } from "@/modules/auth/session";
 import { listStockItems } from "@/modules/stock/service";
@@ -37,23 +38,6 @@ const HERO_COMMUNITY_CARE_IMAGE = "/images/hero-community-care.webp";
 const CLINIC_TEAM_IMAGE = "/images/clinic-team.webp";
 const CABUYAO_TOWN_PLAZA_IMAGE = "/images/cabuyao-town-plaza.webp";
 const CABUYAO_HERITAGE_IMAGE = "/images/cabuyao-st-polycarp.webp";
-
-function getClinicOpenStatus(now: Date): { isOpen: boolean; label: string } {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: "Asia/Manila",
-    weekday: "short",
-    hour: "2-digit",
-    hour12: false,
-  }).formatToParts(now);
-  const weekday = parts.find((p) => p.type === "weekday")?.value ?? "Mon";
-  const hour = Number(parts.find((p) => p.type === "hour")?.value ?? "0");
-  const isOpenDay = weekday !== "Sun";
-  const isOpen = isOpenDay && hour >= 8 && hour < 17;
-  return {
-    isOpen,
-    label: isOpen ? "Open Now" : "Closed",
-  };
-}
 
 export default async function HomePage() {
   const [session, stockData, advisoryData] = await Promise.all([

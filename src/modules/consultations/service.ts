@@ -1,8 +1,8 @@
-import { transitionAppointmentStatus } from "@/core/appointments/state-machine";
 import { assertAuthorized, type ActorContext } from "@/core/auth/rbac";
-import { ConflictError, NotFoundError, ValidationError } from "@/core/errors";
+import { ConflictError, NotFoundError } from "@/core/errors";
 import { db } from "@/lib/db";
 import { isUniqueConstraintError } from "@/lib/db-errors";
+import { attachConsultationToAppointmentInTx } from "@/modules/appointments/service";
 import { recordAuditEvent } from "@/modules/audit/service";
 import { resolvePatientReadScope } from "@/modules/patients/scope";
 import {
@@ -84,102 +84,75 @@ export async function createConsultation(
   try {
     const result = await withPrescriptionReferenceRetry(() =>
       db.$transaction(async (tx) => {
-      const patient = await tx.patientProfile.findUnique({
-        where: { id: input.patientId },
-        select: { id: true, patientCode: true },
-      });
-
-      if (!patient) {
-        throw new NotFoundError("Patient profile not found");
-      }
-
-      if (input.appointmentId) {
-        const appointment = await tx.appointment.findUnique({
-          where: { id: input.appointmentId },
-          select: {
-            id: true,
-            patientId: true,
-            status: true,
-            consultation: { select: { id: true } },
-          },
+        const patient = await tx.patientProfile.findUnique({
+          where: { id: input.patientId },
+          select: { id: true, patientCode: true },
         });
 
-        if (!appointment) {
-          throw new NotFoundError("Appointment not found");
-        }
-        if (appointment.patientId !== patient.id) {
-          throw new ValidationError("Appointment does not belong to this patient");
-        }
-        if (appointment.consultation) {
-          throw new ConflictError("Appointment already has a consultation record");
+        if (!patient) {
+          throw new NotFoundError("Patient profile not found");
         }
 
-        if (input.completeAppointment) {
-          transitionAppointmentStatus(appointment.status, "COMPLETED", {
-            hasConsultation: true,
+        if (input.appointmentId) {
+          await attachConsultationToAppointmentInTx(tx, {
+            appointmentId: input.appointmentId,
+            patientId: patient.id,
+            completeAppointment: input.completeAppointment,
           });
         }
-      }
 
-      const consultation = await tx.consultation.create({
-        data: {
-          appointmentId: input.appointmentId ?? null,
-          patientId: patient.id,
-          professionalId: actor.userId,
-          bpSystolic: input.bpSystolic ?? null,
-          bpDiastolic: input.bpDiastolic ?? null,
-          tempC: input.tempC ?? null,
-          heartRate: input.heartRate ?? null,
-          weightKg: input.weightKg ?? null,
-          heightCm: input.heightCm ?? null,
-          chiefComplaint: input.chiefComplaint,
-          diagnosis: input.diagnosis,
-          clinicalNotes: input.clinicalNotes,
-        },
-        select: { id: true },
-      });
-
-      if (input.appointmentId && input.completeAppointment) {
-        await tx.appointment.update({
-          where: { id: input.appointmentId },
-          data: { status: "COMPLETED" },
+        const consultation = await tx.consultation.create({
+          data: {
+            appointmentId: input.appointmentId ?? null,
+            patientId: patient.id,
+            professionalId: actor.userId,
+            bpSystolic: input.bpSystolic ?? null,
+            bpDiastolic: input.bpDiastolic ?? null,
+            tempC: input.tempC ?? null,
+            heartRate: input.heartRate ?? null,
+            weightKg: input.weightKg ?? null,
+            heightCm: input.heightCm ?? null,
+            chiefComplaint: input.chiefComplaint,
+            diagnosis: input.diagnosis,
+            clinicalNotes: input.clinicalNotes,
+          },
+          select: { id: true },
         });
-      }
 
-      await recordAuditEvent(tx, {
-        actorId: actor.userId,
-        actorRole: actor.role,
-        action: "CONSULTATION_CREATED",
-        resourceType: "Consultation",
-        resourceId: consultation.id,
-        metadata: {
-          patientId: patient.id,
-          patientCode: patient.patientCode,
-          appointmentId: input.appointmentId ?? null,
-        },
-        ipAddress: meta.ipAddress,
-      });
-
-      if (input.prescription) {
-        await issuePrescriptionInTx(tx, {
-          consultationId: consultation.id,
-          patientId: patient.id,
-          patientCode: patient.patientCode,
-          professionalId: actor.userId,
-          actor,
-          expiresAt: input.prescription.expiresAt,
-          notes: input.prescription.notes,
-          items: input.prescription.items,
+        await recordAuditEvent(tx, {
+          actorId: actor.userId,
+          actorRole: actor.role,
+          action: "CONSULTATION_CREATED",
+          resourceType: "Consultation",
+          resourceId: consultation.id,
+          metadata: {
+            patientId: patient.id,
+            patientCode: patient.patientCode,
+            appointmentId: input.appointmentId ?? null,
+          },
           ipAddress: meta.ipAddress,
-          now,
         });
-      }
 
-      return tx.consultation.findUniqueOrThrow({
-        where: { id: consultation.id },
-        select: CONSULTATION_SELECT,
-      });
-    })
+        if (input.prescription) {
+          await issuePrescriptionInTx(tx, {
+            consultationId: consultation.id,
+            patientId: patient.id,
+            patientCode: patient.patientCode,
+            professionalId: actor.userId,
+            actor,
+            notes: input.prescription.notes,
+            expiresAt: input.prescription.expiresAt,
+            items: input.prescription.items,
+            ipAddress: meta.ipAddress,
+            now,
+          });
+        }
+
+        return tx.consultation.findUniqueOrThrow({
+          where: { id: consultation.id },
+          select: CONSULTATION_SELECT,
+        });
+      })
     );
 
     return { consultation: result };

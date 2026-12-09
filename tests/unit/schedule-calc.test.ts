@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
-  clinicDateTimeToUtc,
   computeAdherenceSummary,
   computeDailyScheduleSlots,
   computeDueScheduleTimes,
-  formatClinicDate,
 } from "@/core/medications/schedule-calc";
+import {
+  clinicDateTimeToUtc,
+  formatClinicDate,
+} from "@/core/time/clinic-clock";
 
 describe("Medication schedule-calc in Asia/Manila (UTC+8)", () => {
   it("converts clinic local date/time to exact UTC and handles midnight rollover", () => {
