@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { recordAuditEvent } from "@/modules/audit/service";
 import { hashPassword } from "@/modules/auth/password";
 import { revokeAllUserSessions } from "@/modules/auth/session";
-import { isUniqueConstraintError } from "@/modules/patients/code-generator";
+import { isUniqueConstraintError } from "@/lib/db-errors";
 import type {
   CreateAdminUserInput,
   ListAdminUsersQuery,

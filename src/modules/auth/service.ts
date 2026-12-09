@@ -1,6 +1,7 @@
 import { Prisma, UserRole, UserStatus } from "@prisma/client";
 import { ConflictError, NotFoundError, UnauthorizedError } from "@/core/errors";
 import { db } from "@/lib/db";
+import { isUniqueConstraintError } from "@/lib/db-errors";
 import { recordAuditEvent } from "@/modules/audit/service";
 import { hashPassword, verifyPassword } from "@/modules/auth/password";
 import type { LoginInput, RegisterInput } from "@/modules/auth/schemas";
@@ -10,7 +11,10 @@ import {
   revokeSessionToken,
   type PublicUser,
 } from "@/modules/auth/session";
-import { generateNextPatientCode } from "@/modules/patients/code-generator";
+import {
+  createPatientProfileInTx,
+  withPatientCodeRetry,
+} from "@/modules/patients/service";
 import {
   PUBLIC_PATIENT_SELECT,
   type PublicPatientProfile,
@@ -47,75 +51,64 @@ export async function registerCitizen(
   const now = new Date();
 
   try {
-    return await db.$transaction(async (tx) => {
-      const user = await tx.user.create({
-        data: {
-          email: input.email,
-          passwordHash,
-          fullName: input.fullName,
-          role: UserRole.CITIZEN,
-          status: UserStatus.ACTIVE,
-        },
-        select: PUBLIC_USER_SELECT,
-      });
-
-      let patientProfile: PublicPatientProfile | null = null;
-      if (input.patientProfile) {
-        const patientCode = await generateNextPatientCode(tx, now);
-        patientProfile = await tx.patientProfile.create({
+    return await withPatientCodeRetry(() =>
+      db.$transaction(async (tx) => {
+        const user = await tx.user.create({
           data: {
+            email: input.email,
+            passwordHash,
+            fullName: input.fullName,
+            role: UserRole.CITIZEN,
+            status: UserStatus.ACTIVE,
+          },
+          select: PUBLIC_USER_SELECT,
+        });
+
+        let patientProfile: PublicPatientProfile | null = null;
+        if (input.patientProfile) {
+          patientProfile = await createPatientProfileInTx(tx, {
             userId: user.id,
-            patientCode,
             fullName: user.fullName,
             birthDate: input.patientProfile.birthDate,
             sex: input.patientProfile.sex,
-            phone: input.patientProfile.phone ?? null,
-            address: input.patientProfile.address ?? null,
-            bloodType: input.patientProfile.bloodType ?? null,
-            allergies: input.patientProfile.allergies ?? [],
-            chronicConditions: input.patientProfile.chronicConditions ?? [],
-            emergencyContactName: input.patientProfile.emergencyContactName ?? null,
-            emergencyContactPhone: input.patientProfile.emergencyContactPhone ?? null,
+            phone: input.patientProfile.phone,
+            address: input.patientProfile.address,
+            bloodType: input.patientProfile.bloodType,
+            allergies: input.patientProfile.allergies,
+            chronicConditions: input.patientProfile.chronicConditions,
+            emergencyContactName: input.patientProfile.emergencyContactName,
+            emergencyContactPhone: input.patientProfile.emergencyContactPhone,
             createdById: user.id,
-          },
-          select: PUBLIC_PATIENT_SELECT,
-        });
+            actorId: user.id,
+            actorRole: user.role,
+            auditMetadata: { selfRegistered: true },
+            ipAddress: meta.ipAddress,
+            now,
+          });
+        }
+
+        const session = await createSession(tx, user.id, now);
 
         await recordAuditEvent(tx, {
           actorId: user.id,
           actorRole: user.role,
-          action: "PATIENT_CREATED",
-          resourceType: "PatientProfile",
-          resourceId: patientProfile.id,
-          metadata: { patientCode: patientProfile.patientCode, selfRegistered: true },
+          action: "AUTH_REGISTERED",
+          resourceType: "User",
+          resourceId: user.id,
+          metadata: { hasPatientProfile: Boolean(patientProfile) },
           ipAddress: meta.ipAddress,
         });
-      }
 
-      const session = await createSession(tx, user.id, now);
-
-      await recordAuditEvent(tx, {
-        actorId: user.id,
-        actorRole: user.role,
-        action: "AUTH_REGISTERED",
-        resourceType: "User",
-        resourceId: user.id,
-        metadata: { hasPatientProfile: Boolean(patientProfile) },
-        ipAddress: meta.ipAddress,
-      });
-
-      return {
-        user,
-        patientProfile,
-        rawToken: session.rawToken,
-        expiresAt: session.expiresAt,
-      };
-    });
+        return {
+          user,
+          patientProfile,
+          rawToken: session.rawToken,
+          expiresAt: session.expiresAt,
+        };
+      })
+    );
   } catch (error) {
-    if (
-      error instanceof Prisma.PrismaClientKnownRequestError &&
-      error.code === "P2002"
-    ) {
+    if (isUniqueConstraintError(error, "email")) {
       throw new ConflictError("An account with this email already exists");
     }
     throw error;

@@ -9,7 +9,7 @@ import {
 import { slugifyResourceTitle } from "@/core/resources/slug";
 import { db } from "@/lib/db";
 import { recordAuditEvent } from "@/modules/audit/service";
-import { isUniqueConstraintError } from "@/modules/patients/code-generator";
+import { isUniqueConstraintError } from "@/lib/db-errors";
 import type {
   CreateResourceInput,
   ListResourcesQuery,
