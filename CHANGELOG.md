@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.1
+
+- Added shared `Asia/Manila` clinic clock (`src/core/time/clinic-clock.ts`), consolidated pure appointment transition planning, moved pre-mutation slot and appointment reads inside transactions (fixing 08:00 AM Manila queue resets and slot-capacity TOCTOU races), and exposed transactional appointment completion for consultations.
+- Consolidated multi-channel reminder delivery behind a `NotificationTransport` seam (`src/modules/notifications/transport.ts`) and `src/modules/notifications/service.ts` with idempotent outbox persistence, deterministic Web Push 404/410 subscription pruning, and removal of unused `calculateAdherenceRate`.
+- Added shared Prisma unique-constraint retry helpers (`src/lib/db-errors.ts`), removed standalone `src/modules/prescriptions/code-generator.ts`, and folded sequential code allocation, P2002 retries, and audit writes into transactional helpers in Patients and Prescriptions.
+- Extracted pure patient ownership policy (`src/core/auth/patient-scope.ts`) and unified single-record PHI ownership guards and staff target resolution in `src/modules/patients/scope.ts`.
+- Introduced a shared typed client API transport (`src/lib/api-client.ts`), unified appointment DTOs, badges, and reschedule controls, replaced untyped `window` events with React-managed workspace state, fixed stale BHW patient dropdown state, and moved Tailwind classes out of `src/core/clinic-board/registry.ts` into `src/components/clinic-board/styles.ts`.
+- Consolidated integration tests onto a shared harness (`tests/integration/harness.ts`, `tests/integration/setup.ts`) with full-schema database resets, cached Argon2id fixture hashing, and new Clinic Board stock/advisory integration and RBAC coverage.
+
 ## 1.1.0
 
 - Upgraded `AvailabilitySlot` to flexible multi-capacity clinic session blocks (`capacity`, `bookedCount`, `allowWalkIns`, `label`) with shift splitting (`blockMinutes`), multi-day publishing (`repeatDays`), live capacity editing (`PATCH /api/v1/slots/:id`), and default hiding of ended sessions.

@@ -1,19 +1,11 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-
-const cookieJar = new Map<string, string>();
-
-vi.mock("next/headers", () => ({
-  cookies: async () => ({
-    get(name: string) {
-      const value = cookieJar.get(name);
-      return value !== undefined ? { name, value } : undefined;
-    },
-  }),
-}));
-
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/lib/db";
-import { hashPassword } from "@/modules/auth/password";
-import { createSession, SESSION_COOKIE_NAME } from "@/modules/auth/session";
+import {
+  actAs,
+  clearSession,
+  getFixturePasswordHash,
+  resetDatabase,
+} from "./harness";
 import { GET as patientsGet, POST as patientsPost } from "@/app/api/v1/patients/route";
 import { GET as referralsGet, POST as referralsPost } from "@/app/api/v1/referrals/route";
 import { GET as slotsGet, POST as slotsPost } from "@/app/api/v1/slots/route";
@@ -22,6 +14,11 @@ import { GET as consultationsGet, POST as consultationsPost } from "@/app/api/v1
 import { GET as prescriptionsGet } from "@/app/api/v1/prescriptions/route";
 import { GET as scheduleGet } from "@/app/api/v1/medications/schedule/route";
 import { POST as resourcesPost } from "@/app/api/v1/resources/route";
+import { GET as stockGet, POST as stockPost } from "@/app/api/v1/stock/route";
+import {
+  GET as advisoriesGet,
+  POST as advisoriesPost,
+} from "@/app/api/v1/advisories/route";
 import { GET as adminUsersGet } from "@/app/api/v1/admin/users/route";
 import { GET as adminAuditGet } from "@/app/api/v1/admin/audit-logs/route";
 import { GET as adminHealthGet } from "@/app/api/v1/admin/health/route";
@@ -32,23 +29,14 @@ describe("P0 RBAC matrix across all route handlers", () => {
   let doctorId = "";
   let citizenId = "";
 
-  async function actAs(userId: string) {
-    cookieJar.clear();
-    const session = await createSession(db, userId);
-    cookieJar.set(SESSION_COOKIE_NAME, session.rawToken);
-  }
-
   beforeAll(async () => {
     await db.$connect();
   });
 
   beforeEach(async () => {
-    cookieJar.clear();
-    await db.$executeRawUnsafe(
-      'TRUNCATE TABLE "AuditLog", "Session", "PatientProfile", "User" RESTART IDENTITY CASCADE'
-    );
+    await resetDatabase();
 
-    const passwordHash = await hashPassword("HealthCare123!");
+    const passwordHash = await getFixturePasswordHash();
     const [admin, bhw, doctor, citizen] = await Promise.all([
       db.user.create({
         data: {
@@ -95,7 +83,7 @@ describe("P0 RBAC matrix across all route handlers", () => {
   });
 
   it("rejects unauthenticated callers with 401 across all P0 routes", async () => {
-    cookieJar.clear();
+    clearSession();
     const responses = await Promise.all([
       patientsGet(new Request("http://localhost:3000/api/v1/patients?q=test")),
       referralsGet(new Request("http://localhost:3000/api/v1/referrals")),
@@ -103,6 +91,30 @@ describe("P0 RBAC matrix across all route handlers", () => {
       appointmentsGet(new Request("http://localhost:3000/api/v1/appointments")),
       prescriptionsGet(new Request("http://localhost:3000/api/v1/prescriptions")),
       scheduleGet(new Request("http://localhost:3000/api/v1/medications/schedule")),
+      stockGet(new Request("http://localhost:3000/api/v1/stock?includeUnpublished=true")),
+      advisoriesGet(new Request("http://localhost:3000/api/v1/advisories?includeUnpublished=true")),
+      stockPost(
+        new Request("http://localhost:3000/api/v1/stock", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            category: "MEDICINE",
+            name: "Paracetamol",
+            description: "Pain relief",
+          }),
+        })
+      ),
+      advisoriesPost(
+        new Request("http://localhost:3000/api/v1/advisories", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            category: "PUBLIC_HEALTH",
+            title: "Clinic Notice",
+            body: "Updated hours for the barangay health station.",
+          }),
+        })
+      ),
       adminUsersGet(new Request("http://localhost:3000/api/v1/admin/users")),
       adminAuditGet(new Request("http://localhost:3000/api/v1/admin/audit-logs")),
       adminHealthGet(),
@@ -255,5 +267,119 @@ describe("P0 RBAC matrix across all route handlers", () => {
     for (const res of responses) {
       expect(res.status).toBe(403);
     }
+  });
+
+  it("enforces Clinic Board stock and advisory RBAC for CITIZEN, PROFESSIONAL, BHW, ADMIN, and DEACTIVATED actors", async () => {
+    const deactivatedBhw = await db.user.create({
+      data: {
+        email: "bhw-deactivated@matrix.local",
+        passwordHash: await getFixturePasswordHash(),
+        fullName: "Deactivated BHW",
+        role: "BHW",
+        status: "DEACTIVATED",
+      },
+      select: { id: true },
+    });
+
+    for (const deniedId of [citizenId, doctorId]) {
+      await actAs(deniedId);
+      expect(
+        (
+          await stockGet(
+            new Request("http://localhost:3000/api/v1/stock?includeUnpublished=true")
+          )
+        ).status
+      ).toBe(403);
+      expect(
+        (
+          await advisoriesGet(
+            new Request(
+              "http://localhost:3000/api/v1/advisories?includeUnpublished=true"
+            )
+          )
+        ).status
+      ).toBe(403);
+      expect(
+        (
+          await stockPost(
+            new Request("http://localhost:3000/api/v1/stock", {
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify({
+                category: "MEDICINE",
+                name: "Denied Stock",
+                description: "Should not be created",
+              }),
+            })
+          )
+        ).status
+      ).toBe(403);
+      expect(
+        (
+          await advisoriesPost(
+            new Request("http://localhost:3000/api/v1/advisories", {
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify({
+                category: "PUBLIC_HEALTH",
+                title: "Denied Advisory",
+                body: "Should not be created by unauthorized actor",
+              }),
+            })
+          )
+        ).status
+      ).toBe(403);
+    }
+
+    await actAs(deactivatedBhw.id);
+    expect(
+      (
+        await stockPost(
+          new Request("http://localhost:3000/api/v1/stock", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({
+              category: "MEDICINE",
+              name: "Denied Stock",
+              description: "Should not be created by deactivated account",
+            }),
+          })
+        )
+      ).status
+    ).toBe(401);
+
+    await actAs(bhwId);
+    expect(
+      (
+        await stockPost(
+          new Request("http://localhost:3000/api/v1/stock", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({
+              category: "MEDICINE",
+              name: "Losartan 50mg",
+              description: "Maintenance hypertension stock",
+            }),
+          })
+        )
+      ).status
+    ).toBe(201);
+
+    await actAs(adminId);
+    expect(
+      (
+        await advisoriesPost(
+          new Request("http://localhost:3000/api/v1/advisories", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({
+              category: "CLINIC_SCHEDULE",
+              title: "Extended Morning Clinic",
+              body: "Clinic opens at 8:00 AM Monday through Saturday.",
+            }),
+          })
+        )
+      ).status
+    ).toBe(201);
   });
 });

@@ -1,24 +1,11 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-
-const cookieJar = new Map<string, string>();
-
-vi.mock("next/headers", () => ({
-  cookies: async () => ({
-    get(name: string) {
-      const value = cookieJar.get(name);
-      return value !== undefined ? { name, value } : undefined;
-    },
-  }),
-}));
-
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/lib/db";
-import { hashPassword } from "@/modules/auth/password";
-import { createSession, SESSION_COOKIE_NAME } from "@/modules/auth/session";
 import { GET as listResourcesGet, POST as createResourcePost } from "@/app/api/v1/resources/route";
 import {
   GET as getResourceBySlugGet,
   PATCH as updateResourcePatch,
 } from "@/app/api/v1/resources/[slugOrId]/route";
+import { actAs, getFixturePasswordHash, resetDatabase } from "./harness";
 
 describe("Educational Resources catalog and authoring integration", () => {
   let adminId = "";
@@ -26,23 +13,14 @@ describe("Educational Resources catalog and authoring integration", () => {
   let bhwId = "";
   let citizenId = "";
 
-  async function actAs(userId: string) {
-    cookieJar.clear();
-    const session = await createSession(db, userId);
-    cookieJar.set(SESSION_COOKIE_NAME, session.rawToken);
-  }
-
   beforeAll(async () => {
     await db.$connect();
   });
 
   beforeEach(async () => {
-    cookieJar.clear();
-    await db.$executeRawUnsafe(
-      'TRUNCATE TABLE "AuditLog", "EducationalResource", "Session", "User" RESTART IDENTITY CASCADE'
-    );
+    await resetDatabase();
 
-    const passwordHash = await hashPassword("HealthCare123!");
+    const passwordHash = await getFixturePasswordHash();
     const admin = await db.user.create({
       data: {
         email: "admin@test.local",

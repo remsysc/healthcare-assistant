@@ -1,22 +1,11 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-
-const cookieJar = new Map<string, string>();
-
-vi.mock("next/headers", () => ({
-  cookies: async () => ({
-    get(name: string) {
-      const value = cookieJar.get(name);
-      return value !== undefined ? { name, value } : undefined;
-    },
-  }),
-}));
-
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/lib/db";
 import { SESSION_COOKIE_NAME } from "@/modules/auth/session";
 import { POST as loginPost } from "@/app/api/v1/auth/login/route";
 import { POST as logoutPost } from "@/app/api/v1/auth/logout/route";
 import { GET as meGet } from "@/app/api/v1/auth/me/route";
 import { POST as registerPost } from "@/app/api/v1/auth/register/route";
+import { resetDatabase, setSessionCookie } from "./harness";
 
 function extractCookieValue(setCookieHeader: string | null, name: string): string | null {
   if (!setCookieHeader) {
@@ -32,10 +21,7 @@ describe("Auth API integration against PostgreSQL", () => {
   });
 
   beforeEach(async () => {
-    cookieJar.clear();
-    await db.$executeRawUnsafe(
-      'TRUNCATE TABLE "AuditLog", "Session", "PatientProfile", "User" RESTART IDENTITY CASCADE'
-    );
+    await resetDatabase();
   });
 
   afterAll(async () => {
@@ -168,7 +154,7 @@ describe("Auth API integration against PostgreSQL", () => {
       SESSION_COOKIE_NAME
     );
     expect(token).toBeTruthy();
-    cookieJar.set(SESSION_COOKIE_NAME, token as string);
+    setSessionCookie(token as string);
 
     const meResponse = await meGet();
     expect(meResponse.status).toBe(200);

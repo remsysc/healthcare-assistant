@@ -1,26 +1,14 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 process.env.INTERNAL_CRON_SECRET = "integration-cron-secret";
 
-const cookieJar = new Map<string, string>();
-
-vi.mock("next/headers", () => ({
-  cookies: async () => ({
-    get(name: string) {
-      const value = cookieJar.get(name);
-      return value !== undefined ? { name, value } : undefined;
-    },
-  }),
-}));
-
 import { db } from "@/lib/db";
-import { hashPassword } from "@/modules/auth/password";
-import { createSession, SESSION_COOKIE_NAME } from "@/modules/auth/session";
 import { POST as dispatchPost } from "@/app/api/internal/reminders/dispatch/route";
 import { GET as scheduleGet } from "@/app/api/v1/medications/schedule/route";
 import { POST as logDosePost } from "@/app/api/v1/doses/[id]/log/route";
 import { GET as notificationsGet } from "@/app/api/v1/notifications/route";
 import { PATCH as notificationReadPatch } from "@/app/api/v1/notifications/[id]/read/route";
+import { actAs, getFixturePasswordHash, resetDatabase } from "./harness";
 
 describe("Medication Schedule, Idempotent Reminders, and Adherence integration", () => {
   let citizenAId = "";
@@ -28,23 +16,14 @@ describe("Medication Schedule, Idempotent Reminders, and Adherence integration",
   let patientAId = "";
   let itemId = "";
 
-  async function actAs(userId: string) {
-    cookieJar.clear();
-    const session = await createSession(db, userId);
-    cookieJar.set(SESSION_COOKIE_NAME, session.rawToken);
-  }
-
   beforeAll(async () => {
     await db.$connect();
   });
 
   beforeEach(async () => {
-    cookieJar.clear();
-    await db.$executeRawUnsafe(
-      'TRUNCATE TABLE "AuditLog", "Notification", "MedicationDoseLog", "PrescriptionItem", "Prescription", "Consultation", "Referral", "Appointment", "AvailabilitySlot", "Session", "PatientProfile", "User" RESTART IDENTITY CASCADE'
-    );
+    await resetDatabase();
 
-    const passwordHash = await hashPassword("HealthCare123!");
+    const passwordHash = await getFixturePasswordHash();
     const bhw = await db.user.create({
       data: {
         email: "bhw@test.local",

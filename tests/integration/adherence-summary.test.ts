@@ -1,20 +1,7 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-
-const cookieJar = new Map<string, string>();
-
-vi.mock("next/headers", () => ({
-  cookies: async () => ({
-    get(name: string) {
-      const value = cookieJar.get(name);
-      return value !== undefined ? { name, value } : undefined;
-    },
-  }),
-}));
-
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/lib/db";
-import { hashPassword } from "@/modules/auth/password";
-import { createSession, SESSION_COOKIE_NAME } from "@/modules/auth/session";
 import { GET as patientDetailGet } from "@/app/api/v1/patients/[id]/route";
+import { actAs, getFixturePasswordHash, resetDatabase } from "./harness";
 
 describe("Staff patient adherence summary integration", () => {
   let bhwId = "";
@@ -25,12 +12,9 @@ describe("Staff patient adherence summary integration", () => {
   });
 
   beforeEach(async () => {
-    cookieJar.clear();
-    await db.$executeRawUnsafe(
-      'TRUNCATE TABLE "AuditLog", "MedicationDoseLog", "PrescriptionItem", "Prescription", "Session", "PatientProfile", "User" RESTART IDENTITY CASCADE'
-    );
+    await resetDatabase();
 
-    const passwordHash = await hashPassword("HealthCare123!");
+    const passwordHash = await getFixturePasswordHash();
     const [bhw, doctor, citizen] = await Promise.all([
       db.user.create({
         data: {
@@ -119,8 +103,7 @@ describe("Staff patient adherence summary integration", () => {
   });
 
   it("includes 7-day and 30-day adherence metrics on staff patient reads and writes ADHERENCE_SUMMARY_VIEWED", async () => {
-    const session = await createSession(db, bhwId);
-    cookieJar.set(SESSION_COOKIE_NAME, session.rawToken);
+    await actAs(bhwId);
 
     const res = await patientDetailGet(
       new Request(`http://localhost:3000/api/v1/patients/${patientId}`),

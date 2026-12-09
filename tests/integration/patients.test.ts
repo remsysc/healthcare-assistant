@@ -1,17 +1,5 @@
 import { UserRole, UserStatus } from "@prisma/client";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-
-const cookieJar = new Map<string, string>();
-
-vi.mock("next/headers", () => ({
-  cookies: async () => ({
-    get(name: string) {
-      const value = cookieJar.get(name);
-      return value !== undefined ? { name, value } : undefined;
-    },
-  }),
-}));
-
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { GET as meGet } from "@/app/api/v1/auth/me/route";
 import { POST as claimCodePost } from "@/app/api/v1/patients/[id]/claim-code/route";
 import {
@@ -21,15 +9,20 @@ import {
 import { POST as claimPost } from "@/app/api/v1/patients/claim/route";
 import { POST as patientsPost } from "@/app/api/v1/patients/route";
 import { db } from "@/lib/db";
-import { hashPassword } from "@/modules/auth/password";
-import { createSession, SESSION_COOKIE_NAME } from "@/modules/auth/session";
+import { createSession } from "@/modules/auth/session";
+import {
+  clearSession,
+  getFixturePasswordHash,
+  resetDatabase,
+  setSessionCookie,
+} from "./harness";
 
 async function seedUserWithSession(input: {
   email: string;
   fullName: string;
   role: UserRole;
 }) {
-  const passwordHash = await hashPassword("StrongPassword123!");
+  const passwordHash = await getFixturePasswordHash("StrongPassword123!");
   const user = await db.user.create({
     data: {
       email: input.email,
@@ -44,9 +37,9 @@ async function seedUserWithSession(input: {
 }
 
 function asActor(token: string | null) {
-  cookieJar.clear();
+  clearSession();
   if (token) {
-    cookieJar.set(SESSION_COOKIE_NAME, token);
+    setSessionCookie(token);
   }
 }
 
@@ -56,10 +49,7 @@ describe("Patients & Walk-in Claim API integration against PostgreSQL", () => {
   });
 
   beforeEach(async () => {
-    cookieJar.clear();
-    await db.$executeRawUnsafe(
-      'TRUNCATE TABLE "AuditLog", "Session", "Referral", "PrescriptionItem", "Prescription", "Consultation", "Appointment", "PatientProfile", "User" RESTART IDENTITY CASCADE'
-    );
+    await resetDatabase();
   });
 
   afterAll(async () => {

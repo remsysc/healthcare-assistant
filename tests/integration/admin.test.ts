@@ -1,19 +1,6 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-
-const cookieJar = new Map<string, string>();
-
-vi.mock("next/headers", () => ({
-  cookies: async () => ({
-    get(name: string) {
-      const value = cookieJar.get(name);
-      return value !== undefined ? { name, value } : undefined;
-    },
-  }),
-}));
-
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/lib/db";
-import { hashPassword } from "@/modules/auth/password";
-import { createSession, SESSION_COOKIE_NAME } from "@/modules/auth/session";
+import { createSession } from "@/modules/auth/session";
 import { GET as meGet } from "@/app/api/v1/auth/me/route";
 import {
   GET as adminUsersGet,
@@ -22,28 +9,26 @@ import {
 import { PATCH as adminUserPatch } from "@/app/api/v1/admin/users/[id]/route";
 import { GET as adminAuditLogsGet } from "@/app/api/v1/admin/audit-logs/route";
 import { GET as adminHealthGet } from "@/app/api/v1/admin/health/route";
+import {
+  actAs,
+  clearSession,
+  getFixturePasswordHash,
+  resetDatabase,
+  setSessionCookie,
+} from "./harness";
 
 describe("Admin Console, User Governance, Health, and Audit Logs integration", () => {
   let adminId = "";
   let bhwId = "";
-
-  async function actAs(userId: string) {
-    cookieJar.clear();
-    const session = await createSession(db, userId);
-    cookieJar.set(SESSION_COOKIE_NAME, session.rawToken);
-  }
 
   beforeAll(async () => {
     await db.$connect();
   });
 
   beforeEach(async () => {
-    cookieJar.clear();
-    await db.$executeRawUnsafe(
-      'TRUNCATE TABLE "AuditLog", "Session", "User" RESTART IDENTITY CASCADE'
-    );
+    await resetDatabase();
 
-    const passwordHash = await hashPassword("HealthCare123!");
+    const passwordHash = await getFixturePasswordHash();
     const admin = await db.user.create({
       data: {
         email: "admin@test.local",
@@ -119,8 +104,8 @@ describe("Admin Console, User Governance, Health, and Audit Logs integration", (
     );
     expect(deactivatePatch.status).toBe(200);
 
-    cookieJar.clear();
-    cookieJar.set(SESSION_COOKIE_NAME, staffSession.rawToken);
+    clearSession();
+    setSessionCookie(staffSession.rawToken);
     const meAfterDeactivate = await meGet();
     expect(meAfterDeactivate.status).toBe(401);
 

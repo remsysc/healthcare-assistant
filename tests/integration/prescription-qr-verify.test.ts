@@ -1,22 +1,9 @@
 import { PDFDocument } from "pdf-lib";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-
-const cookieJar = new Map<string, string>();
-
-vi.mock("next/headers", () => ({
-  cookies: async () => ({
-    get(name: string) {
-      const value = cookieJar.get(name);
-      return value !== undefined ? { name, value } : undefined;
-    },
-  }),
-}));
-
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/lib/db";
-import { hashPassword } from "@/modules/auth/password";
-import { createSession, SESSION_COOKIE_NAME } from "@/modules/auth/session";
 import { GET as exportPdfGet } from "@/app/api/v1/prescriptions/[id]/pdf/route";
 import { GET as verifyRxGet } from "@/app/api/v1/prescriptions/verify/[referenceCode]/route";
+import { actAs, getFixturePasswordHash, resetDatabase } from "./harness";
 
 describe("Printed Prescription QR and Verification integration", () => {
   let bhwId = "";
@@ -25,23 +12,14 @@ describe("Printed Prescription QR and Verification integration", () => {
   let citizenBId = "";
   let rxId = "";
 
-  async function actAs(userId: string) {
-    cookieJar.clear();
-    const session = await createSession(db, userId);
-    cookieJar.set(SESSION_COOKIE_NAME, session.rawToken);
-  }
-
   beforeAll(async () => {
     await db.$connect();
   });
 
   beforeEach(async () => {
-    cookieJar.clear();
-    await db.$executeRawUnsafe(
-      'TRUNCATE TABLE "AuditLog", "PrescriptionItem", "Prescription", "Session", "PatientProfile", "User" RESTART IDENTITY CASCADE'
-    );
+    await resetDatabase();
 
-    const passwordHash = await hashPassword("HealthCare123!");
+    const passwordHash = await getFixturePasswordHash();
     const [bhw, admin, doctor, citizenA, citizenB] = await Promise.all([
       db.user.create({
         data: {

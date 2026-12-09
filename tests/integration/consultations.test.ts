@@ -1,24 +1,11 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-
-const cookieJar = new Map<string, string>();
-
-vi.mock("next/headers", () => ({
-  cookies: async () => ({
-    get(name: string) {
-      const value = cookieJar.get(name);
-      return value !== undefined ? { name, value } : undefined;
-    },
-  }),
-}));
-
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/lib/db";
-import { hashPassword } from "@/modules/auth/password";
-import { createSession, SESSION_COOKIE_NAME } from "@/modules/auth/session";
 import {
   GET as listConsultationsGet,
   POST as createConsultationPost,
 } from "@/app/api/v1/consultations/route";
 import { PATCH as updatePrescriptionPatch } from "@/app/api/v1/prescriptions/[id]/route";
+import { actAs, getFixturePasswordHash, resetDatabase } from "./harness";
 
 describe("Consultations, Vitals, and Prescription Issuance integration", () => {
   let doctorId = "";
@@ -26,23 +13,14 @@ describe("Consultations, Vitals, and Prescription Issuance integration", () => {
   let citizenId = "";
   let patientId = "";
 
-  async function actAs(userId: string) {
-    cookieJar.clear();
-    const session = await createSession(db, userId);
-    cookieJar.set(SESSION_COOKIE_NAME, session.rawToken);
-  }
-
   beforeAll(async () => {
     await db.$connect();
   });
 
   beforeEach(async () => {
-    cookieJar.clear();
-    await db.$executeRawUnsafe(
-      'TRUNCATE TABLE "AuditLog", "Notification", "MedicationDoseLog", "PrescriptionItem", "Prescription", "Consultation", "Referral", "Appointment", "AvailabilitySlot", "Session", "PatientProfile", "User" RESTART IDENTITY CASCADE'
-    );
+    await resetDatabase();
 
-    const passwordHash = await hashPassword("HealthCare123!");
+    const passwordHash = await getFixturePasswordHash();
     const doctor = await db.user.create({
       data: {
         email: "doctor@test.local",
