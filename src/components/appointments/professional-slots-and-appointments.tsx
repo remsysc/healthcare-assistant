@@ -2,72 +2,32 @@
 
 import { CalendarClock, Minus, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-
-interface SlotItem {
-  id: string;
-  startTime: string;
-  endTime: string;
-  capacity: number;
-  bookedCount: number;
-  remainingCapacity: number;
-  allowWalkIns: boolean;
-  label: string | null;
-  isBooked: boolean;
-  professional?: {
-    id: string;
-    fullName: string;
-  };
-}
-
-interface AppointmentItem {
-  id: string;
-  status: string;
-  priority: "NORMAL" | "PRIORITY" | "URGENT";
-  queueNumber: number | null;
-  arrivedAt: string | null;
-  isWalkIn: boolean;
-  reason: string;
-  scheduledAt: string;
-  patient: {
-    id: string;
-    patientCode: string;
-    fullName: string;
-  };
-  professional: {
-    id: string;
-    fullName: string;
-  };
-}
+import {
+  APPOINTMENT_STATUS_META,
+  QUEUE_PRIORITY_META,
+} from "@/components/appointments/badges";
+import { RescheduleControls } from "@/components/appointments/reschedule-panel";
+import type { AppointmentDto, SlotDto } from "@/components/appointments/types";
+import {
+  apiDelete,
+  apiGet,
+  apiPatch,
+  apiPost,
+  getErrorMessage,
+} from "@/lib/api-client";
 
 type QueueView = "mine" | "clinic" | "all";
 
-function getStatusBadge(status: string): string {
-  if (status === "IN_PROGRESS") {
-    return "bg-secondary-fixed text-on-secondary-fixed";
-  }
-  if (status === "CONFIRMED") {
-    return "bg-tertiary-fixed text-on-tertiary-fixed";
-  }
-  if (status === "CANCELLED" || status === "NO_SHOW") {
-    return "bg-error-container text-on-error-container";
-  }
-  return "bg-surface-container-high text-on-surface";
-}
-
-function getPriorityBadge(priority: string): string {
-  if (priority === "URGENT") {
-    return "bg-error-container text-on-error-container border border-error/30";
-  }
-  if (priority === "PRIORITY") {
-    return "bg-secondary-fixed text-on-secondary-fixed border border-secondary-fixed-dim";
-  }
-  return "bg-surface-container-low text-on-surface-variant border border-outline-variant/60";
-}
-
-export function ProfessionalSlotsAndAppointments() {
-  const [slots, setSlots] = useState<SlotItem[]>([]);
-  const [openSlots, setOpenSlots] = useState<SlotItem[]>([]);
-  const [appointments, setAppointments] = useState<AppointmentItem[]>([]);
+export function ProfessionalSlotsAndAppointments({
+  refreshKey = 0,
+  onAppointmentsChanged,
+}: {
+  refreshKey?: number;
+  onAppointmentsChanged?: () => void;
+}) {
+  const [slots, setSlots] = useState<SlotDto[]>([]);
+  const [openSlots, setOpenSlots] = useState<SlotDto[]>([]);
+  const [appointments, setAppointments] = useState<AppointmentDto[]>([]);
   const [queueView, setQueueView] = useState<QueueView>("mine");
   const [startTime, setStartTime] = useState("");
   const [endTime, setEndTime] = useState("");
@@ -91,40 +51,28 @@ export function ProfessionalSlotsAndAppointments() {
             ? "/api/v1/appointments?scope=queue"
             : "/api/v1/appointments?scope=all";
 
-      const [mySlotsRes, openSlotsRes, apptsRes] = await Promise.all([
-        fetch("/api/v1/slots?includeBooked=true"),
-        fetch("/api/v1/slots"),
-        fetch(apptQuery),
+      const [mySlotsData, openSlotsData, apptsData] = await Promise.all([
+        apiGet<{ slots?: SlotDto[] }>(
+          "/api/v1/slots?includeBooked=true",
+          "Unable to load slots."
+        ),
+        apiGet<{ slots?: SlotDto[] }>("/api/v1/slots", "Unable to load open slots."),
+        apiGet<{ appointments?: AppointmentDto[] }>(
+          apptQuery,
+          "Unable to load appointments."
+        ),
       ]);
-      const mySlotsData = (await mySlotsRes.json()) as { slots?: SlotItem[] };
-      const openSlotsData = (await openSlotsRes.json()) as { slots?: SlotItem[] };
-      const apptsData = (await apptsRes.json()) as {
-        appointments?: AppointmentItem[];
-      };
-      if (mySlotsRes.ok) {
-        setSlots(mySlotsData.slots ?? []);
-      }
-      if (openSlotsRes.ok) {
-        setOpenSlots(openSlotsData.slots ?? []);
-      }
-      if (apptsRes.ok) {
-        setAppointments(apptsData.appointments ?? []);
-      }
-    } catch {
-      setError("Network error while loading schedule.");
+      setSlots(mySlotsData.slots ?? []);
+      setOpenSlots(openSlotsData.slots ?? []);
+      setAppointments(apptsData.appointments ?? []);
+    } catch (err) {
+      setError(getErrorMessage(err, "Network error while loading schedule."));
     }
   }, [queueView]);
 
   useEffect(() => {
     void loadData();
-    const handleRefresh = () => {
-      void loadData();
-    };
-    window.addEventListener("bhc:appointments-updated", handleRefresh);
-    return () => {
-      window.removeEventListener("bhc:appointments-updated", handleRefresh);
-    };
-  }, [loadData]);
+  }, [loadData, refreshKey]);
 
   async function handleCreateSlot(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -147,19 +95,11 @@ export function ProfessionalSlotsAndAppointments() {
         payload.blockMinutes = Number(blockMinutes);
       }
 
-      const response = await fetch("/api/v1/slots", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      const data = (await response.json()) as {
-        slots?: SlotItem[];
-        error?: { message?: string };
-      };
-      if (!response.ok) {
-        setError(data.error?.message ?? "Unable to create slot.");
-        return;
-      }
+      const data = await apiPost<{ slots?: SlotDto[] }>(
+        "/api/v1/slots",
+        payload,
+        "Unable to create slot."
+      );
       const createdCount = data.slots?.length ?? 1;
       setStartTime("");
       setEndTime("");
@@ -172,14 +112,14 @@ export function ProfessionalSlotsAndAppointments() {
           : "Availability slot published."
       );
       await loadData();
-    } catch {
-      setError("Network error while creating slot.");
+    } catch (err) {
+      setError(getErrorMessage(err, "Network error while creating slot."));
     } finally {
       setBusy(false);
     }
   }
 
-  async function handleAdjustCapacity(slot: SlotItem, delta: number) {
+  async function handleAdjustCapacity(slot: SlotDto, delta: number) {
     const nextCapacity = slot.capacity + delta;
     if (nextCapacity < Math.max(1, slot.bookedCount) || nextCapacity > 100) {
       return;
@@ -187,20 +127,15 @@ export function ProfessionalSlotsAndAppointments() {
     setError(null);
     setFeedback(null);
     try {
-      const response = await fetch(`/api/v1/slots/${slot.id}`, {
-        method: "PATCH",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ capacity: nextCapacity }),
-      });
-      const data = (await response.json()) as { error?: { message?: string } };
-      if (!response.ok) {
-        setError(data.error?.message ?? "Unable to update capacity.");
-        return;
-      }
+      await apiPatch(
+        `/api/v1/slots/${slot.id}`,
+        { capacity: nextCapacity },
+        "Unable to update capacity."
+      );
       setFeedback(`Session capacity updated to ${nextCapacity}.`);
       await loadData();
-    } catch {
-      setError("Network error while updating capacity.");
+    } catch (err) {
+      setError(getErrorMessage(err, "Network error while updating capacity."));
     }
   }
 
@@ -208,18 +143,11 @@ export function ProfessionalSlotsAndAppointments() {
     setError(null);
     setFeedback(null);
     try {
-      const response = await fetch(`/api/v1/slots/${slotId}`, {
-        method: "DELETE",
-      });
-      const data = (await response.json()) as { error?: { message?: string } };
-      if (!response.ok) {
-        setError(data.error?.message ?? "Unable to delete slot.");
-        return;
-      }
+      await apiDelete(`/api/v1/slots/${slotId}`, undefined, "Unable to delete slot.");
       setFeedback("Availability slot deleted.");
       await loadData();
-    } catch {
-      setError("Network error while deleting slot.");
+    } catch (err) {
+      setError(getErrorMessage(err, "Network error while deleting slot."));
     }
   }
 
@@ -236,26 +164,18 @@ export function ProfessionalSlotsAndAppointments() {
     setError(null);
     setFeedback(null);
     try {
-      const response = await fetch(
+      await apiPatch(
         `/api/v1/appointments/${appointmentId}/transition`,
-        {
-          method: "PATCH",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify(payload),
-        }
+        payload,
+        "Unable to update appointment."
       );
-      const data = (await response.json()) as { error?: { message?: string } };
-      if (!response.ok) {
-        setError(data.error?.message ?? "Unable to update appointment.");
-        return;
-      }
       setReschedulingId(null);
       setRescheduleSlotId("");
       setFeedback(successMessage);
       await loadData();
-      window.dispatchEvent(new Event("bhc:appointments-updated"));
-    } catch {
-      setError("Network error while updating appointment.");
+      onAppointmentsChanged?.();
+    } catch (err) {
+      setError(getErrorMessage(err, "Network error while updating appointment."));
     }
   }
 
@@ -548,11 +468,9 @@ export function ProfessionalSlotsAndAppointments() {
                     </div>
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span
-                        className={`rounded-full px-2 py-0.5 font-label text-xs font-semibold ${getPriorityBadge(
-                          appt.priority
-                        )}`}
+                        className={`rounded-full px-2 py-0.5 font-label text-xs font-semibold ${QUEUE_PRIORITY_META[appt.priority].badgeClass}`}
                       >
-                        {appt.priority}
+                        {QUEUE_PRIORITY_META[appt.priority].label}
                       </span>
                       {appt.isWalkIn ? (
                         <span className="rounded-full bg-surface-container-high px-2 py-0.5 font-label text-xs font-semibold text-on-surface-variant">
@@ -565,9 +483,7 @@ export function ProfessionalSlotsAndAppointments() {
                         </span>
                       ) : null}
                       <span
-                        className={`rounded-full px-2.5 py-0.5 font-label text-xs font-semibold ${getStatusBadge(
-                          appt.status
-                        )}`}
+                        className={`rounded-full px-2.5 py-0.5 font-label text-xs font-semibold ${APPOINTMENT_STATUS_META[appt.status].pillClass}`}
                       >
                         {appt.status}
                       </span>
@@ -729,36 +645,20 @@ export function ProfessionalSlotsAndAppointments() {
                   </div>
 
                   {reschedulingId === appt.id ? (
-                    <div className="flex flex-wrap items-center gap-2 rounded-xl border border-outline-variant/60 bg-surface-container-lowest p-3">
-                      <select
-                        aria-label="Target session block"
-                        value={rescheduleSlotId}
-                        onChange={(e) => setRescheduleSlotId(e.target.value)}
-                        className="min-w-48 flex-1 rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3 py-2 text-xs text-on-surface"
-                      >
-                        {openSlots.map((slot) => (
-                          <option key={slot.id} value={slot.id}>
-                            {slot.professional?.fullName ?? "Clinician"} &mdash;{" "}
-                            {slot.label ? `${slot.label} ` : ""}
-                            {new Date(slot.startTime).toLocaleString()} (
-                            {slot.remainingCapacity} left)
-                          </option>
-                        ))}
-                      </select>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          void handleUpdateAppointment(
-                            appt.id,
-                            { status: "RESCHEDULED", newSlotId: rescheduleSlotId },
-                            "Appointment rescheduled."
-                          )
-                        }
-                        className="min-h-9 rounded-xl bg-primary-container px-3 py-1.5 font-label text-xs font-semibold text-on-primary hover:bg-primary"
-                      >
-                        Save reschedule
-                      </button>
-                    </div>
+                    <RescheduleControls
+                      slots={openSlots}
+                      selectedSlotId={rescheduleSlotId}
+                      onSelectSlot={setRescheduleSlotId}
+                      onConfirm={() =>
+                        void handleUpdateAppointment(
+                          appt.id,
+                          { status: "RESCHEDULED", newSlotId: rescheduleSlotId },
+                          "Appointment rescheduled."
+                        )
+                      }
+                      ariaLabel="Target session block"
+                      confirmLabel="Save reschedule"
+                    />
                   ) : null}
                 </div>
               ))}

@@ -3,6 +3,10 @@
 import { Megaphone, Pill, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import {
+  ADVISORY_CATEGORY_STYLES,
+  STOCK_STATUS_STYLES,
+} from "@/components/clinic-board/styles";
+import {
   ADVISORY_CATEGORIES,
   ADVISORY_CATEGORY_META,
   STOCK_CATEGORIES,
@@ -14,6 +18,13 @@ import {
   type StockCategory,
   type StockStatus,
 } from "@/core/clinic-board/registry";
+import {
+  apiDelete,
+  apiGet,
+  apiPatch,
+  apiPost,
+  getErrorMessage,
+} from "@/lib/api-client";
 
 interface StockItemRecord {
   id: string;
@@ -66,24 +77,23 @@ export function ClinicBoardManager() {
 
   const loadAll = useCallback(async () => {
     try {
-      const [stockRes, advisoryRes] = await Promise.all([
-        fetch("/api/v1/stock?includeUnpublished=true"),
-        fetch("/api/v1/advisories?includeUnpublished=true"),
+      const [stockData, advisoryData] = await Promise.all([
+        apiGet<{ items?: StockItemRecord[] }>(
+          "/api/v1/stock?includeUnpublished=true",
+          "Unable to load stock items."
+        ),
+        apiGet<{ advisories?: AdvisoryRecord[] }>(
+          "/api/v1/advisories?includeUnpublished=true",
+          "Unable to load advisories."
+        ),
       ]);
 
-      if (stockRes.ok) {
-        const data = (await stockRes.json()) as { items?: StockItemRecord[] };
-        setStockItems(data.items ?? []);
-      }
-
-      if (advisoryRes.ok) {
-        const data = (await advisoryRes.json()) as {
-          advisories?: AdvisoryRecord[];
-        };
-        setAdvisories(data.advisories ?? []);
-      }
-    } catch {
-      setStockError("Network error while loading clinic board data.");
+      setStockItems(stockData.items ?? []);
+      setAdvisories(advisoryData.advisories ?? []);
+    } catch (err) {
+      setStockError(
+        getErrorMessage(err, "Network error while loading clinic board data.")
+      );
     }
   }, []);
 
@@ -98,24 +108,20 @@ export function ClinicBoardManager() {
     setStockBusy(true);
 
     try {
-      const response = await fetch("/api/v1/stock", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
+      const data = await apiPost<{ item?: StockItemRecord }>(
+        "/api/v1/stock",
+        {
           category: stockCategory,
           name: stockName,
           description: stockDescription,
           status: stockStatus,
           statusNote: stockStatusNote.trim() || null,
           isPublished: stockPublished,
-        }),
-      });
-      const data = (await response.json()) as {
-        item?: StockItemRecord;
-        error?: { message?: string };
-      };
-      if (!response.ok || !data.item) {
-        setStockError(data.error?.message ?? "Unable to save stock item.");
+        },
+        "Unable to save stock item."
+      );
+      if (!data.item) {
+        setStockError("Unable to save stock item.");
         return;
       }
 
@@ -124,8 +130,10 @@ export function ClinicBoardManager() {
       setStockStatusNote("");
       setStockFeedback(`Saved stock item "${data.item.name}".`);
       await loadAll();
-    } catch {
-      setStockError("Network error while creating stock item.");
+    } catch (err) {
+      setStockError(
+        getErrorMessage(err, "Network error while creating stock item.")
+      );
     } finally {
       setStockBusy(false);
     }
@@ -137,31 +145,33 @@ export function ClinicBoardManager() {
   ) {
     setStockError(null);
     setStockFeedback(null);
-    const response = await fetch(`/api/v1/stock/${item.id}`, {
-      method: "PATCH",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(patch),
-    });
-    if (!response.ok) {
-      setStockError(`Unable to update "${item.name}".`);
-      return;
+    try {
+      await apiPatch(
+        `/api/v1/stock/${item.id}`,
+        patch,
+        `Unable to update "${item.name}".`
+      );
+      setStockFeedback(`Updated "${item.name}".`);
+      await loadAll();
+    } catch (err) {
+      setStockError(getErrorMessage(err, `Unable to update "${item.name}".`));
     }
-    setStockFeedback(`Updated "${item.name}".`);
-    await loadAll();
   }
 
   async function handleDeleteStock(item: StockItemRecord) {
     setStockError(null);
     setStockFeedback(null);
-    const response = await fetch(`/api/v1/stock/${item.id}`, {
-      method: "DELETE",
-    });
-    if (!response.ok) {
-      setStockError(`Unable to remove "${item.name}".`);
-      return;
+    try {
+      await apiDelete(
+        `/api/v1/stock/${item.id}`,
+        undefined,
+        `Unable to remove "${item.name}".`
+      );
+      setStockFeedback(`Removed "${item.name}".`);
+      await loadAll();
+    } catch (err) {
+      setStockError(getErrorMessage(err, `Unable to remove "${item.name}".`));
     }
-    setStockFeedback(`Removed "${item.name}".`);
-    await loadAll();
   }
 
   async function handleCreateAdvisory(event: FormEvent<HTMLFormElement>) {
@@ -171,22 +181,18 @@ export function ClinicBoardManager() {
     setAdvisoryBusy(true);
 
     try {
-      const response = await fetch("/api/v1/advisories", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
+      const data = await apiPost<{ advisory?: AdvisoryRecord }>(
+        "/api/v1/advisories",
+        {
           category: advisoryCategory,
           title: advisoryTitle,
           body: advisoryBody,
           isPublished: advisoryPublished,
-        }),
-      });
-      const data = (await response.json()) as {
-        advisory?: AdvisoryRecord;
-        error?: { message?: string };
-      };
-      if (!response.ok || !data.advisory) {
-        setAdvisoryError(data.error?.message ?? "Unable to save advisory.");
+        },
+        "Unable to save advisory."
+      );
+      if (!data.advisory) {
+        setAdvisoryError("Unable to save advisory.");
         return;
       }
 
@@ -194,8 +200,10 @@ export function ClinicBoardManager() {
       setAdvisoryBody("");
       setAdvisoryFeedback(`Saved advisory "${data.advisory.title}".`);
       await loadAll();
-    } catch {
-      setAdvisoryError("Network error while creating advisory.");
+    } catch (err) {
+      setAdvisoryError(
+        getErrorMessage(err, "Network error while creating advisory.")
+      );
     } finally {
       setAdvisoryBusy(false);
     }
@@ -211,54 +219,60 @@ export function ClinicBoardManager() {
   async function handleSaveAdvisoryEdit(id: string) {
     setAdvisoryError(null);
     setAdvisoryFeedback(null);
-    const response = await fetch(`/api/v1/advisories/${id}`, {
-      method: "PATCH",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        category: editCategory,
-        title: editTitle,
-        body: editBody,
-      }),
-    });
-    if (!response.ok) {
-      setAdvisoryError("Unable to update advisory.");
-      return;
+    try {
+      await apiPatch(
+        `/api/v1/advisories/${id}`,
+        {
+          category: editCategory,
+          title: editTitle,
+          body: editBody,
+        },
+        "Unable to update advisory."
+      );
+      setEditingAdvisoryId(null);
+      setAdvisoryFeedback("Updated advisory.");
+      await loadAll();
+    } catch (err) {
+      setAdvisoryError(getErrorMessage(err, "Unable to update advisory."));
     }
-    setEditingAdvisoryId(null);
-    setAdvisoryFeedback("Updated advisory.");
-    await loadAll();
   }
 
   async function handleToggleAdvisoryPublish(advisory: AdvisoryRecord) {
     setAdvisoryError(null);
     setAdvisoryFeedback(null);
-    const response = await fetch(`/api/v1/advisories/${advisory.id}`, {
-      method: "PATCH",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ isPublished: !advisory.isPublished }),
-    });
-    if (!response.ok) {
-      setAdvisoryError(`Unable to update "${advisory.title}".`);
-      return;
+    try {
+      await apiPatch(
+        `/api/v1/advisories/${advisory.id}`,
+        { isPublished: !advisory.isPublished },
+        `Unable to update "${advisory.title}".`
+      );
+      setAdvisoryFeedback(
+        `${advisory.title} ${advisory.isPublished ? "moved to draft" : "published"}.`
+      );
+      await loadAll();
+    } catch (err) {
+      setAdvisoryError(
+        getErrorMessage(err, `Unable to update "${advisory.title}".`)
+      );
     }
-    setAdvisoryFeedback(
-      `${advisory.title} ${advisory.isPublished ? "moved to draft" : "published"}.`
-    );
-    await loadAll();
   }
 
   async function handleDeleteAdvisory(advisory: AdvisoryRecord) {
     setAdvisoryError(null);
     setAdvisoryFeedback(null);
-    const response = await fetch(`/api/v1/advisories/${advisory.id}`, {
-      method: "DELETE",
-    });
-    if (!response.ok) {
-      setAdvisoryError(`Unable to remove "${advisory.title}".`);
-      return;
+    try {
+      await apiDelete(
+        `/api/v1/advisories/${advisory.id}`,
+        undefined,
+        `Unable to remove "${advisory.title}".`
+      );
+      setAdvisoryFeedback(`Removed "${advisory.title}".`);
+      await loadAll();
+    } catch (err) {
+      setAdvisoryError(
+        getErrorMessage(err, `Unable to remove "${advisory.title}".`)
+      );
     }
-    setAdvisoryFeedback(`Removed "${advisory.title}".`);
-    await loadAll();
   }
 
   return (
@@ -416,10 +430,10 @@ export function ClinicBoardManager() {
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <span
-                  className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-label text-xs font-semibold ${STOCK_STATUS_META[item.status].badgeClass}`}
+                  className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-label text-xs font-semibold ${STOCK_STATUS_STYLES[item.status].badgeClass}`}
                 >
                   <span
-                    className={`h-1.5 w-1.5 rounded-full ${STOCK_STATUS_META[item.status].dotClass}`}
+                    className={`h-1.5 w-1.5 rounded-full ${STOCK_STATUS_STYLES[item.status].dotClass}`}
                     aria-hidden="true"
                   />
                   <span>{formatStockBadgeLabel(item.status, item.statusNote)}</span>
@@ -623,7 +637,7 @@ export function ClinicBoardManager() {
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span
-                        className={`inline-flex rounded-full px-2.5 py-0.5 font-label text-xs font-semibold ${ADVISORY_CATEGORY_META[advisory.category].badgeClass}`}
+                        className={`inline-flex rounded-full px-2.5 py-0.5 font-label text-xs font-semibold ${ADVISORY_CATEGORY_STYLES[advisory.category].badgeClass}`}
                       >
                         {ADVISORY_CATEGORY_META[advisory.category].label}
                       </span>

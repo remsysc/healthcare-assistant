@@ -3,12 +3,7 @@
 import { AlertCircle, CheckCircle2, Save } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-
-interface ErrorPayload {
-  error?: {
-    message?: string;
-  };
-}
+import { apiPatch, getErrorMessage } from "@/lib/api-client";
 
 export function CitizenContactForm({
   patientId,
@@ -43,27 +38,23 @@ export function CitizenContactForm({
     setPending(true);
 
     try {
-      const response = await fetch(`/api/v1/patients/${patientId}`, {
-        method: "PATCH",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
+      await apiPatch(
+        `/api/v1/patients/${patientId}`,
+        {
           phone: phone || null,
           address: address || null,
           emergencyContactName: emergencyContactName || null,
           emergencyContactPhone: emergencyContactPhone || null,
-        }),
-      });
-
-      if (!response.ok) {
-        const body = (await response.json().catch(() => ({}))) as ErrorPayload;
-        setErrorMessage(body.error?.message ?? "Unable to update contact details");
-        return;
-      }
+        },
+        "Unable to update contact details"
+      );
 
       setSaved(true);
       router.refresh();
-    } catch {
-      setErrorMessage("Network error while updating contact details");
+    } catch (error) {
+      setErrorMessage(
+        getErrorMessage(error, "Network error while updating contact details")
+      );
     } finally {
       setPending(false);
     }

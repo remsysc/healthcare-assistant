@@ -36,54 +36,21 @@ export const STOCK_CATEGORY_META: Record<
   },
 };
 
-export const STOCK_STATUS_META: Record<
-  StockStatus,
-  { label: string; badgeClass: string; dotClass: string }
-> = {
-  AVAILABLE: {
-    label: "Available",
-    badgeClass: "bg-tertiary-fixed text-on-tertiary-fixed",
-    dotClass: "bg-tertiary",
-  },
-  LIMITED: {
-    label: "Limited Stock",
-    badgeClass: "bg-secondary-fixed text-on-secondary-fixed",
-    dotClass: "bg-secondary",
-  },
-  RESTOCKING: {
-    label: "Restocking",
-    badgeClass:
-      "border border-outline-variant/60 bg-surface-container-low text-on-surface-variant",
-    dotClass: "bg-outline",
-  },
-  OUT_OF_STOCK: {
-    label: "Out of Stock",
-    badgeClass: "bg-error-container text-on-error-container",
-    dotClass: "bg-error",
-  },
+export const STOCK_STATUS_META: Record<StockStatus, { label: string }> = {
+  AVAILABLE: { label: "Available" },
+  LIMITED: { label: "Limited Stock" },
+  RESTOCKING: { label: "Restocking" },
+  OUT_OF_STOCK: { label: "Out of Stock" },
 };
 
 export const ADVISORY_CATEGORY_META: Record<
   AdvisoryCategory,
-  { label: string; badgeClass: string }
+  { label: string }
 > = {
-  IMMUNIZATION: {
-    label: "Immunization",
-    badgeClass: "bg-secondary-fixed text-on-secondary-fixed",
-  },
-  MATERNAL_CHILD: {
-    label: "Maternal & Child",
-    badgeClass: "bg-tertiary-fixed text-on-tertiary-fixed",
-  },
-  CLINIC_SCHEDULE: {
-    label: "Clinic Schedule",
-    badgeClass: "bg-primary-fixed text-on-primary-fixed",
-  },
-  PUBLIC_HEALTH: {
-    label: "Public Health",
-    badgeClass:
-      "border border-outline-variant/60 bg-surface-container-low text-on-surface-variant",
-  },
+  IMMUNIZATION: { label: "Immunization" },
+  MATERNAL_CHILD: { label: "Maternal & Child" },
+  CLINIC_SCHEDULE: { label: "Clinic Schedule" },
+  PUBLIC_HEALTH: { label: "Public Health" },
 };
 
 export function formatStockBadgeLabel(

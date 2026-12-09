@@ -2,88 +2,39 @@
 
 import { CalendarClock, CalendarPlus, RefreshCw, Search } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-
-interface BhwPatientOption {
-  id: string;
-  patientCode: string;
-  fullName: string;
-}
-
-interface ProfessionalOption {
-  id: string;
-  fullName: string;
-}
-
-interface OpenSlot {
-  id: string;
-  startTime: string;
-  endTime: string;
-  capacity: number;
-  bookedCount: number;
-  remainingCapacity: number;
-  label: string | null;
-  professional: {
-    id: string;
-    fullName: string;
-  };
-}
-
-interface BhwAppointment {
-  id: string;
-  status: string;
-  priority: "NORMAL" | "PRIORITY" | "URGENT";
-  queueNumber: number | null;
-  arrivedAt: string | null;
-  isWalkIn: boolean;
-  reason: string;
-  scheduledAt: string;
-  patient: {
-    patientCode: string;
-    fullName: string;
-  };
-  professional: {
-    id: string;
-    fullName: string;
-  };
-}
-
-function getBadgeClass(status: string): string {
-  if (status === "CONFIRMED") {
-    return "bg-tertiary-fixed text-on-tertiary-fixed";
-  }
-  if (status === "REQUESTED" || status === "RESCHEDULED") {
-    return "bg-secondary-fixed text-on-secondary-fixed";
-  }
-  if (status === "CANCELLED" || status === "NO_SHOW") {
-    return "bg-error-container text-on-error-container";
-  }
-  return "bg-surface-container-high text-on-surface-variant";
-}
-
-function getPriorityBadge(priority: string): string {
-  if (priority === "URGENT") {
-    return "bg-error-container text-on-error-container border border-error/30";
-  }
-  if (priority === "PRIORITY") {
-    return "bg-secondary-fixed text-on-secondary-fixed border border-secondary-fixed-dim";
-  }
-  return "bg-surface-container-low text-on-surface-variant border border-outline-variant/60";
-}
+import {
+  APPOINTMENT_STATUS_META,
+  QUEUE_PRIORITY_META,
+} from "@/components/appointments/badges";
+import { RescheduleControls } from "@/components/appointments/reschedule-panel";
+import type {
+  AppointmentDto,
+  PatientOptionDto,
+  ProfessionalOptionDto,
+  SlotDto,
+} from "@/components/appointments/types";
+import { apiGet, apiPatch, apiPost, getErrorMessage } from "@/lib/api-client";
 
 export function BhwAppointmentsPanel({
   patients: initialPatients = [],
   professionals = [],
 }: {
-  patients?: BhwPatientOption[];
-  professionals?: ProfessionalOption[];
+  patients?: PatientOptionDto[];
+  professionals?: ProfessionalOptionDto[];
 }) {
-  const [appointments, setAppointments] = useState<BhwAppointment[]>([]);
-  const [slots, setSlots] = useState<OpenSlot[]>([]);
-  const [patients, setPatients] = useState<BhwPatientOption[]>(initialPatients);
+  const [appointments, setAppointments] = useState<AppointmentDto[]>([]);
+  const [slots, setSlots] = useState<SlotDto[]>([]);
+  const [searchResults, setSearchResults] = useState<PatientOptionDto[] | null>(
+    null
+  );
   const [patientSearch, setPatientSearch] = useState("");
   const [selectedPatientId, setSelectedPatientId] = useState(
     initialPatients[0]?.id ?? ""
   );
+  const patients = searchResults ?? initialPatients;
+  const activePatientId = patients.some((p) => p.id === selectedPatientId)
+    ? selectedPatientId
+    : (patients[0]?.id ?? "");
   const [bookingMode, setBookingMode] = useState<"slot" | "walkin">("slot");
   const [selectedSlotId, setSelectedSlotId] = useState("");
   const [selectedProfessionalId, setSelectedProfessionalId] = useState(
@@ -100,34 +51,24 @@ export function BhwAppointmentsPanel({
 
   const loadData = useCallback(async () => {
     try {
-      const [apptsRes, slotsRes] = await Promise.all([
-        fetch(`/api/v1/appointments?scope=${scope}`),
-        fetch("/api/v1/slots"),
+      const [apptsData, slotsData] = await Promise.all([
+        apiGet<{ appointments?: AppointmentDto[] }>(
+          `/api/v1/appointments?scope=${scope}`,
+          "Unable to load appointments."
+        ),
+        apiGet<{ slots?: SlotDto[] }>("/api/v1/slots", "Unable to load slots."),
       ]);
-      const apptsData = (await apptsRes.json()) as {
-        appointments?: BhwAppointment[];
-        error?: { message?: string };
-      };
-      const slotsData = (await slotsRes.json()) as {
-        slots?: OpenSlot[];
-      };
-      if (!apptsRes.ok) {
-        setError(apptsData.error?.message ?? "Unable to load appointments.");
-        return;
-      }
       setAppointments(apptsData.appointments ?? []);
-      if (slotsRes.ok) {
-        const list = slotsData.slots ?? [];
-        setSlots(list);
-        setSelectedSlotId((prev) =>
-          prev && list.some((s) => s.id === prev) ? prev : (list[0]?.id ?? "")
-        );
-        if (list.length === 0 && professionals.length > 0) {
-          setBookingMode("walkin");
-        }
+      const list = slotsData.slots ?? [];
+      setSlots(list);
+      setSelectedSlotId((prev) =>
+        prev && list.some((s) => s.id === prev) ? prev : (list[0]?.id ?? "")
+      );
+      if (list.length === 0 && professionals.length > 0) {
+        setBookingMode("walkin");
       }
-    } catch {
-      setError("Network error while loading appointments.");
+    } catch (err) {
+      setError(getErrorMessage(err, "Network error while loading appointments."));
     }
   }, [scope, professionals.length]);
 
@@ -138,22 +79,22 @@ export function BhwAppointmentsPanel({
   async function handleSearchPatients() {
     const query = patientSearch.trim();
     if (!query) {
-      setPatients(initialPatients);
+      setSearchResults(null);
       return;
     }
     try {
-      const res = await fetch(
-        `/api/v1/patients?q=${encodeURIComponent(query)}`
+      const data = await apiGet<{ patients?: PatientOptionDto[] }>(
+        `/api/v1/patients?q=${encodeURIComponent(query)}`,
+        "Unable to search patients."
       );
-      const data = (await res.json()) as { patients?: BhwPatientOption[] };
-      if (res.ok && data.patients) {
-        setPatients(data.patients);
+      if (data.patients) {
+        setSearchResults(data.patients);
         if (data.patients[0]) {
           setSelectedPatientId(data.patients[0].id);
         }
       }
-    } catch {
-      setError("Network error while searching patients.");
+    } catch (err) {
+      setError(getErrorMessage(err, "Network error while searching patients."));
     }
   }
 
@@ -161,7 +102,7 @@ export function BhwAppointmentsPanel({
     event.preventDefault();
     setError(null);
     setFeedback(null);
-    if (!selectedPatientId) {
+    if (!activePatientId) {
       setError("Select a patient first.");
       return;
     }
@@ -178,7 +119,7 @@ export function BhwAppointmentsPanel({
       const payload =
         bookingMode === "slot"
           ? {
-              patientId: selectedPatientId,
+              patientId: activePatientId,
               slotId: selectedSlotId,
               reason,
               priority,
@@ -186,7 +127,7 @@ export function BhwAppointmentsPanel({
               checkInNow: true,
             }
           : {
-              patientId: selectedPatientId,
+              patientId: activePatientId,
               professionalId: selectedProfessionalId,
               scheduledAt: new Date().toISOString(),
               reason,
@@ -195,19 +136,11 @@ export function BhwAppointmentsPanel({
               checkInNow: true,
             };
 
-      const response = await fetch("/api/v1/appointments", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      const data = (await response.json()) as {
-        appointment?: { queueNumber: number | null };
-        error?: { message?: string };
-      };
-      if (!response.ok) {
-        setError(data.error?.message ?? "Unable to book walk-in appointment.");
-        return;
-      }
+      const data = await apiPost<{ appointment?: { queueNumber: number | null } }>(
+        "/api/v1/appointments",
+        payload,
+        "Unable to book walk-in appointment."
+      );
       setReason("");
       const qNum = data.appointment?.queueNumber;
       setFeedback(
@@ -216,8 +149,8 @@ export function BhwAppointmentsPanel({
           : "Walk-in appointment booked."
       );
       await loadData();
-    } catch {
-      setError("Network error while booking walk-in appointment.");
+    } catch (err) {
+      setError(getErrorMessage(err, "Network error while booking walk-in appointment."));
     } finally {
       setBooking(false);
     }
@@ -236,22 +169,17 @@ export function BhwAppointmentsPanel({
     setError(null);
     setFeedback(null);
     try {
-      const response = await fetch(`/api/v1/appointments/${id}/transition`, {
-        method: "PATCH",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      const data = (await response.json()) as { error?: { message?: string } };
-      if (!response.ok) {
-        setError(data.error?.message ?? "Transition failed.");
-        return;
-      }
+      await apiPatch(
+        `/api/v1/appointments/${id}/transition`,
+        payload,
+        "Transition failed."
+      );
       setReschedulingId(null);
       setRescheduleSlotId("");
       setFeedback(successMessage);
       await loadData();
-    } catch {
-      setError("Network error while updating appointment.");
+    } catch (err) {
+      setError(getErrorMessage(err, "Network error while updating appointment."));
     }
   }
 
@@ -330,7 +258,13 @@ export function BhwAppointmentsPanel({
                 id="bhw-patient-search"
                 type="text"
                 value={patientSearch}
-                onChange={(e) => setPatientSearch(e.target.value)}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setPatientSearch(val);
+                  if (!val.trim()) {
+                    setSearchResults(null);
+                  }
+                }}
                 placeholder="Name or BHC code"
                 className="min-h-11 min-w-0 flex-1 rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-2.5 text-xs text-on-surface focus:border-primary-container focus:outline-none"
               />
@@ -355,7 +289,7 @@ export function BhwAppointmentsPanel({
             <select
               id="bhw-walkin-patient"
               aria-label="Walk-in patient"
-              value={selectedPatientId}
+              value={activePatientId}
               onChange={(e) => setSelectedPatientId(e.target.value)}
               className="min-h-11 w-full rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-2.5 text-xs text-on-surface focus:border-primary-container focus:outline-none"
             >
@@ -527,11 +461,9 @@ export function BhwAppointmentsPanel({
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span
-                    className={`rounded-full px-2 py-0.5 font-label text-xs font-semibold ${getPriorityBadge(
-                      appt.priority
-                    )}`}
+                    className={`rounded-full px-2 py-0.5 font-label text-xs font-semibold ${QUEUE_PRIORITY_META[appt.priority].badgeClass}`}
                   >
-                    {appt.priority}
+                    {QUEUE_PRIORITY_META[appt.priority].label}
                   </span>
                   {appt.arrivedAt ? (
                     <span className="rounded-full bg-tertiary-fixed px-2 py-0.5 font-label text-xs font-semibold text-on-tertiary-fixed">
@@ -539,9 +471,7 @@ export function BhwAppointmentsPanel({
                     </span>
                   ) : null}
                   <span
-                    className={`rounded-full px-2.5 py-0.5 font-label text-xs font-semibold ${getBadgeClass(
-                      appt.status
-                    )}`}
+                    className={`rounded-full px-2.5 py-0.5 font-label text-xs font-semibold ${APPOINTMENT_STATUS_META[appt.status].pillClass}`}
                   >
                     {appt.status}
                   </span>
@@ -669,36 +599,20 @@ export function BhwAppointmentsPanel({
               </div>
 
               {reschedulingId === appt.id ? (
-                <div className="flex flex-wrap items-center gap-2 rounded-xl border border-outline-variant/60 bg-surface-container-low/60 p-3">
-                  <select
-                    aria-label="New session block for reschedule"
-                    value={rescheduleSlotId}
-                    onChange={(e) => setRescheduleSlotId(e.target.value)}
-                    className="min-w-48 flex-1 rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-2 text-xs text-on-surface"
-                  >
-                    {slots.map((slot) => (
-                      <option key={slot.id} value={slot.id}>
-                        {slot.professional.fullName} &mdash;{" "}
-                        {slot.label ? `${slot.label} ` : ""}
-                        {new Date(slot.startTime).toLocaleString()} (
-                        {slot.remainingCapacity} left)
-                      </option>
-                    ))}
-                  </select>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      void handleUpdate(
-                        appt.id,
-                        { status: "RESCHEDULED", newSlotId: rescheduleSlotId },
-                        "Appointment rescheduled."
-                      )
-                    }
-                    className="min-h-9 rounded-xl bg-primary-container px-3 py-1.5 font-label text-xs font-semibold text-on-primary hover:bg-primary"
-                  >
-                    Save reschedule
-                  </button>
-                </div>
+                <RescheduleControls
+                  slots={slots}
+                  selectedSlotId={rescheduleSlotId}
+                  onSelectSlot={setRescheduleSlotId}
+                  onConfirm={() =>
+                    void handleUpdate(
+                      appt.id,
+                      { status: "RESCHEDULED", newSlotId: rescheduleSlotId },
+                      "Appointment rescheduled."
+                    )
+                  }
+                  ariaLabel="New session block for reschedule"
+                  confirmLabel="Save reschedule"
+                />
               ) : null}
             </div>
           ))}

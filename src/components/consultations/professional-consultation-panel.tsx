@@ -9,26 +9,9 @@ import {
   Trash2,
 } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-
-interface PatientSummary {
-  id: string;
-  patientCode: string;
-  fullName: string;
-  allergies: string[];
-  chronicConditions: string[];
-}
-
-interface ActiveAppointment {
-  id: string;
-  status: string;
-  reason: string;
-  scheduledAt: string;
-  patient: {
-    id: string;
-    patientCode: string;
-    fullName: string;
-  };
-}
+import type { AppointmentDto } from "@/components/appointments/types";
+import type { ProfessionalPatientSummary } from "@/components/appointments/professional-workspace-client";
+import { apiGet, apiPatch, apiPost, getErrorMessage } from "@/lib/api-client";
 
 interface DraftMedicationItem {
   medicationName: string;
@@ -41,10 +24,14 @@ interface DraftMedicationItem {
 
 export function ProfessionalConsultationPanel({
   patients,
+  refreshKey = 0,
+  onConsultationSaved,
 }: {
-  patients: PatientSummary[];
+  patients: ProfessionalPatientSummary[];
+  refreshKey?: number;
+  onConsultationSaved?: () => void;
 }) {
-  const [appointments, setAppointments] = useState<ActiveAppointment[]>([]);
+  const [appointments, setAppointments] = useState<AppointmentDto[]>([]);
   const [selectedPatientId, setSelectedPatientId] = useState(
     patients[0]?.id ?? ""
   );
@@ -89,28 +76,19 @@ export function ProfessionalConsultationPanel({
 
   const loadInProgress = useCallback(async () => {
     try {
-      const response = await fetch("/api/v1/appointments?status=IN_PROGRESS");
-      const data = (await response.json()) as {
-        appointments?: ActiveAppointment[];
-      };
-      if (response.ok) {
-        setAppointments(data.appointments ?? []);
-      }
-    } catch {
-      setError("Network error while loading active appointments.");
+      const data = await apiGet<{ appointments?: AppointmentDto[] }>(
+        "/api/v1/appointments?status=IN_PROGRESS",
+        "Unable to load active appointments."
+      );
+      setAppointments(data.appointments ?? []);
+    } catch (err) {
+      setError(getErrorMessage(err, "Network error while loading active appointments."));
     }
   }, []);
 
   useEffect(() => {
     void loadInProgress();
-    const handleRefresh = () => {
-      void loadInProgress();
-    };
-    window.addEventListener("bhc:appointments-updated", handleRefresh);
-    return () => {
-      window.removeEventListener("bhc:appointments-updated", handleRefresh);
-    };
-  }, [loadInProgress]);
+  }, [loadInProgress, refreshKey]);
 
   const loadPatientContext = useCallback(async (patientId: string) => {
     if (!patientId) {
@@ -119,11 +97,7 @@ export function ProfessionalConsultationPanel({
       return;
     }
     try {
-      const res = await fetch(`/api/v1/patients/${patientId}`);
-      if (!res.ok) {
-        return;
-      }
-      const data = (await res.json()) as {
+      const data = await apiGet<{
         adherence?: {
           adherence7d: { adherenceRate: number; takenCount: number; totalCount: number };
           adherence30d: { adherenceRate: number; takenCount: number; totalCount: number };
@@ -135,7 +109,7 @@ export function ProfessionalConsultationPanel({
           issuedAt: string;
           items: Array<{ id: string; medicationName: string; dosage: string }>;
         }>;
-      };
+      }>(`/api/v1/patients/${patientId}`);
       setPatientAdherence(data.adherence ?? null);
       setPatientPrescriptions(data.prescriptions ?? []);
     } catch {
@@ -155,20 +129,15 @@ export function ProfessionalConsultationPanel({
     setError(null);
     setFeedback(null);
     try {
-      const response = await fetch(`/api/v1/prescriptions/${prescriptionId}`, {
-        method: "PATCH",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ status }),
-      });
-      const data = (await response.json()) as { error?: { message?: string } };
-      if (!response.ok) {
-        setError(data.error?.message ?? "Unable to update prescription.");
-        return;
-      }
+      await apiPatch(
+        `/api/v1/prescriptions/${prescriptionId}`,
+        { status },
+        "Unable to update prescription."
+      );
       setFeedback(`Prescription marked ${status}.`);
       await loadPatientContext(selectedPatientId);
-    } catch {
-      setError("Network error while updating prescription.");
+    } catch (err) {
+      setError(getErrorMessage(err, "Network error while updating prescription."));
     }
   }
 
@@ -251,22 +220,15 @@ export function ProfessionalConsultationPanel({
           : {}),
       };
 
-      const response = await fetch("/api/v1/consultations", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-
-      const data = (await response.json()) as {
+      const data = await apiPost<{
         consultation?: {
           id: string;
           prescriptions: Array<{ referenceCode: string }>;
         };
-        error?: { message?: string };
-      };
+      }>("/api/v1/consultations", payload, "Unable to save consultation.");
 
-      if (!response.ok || !data.consultation) {
-        setError(data.error?.message ?? "Unable to save consultation.");
+      if (!data.consultation) {
+        setError("Unable to save consultation.");
         return;
       }
 
@@ -282,9 +244,9 @@ export function ProfessionalConsultationPanel({
       setRxNotes("");
       setSelectedAppointmentId("");
       await Promise.all([loadInProgress(), loadPatientContext(selectedPatientId)]);
-      window.dispatchEvent(new Event("bhc:appointments-updated"));
-    } catch {
-      setError("Network error while saving consultation.");
+      onConsultationSaved?.();
+    } catch (err) {
+      setError(getErrorMessage(err, "Network error while saving consultation."));
     } finally {
       setSubmitting(false);
     }

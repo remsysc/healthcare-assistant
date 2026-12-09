@@ -2,6 +2,7 @@
 
 import { Calendar, FileDown, FileText, User } from "lucide-react";
 import { useEffect, useState } from "react";
+import { ApiClientError, apiGet } from "@/lib/api-client";
 import {
   readCitizenOfflineSnapshot,
   saveCitizenOfflineSnapshot,
@@ -36,22 +37,23 @@ export function CitizenPrescriptionsPanel({ userId }: { userId: string }) {
     let active = true;
     async function load() {
       try {
-        const response = await fetch("/api/v1/prescriptions?mine=true");
-        const data = (await response.json()) as {
-          prescriptions?: CitizenPrescription[];
-          error?: { message?: string };
-        };
+        const data = await apiGet<{ prescriptions?: CitizenPrescription[] }>(
+          "/api/v1/prescriptions?mine=true",
+          "Unable to load prescriptions."
+        );
         if (!active) {
-          return;
-        }
-        if (!response.ok) {
-          setError(data.error?.message ?? "Unable to load prescriptions.");
           return;
         }
         const list = data.prescriptions ?? [];
         setPrescriptions(list);
         await saveCitizenOfflineSnapshot(userId, { prescriptions: list });
-      } catch {
+      } catch (err) {
+        if (err instanceof ApiClientError) {
+          if (active) {
+            setError(err.message);
+          }
+          return;
+        }
         const cached = await readCitizenOfflineSnapshot(userId);
         if (active && Array.isArray(cached?.prescriptions)) {
           setPrescriptions(cached.prescriptions as CitizenPrescription[]);

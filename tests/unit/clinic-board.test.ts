@@ -16,10 +16,15 @@ describe("clinic-board registry", () => {
       expect(STOCK_CATEGORY_META[category].label.length).toBeGreaterThan(0);
     }
     for (const status of STOCK_STATUSES) {
+      const meta = STOCK_STATUS_META[status] as Record<string, unknown>;
       expect(STOCK_STATUS_META[status].label.length).toBeGreaterThan(0);
+      expect(meta.badgeClass).toBeUndefined();
+      expect(meta.dotClass).toBeUndefined();
     }
     for (const category of ADVISORY_CATEGORIES) {
+      const meta = ADVISORY_CATEGORY_META[category] as Record<string, unknown>;
       expect(ADVISORY_CATEGORY_META[category].label.length).toBeGreaterThan(0);
+      expect(meta.badgeClass).toBeUndefined();
     }
   });
 

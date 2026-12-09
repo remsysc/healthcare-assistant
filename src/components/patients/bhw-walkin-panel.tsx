@@ -14,6 +14,7 @@ import {
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { getClaimState } from "@/core/patients/claim-policy";
+import { apiPatch, apiPost, getErrorMessage } from "@/lib/api-client";
 
 export interface SerializedPatientProfile {
   id: string;
@@ -36,12 +37,6 @@ interface IssuedCodeBanner {
   patientCode: string;
   claimCode: string;
   expiresAt: string;
-}
-
-interface ErrorPayload {
-  error?: {
-    message?: string;
-  };
 }
 
 function parseCommaList(raw: string): string[] {
@@ -90,10 +85,13 @@ export function BhwWalkInPanel({
     setPendingCreate(true);
 
     try {
-      const response = await fetch("/api/v1/patients", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
+      const data = await apiPost<{
+        patient: { patientCode: string };
+        claimCode: string;
+        claimCodeExpiresAt: string;
+      }>(
+        "/api/v1/patients",
+        {
           fullName,
           birthDate,
           sex,
@@ -104,20 +102,9 @@ export function BhwWalkInPanel({
           chronicConditions: parseCommaList(conditionsText),
           emergencyContactName: emergencyContactName || undefined,
           emergencyContactPhone: emergencyContactPhone || undefined,
-        }),
-      });
-
-      if (!response.ok) {
-        const body = (await response.json().catch(() => ({}))) as ErrorPayload;
-        setErrorMessage(body.error?.message ?? "Unable to register walk-in patient");
-        return;
-      }
-
-      const data = (await response.json()) as {
-        patient: { patientCode: string };
-        claimCode: string;
-        claimCodeExpiresAt: string;
-      };
+        },
+        "Unable to register walk-in patient"
+      );
 
       setIssuedBanner({
         patientCode: data.patient.patientCode,
@@ -135,8 +122,10 @@ export function BhwWalkInPanel({
       setEmergencyContactName("");
       setEmergencyContactPhone("");
       router.refresh();
-    } catch {
-      setErrorMessage("Network error while registering walk-in patient");
+    } catch (error) {
+      setErrorMessage(
+        getErrorMessage(error, "Network error while registering walk-in patient")
+      );
     } finally {
       setPendingCreate(false);
     }
@@ -147,21 +136,15 @@ export function BhwWalkInPanel({
     setReissuingId(patientId);
 
     try {
-      const response = await fetch(`/api/v1/patients/${patientId}/claim-code`, {
-        method: "POST",
-      });
-
-      if (!response.ok) {
-        const body = (await response.json().catch(() => ({}))) as ErrorPayload;
-        setErrorMessage(body.error?.message ?? "Unable to regenerate claim code");
-        return;
-      }
-
-      const data = (await response.json()) as {
+      const data = await apiPost<{
         patientCode: string;
         claimCode: string;
         claimCodeExpiresAt: string;
-      };
+      }>(
+        `/api/v1/patients/${patientId}/claim-code`,
+        undefined,
+        "Unable to regenerate claim code"
+      );
 
       setIssuedBanner({
         patientCode: data.patientCode,
@@ -170,8 +153,10 @@ export function BhwWalkInPanel({
       });
       setCopiedCode(false);
       router.refresh();
-    } catch {
-      setErrorMessage("Network error while regenerating claim code");
+    } catch (error) {
+      setErrorMessage(
+        getErrorMessage(error, "Network error while regenerating claim code")
+      );
     } finally {
       setReissuingId(null);
     }
@@ -196,10 +181,9 @@ export function BhwWalkInPanel({
     setPendingEdit(true);
 
     try {
-      const response = await fetch(`/api/v1/patients/${patientId}`, {
-        method: "PATCH",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
+      await apiPatch(
+        `/api/v1/patients/${patientId}`,
+        {
           fullName: editFullName,
           bloodType: editBloodType || null,
           phone: editPhone || null,
@@ -208,19 +192,16 @@ export function BhwWalkInPanel({
           chronicConditions: parseCommaList(editConditions),
           emergencyContactName: editEcName || null,
           emergencyContactPhone: editEcPhone || null,
-        }),
-      });
-
-      if (!response.ok) {
-        const body = (await response.json().catch(() => ({}))) as ErrorPayload;
-        setErrorMessage(body.error?.message ?? "Unable to update patient profile");
-        return;
-      }
+        },
+        "Unable to update patient profile"
+      );
 
       setEditingId(null);
       router.refresh();
-    } catch {
-      setErrorMessage("Network error while updating patient profile");
+    } catch (error) {
+      setErrorMessage(
+        getErrorMessage(error, "Network error while updating patient profile")
+      );
     } finally {
       setPendingEdit(false);
     }

@@ -2,73 +2,16 @@
 
 import { CalendarClock, RefreshCw, Send } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { APPOINTMENT_STATUS_META } from "@/components/appointments/badges";
+import { RescheduleControls } from "@/components/appointments/reschedule-panel";
+import type { AppointmentDto, SlotDto } from "@/components/appointments/types";
+import { apiGet, apiPatch, apiPost, getErrorMessage } from "@/lib/api-client";
 import { useOnlineStatus } from "@/lib/use-online-status";
-
-interface OpenSlot {
-  id: string;
-  startTime: string;
-  endTime: string;
-  capacity: number;
-  bookedCount: number;
-  remainingCapacity: number;
-  label: string | null;
-  professional: {
-    id: string;
-    fullName: string;
-  };
-}
-
-interface CitizenAppointment {
-  id: string;
-  status: string;
-  priority: "NORMAL" | "PRIORITY" | "URGENT";
-  queueNumber: number | null;
-  reason: string;
-  scheduledAt: string;
-  professional: {
-    fullName: string;
-  };
-}
-
-const STATUS_LABELS: Record<string, string> = {
-  REQUESTED: "Requested",
-  CONFIRMED: "Confirmed",
-  IN_PROGRESS: "In Progress",
-  COMPLETED: "Completed",
-  RESCHEDULED: "Rescheduled",
-  CANCELLED: "Cancelled",
-  NO_SHOW: "No-Show",
-};
-
-function getStatusBadge(status: string): { pill: string; dot: string } {
-  if (status === "CONFIRMED" || status === "COMPLETED") {
-    return {
-      pill: "bg-tertiary-fixed text-on-tertiary-fixed",
-      dot: "bg-tertiary",
-    };
-  }
-  if (status === "REQUESTED" || status === "RESCHEDULED" || status === "IN_PROGRESS") {
-    return {
-      pill: "bg-secondary-fixed text-on-secondary-fixed",
-      dot: "bg-secondary",
-    };
-  }
-  if (status === "CANCELLED" || status === "NO_SHOW") {
-    return {
-      pill: "bg-error-container text-on-error-container",
-      dot: "bg-error",
-    };
-  }
-  return {
-    pill: "bg-surface-container-high text-on-surface-variant",
-    dot: "bg-outline",
-  };
-}
 
 export function CitizenAppointmentsPanel() {
   const online = useOnlineStatus();
-  const [slots, setSlots] = useState<OpenSlot[]>([]);
-  const [appointments, setAppointments] = useState<CitizenAppointment[]>([]);
+  const [slots, setSlots] = useState<SlotDto[]>([]);
+  const [appointments, setAppointments] = useState<AppointmentDto[]>([]);
   const [selectedSlotId, setSelectedSlotId] = useState("");
   const [reason, setReason] = useState("");
   const [reschedulingId, setReschedulingId] = useState<string | null>(null);
@@ -79,26 +22,21 @@ export function CitizenAppointmentsPanel() {
 
   const loadData = useCallback(async () => {
     try {
-      const [slotsRes, apptsRes] = await Promise.all([
-        fetch("/api/v1/slots"),
-        fetch("/api/v1/appointments"),
+      const [slotsData, apptsData] = await Promise.all([
+        apiGet<{ slots?: SlotDto[] }>("/api/v1/slots", "Unable to load slots."),
+        apiGet<{ appointments?: AppointmentDto[] }>(
+          "/api/v1/appointments",
+          "Unable to load appointments."
+        ),
       ]);
-      const slotsData = (await slotsRes.json()) as { slots?: OpenSlot[] };
-      const apptsData = (await apptsRes.json()) as {
-        appointments?: CitizenAppointment[];
-      };
-      if (slotsRes.ok) {
-        const list = slotsData.slots ?? [];
-        setSlots(list);
-        setSelectedSlotId((prev) =>
-          prev && list.some((s) => s.id === prev) ? prev : (list[0]?.id ?? "")
-        );
-      }
-      if (apptsRes.ok) {
-        setAppointments(apptsData.appointments ?? []);
-      }
-    } catch {
-      setError("Network error while loading appointments.");
+      const list = slotsData.slots ?? [];
+      setSlots(list);
+      setSelectedSlotId((prev) =>
+        prev && list.some((s) => s.id === prev) ? prev : (list[0]?.id ?? "")
+      );
+      setAppointments(apptsData.appointments ?? []);
+    } catch (err) {
+      setError(getErrorMessage(err, "Network error while loading appointments."));
     }
   }, []);
 
@@ -117,25 +55,20 @@ export function CitizenAppointmentsPanel() {
 
     setBusy(true);
     try {
-      const response = await fetch("/api/v1/appointments", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
+      await apiPost(
+        "/api/v1/appointments",
+        {
           slotId: selectedSlotId,
           reason,
-        }),
-      });
-      const data = (await response.json()) as { error?: { message?: string } };
-      if (!response.ok) {
-        setError(data.error?.message ?? "Unable to book appointment.");
-        return;
-      }
+        },
+        "Unable to book appointment."
+      );
       setReason("");
       setSelectedSlotId("");
       setFeedback("Appointment requested.");
       await loadData();
-    } catch {
-      setError("Network error while booking appointment.");
+    } catch (err) {
+      setError(getErrorMessage(err, "Network error while booking appointment."));
     } finally {
       setBusy(false);
     }
@@ -149,28 +82,20 @@ export function CitizenAppointmentsPanel() {
       return;
     }
     try {
-      const response = await fetch(
+      await apiPatch(
         `/api/v1/appointments/${appointmentId}/transition`,
         {
-          method: "PATCH",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({
-            status: "RESCHEDULED",
-            newSlotId: rescheduleSlotId,
-          }),
-        }
+          status: "RESCHEDULED",
+          newSlotId: rescheduleSlotId,
+        },
+        "Unable to reschedule appointment."
       );
-      const data = (await response.json()) as { error?: { message?: string } };
-      if (!response.ok) {
-        setError(data.error?.message ?? "Unable to reschedule appointment.");
-        return;
-      }
       setReschedulingId(null);
       setRescheduleSlotId("");
       setFeedback("Appointment rescheduled.");
       await loadData();
-    } catch {
-      setError("Network error while rescheduling appointment.");
+    } catch (err) {
+      setError(getErrorMessage(err, "Network error while rescheduling appointment."));
     }
   }
 
@@ -178,23 +103,15 @@ export function CitizenAppointmentsPanel() {
     setError(null);
     setFeedback(null);
     try {
-      const response = await fetch(
+      await apiPatch(
         `/api/v1/appointments/${appointmentId}/transition`,
-        {
-          method: "PATCH",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ status: "CANCELLED" }),
-        }
+        { status: "CANCELLED" },
+        "Unable to cancel appointment."
       );
-      const data = (await response.json()) as { error?: { message?: string } };
-      if (!response.ok) {
-        setError(data.error?.message ?? "Unable to cancel appointment.");
-        return;
-      }
       setFeedback("Appointment cancelled.");
       await loadData();
-    } catch {
-      setError("Network error while cancelling appointment.");
+    } catch (err) {
+      setError(getErrorMessage(err, "Network error while cancelling appointment."));
     }
   }
 
@@ -315,20 +232,20 @@ export function CitizenAppointmentsPanel() {
           </div>
         ) : (
           appointments.map((appt) => {
-            const badge = getStatusBadge(appt.status);
+            const badge = APPOINTMENT_STATUS_META[appt.status];
             return (
             <div key={appt.id} className="space-y-3 py-4 first:pt-1 last:pb-0">
               <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <span
-                      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-label text-xs font-semibold ${badge.pill}`}
+                      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-label text-xs font-semibold ${badge.pillClass}`}
                     >
                       <span
-                        className={`h-1.5 w-1.5 rounded-full ${badge.dot}`}
+                        className={`h-1.5 w-1.5 rounded-full ${badge.dotClass}`}
                         aria-hidden="true"
                       />
-                      <span>{STATUS_LABELS[appt.status] ?? appt.status}</span>
+                      <span>{badge.label}</span>
                     </span>
                     {appt.queueNumber !== null ? (
                       <span className="rounded-full bg-surface-container-low px-2.5 py-0.5 font-label text-xs font-semibold text-on-surface-variant tabular-nums">
@@ -378,37 +295,16 @@ export function CitizenAppointmentsPanel() {
               </div>
 
               {reschedulingId === appt.id ? (
-                <div className="flex flex-wrap items-center gap-2 rounded-xl border border-outline-variant/60 bg-surface-container-low/60 p-3">
-                  <select
-                    aria-label="New slot for reschedule"
-                    value={rescheduleSlotId}
-                    onChange={(e) => setRescheduleSlotId(e.target.value)}
-                    className="min-w-60 flex-1 rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-2 text-xs text-on-surface"
-                  >
-                    {slots.map((slot) => (
-                      <option key={slot.id} value={slot.id}>
-                        {slot.professional.fullName} &mdash;{" "}
-                        {slot.label ? `${slot.label} ` : ""}
-                        {new Date(slot.startTime).toLocaleString()} (
-                        {slot.remainingCapacity} left)
-                      </option>
-                    ))}
-                  </select>
-                  <button
-                    type="button"
-                    onClick={() => void handleReschedule(appt.id)}
-                    className="min-h-9 rounded-xl bg-primary-container px-3.5 py-1.5 font-label text-xs font-semibold text-on-primary hover:bg-primary"
-                  >
-                    Confirm reschedule
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setReschedulingId(null)}
-                    className="min-h-9 rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3.5 py-1.5 font-label text-xs font-semibold text-on-surface-variant"
-                  >
-                    Close
-                  </button>
-                </div>
+                <RescheduleControls
+                  slots={slots}
+                  selectedSlotId={rescheduleSlotId}
+                  onSelectSlot={setRescheduleSlotId}
+                  onConfirm={() => void handleReschedule(appt.id)}
+                  onCancel={() => setReschedulingId(null)}
+                  ariaLabel="New slot for reschedule"
+                  confirmLabel="Confirm reschedule"
+                  cancelLabel="Close"
+                />
               ) : null}
             </div>
             );

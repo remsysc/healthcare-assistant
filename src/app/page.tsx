@@ -20,11 +20,14 @@ import Image from "next/image";
 import Link from "next/link";
 import { LoginForm } from "@/components/auth/login-form";
 import { LogoutButton } from "@/components/auth/logout-button";
+import {
+  ADVISORY_CATEGORY_STYLES,
+  STOCK_STATUS_STYLES,
+} from "@/components/clinic-board/styles";
 import { getRoleHomePath } from "@/core/auth/routes";
 import {
   ADVISORY_CATEGORY_META,
   STOCK_CATEGORY_META,
-  STOCK_STATUS_META,
   formatStockBadgeLabel,
 } from "@/core/clinic-board/registry";
 import { getClinicOpenStatus } from "@/core/time/clinic-clock";
@@ -547,10 +550,10 @@ export default async function HomePage() {
                         </p>
                       </div>
                       <span
-                        className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 font-label text-xs font-semibold ${STOCK_STATUS_META[item.status].badgeClass}`}
+                        className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 font-label text-xs font-semibold ${STOCK_STATUS_STYLES[item.status].badgeClass}`}
                       >
                         <span
-                          className={`h-1.5 w-1.5 rounded-full ${STOCK_STATUS_META[item.status].dotClass}`}
+                          className={`h-1.5 w-1.5 rounded-full ${STOCK_STATUS_STYLES[item.status].dotClass}`}
                           aria-hidden="true"
                         />
                         <span>
@@ -598,10 +601,10 @@ export default async function HomePage() {
                         </p>
                       </div>
                       <span
-                        className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 font-label text-xs font-semibold ${STOCK_STATUS_META[item.status].badgeClass}`}
+                        className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 font-label text-xs font-semibold ${STOCK_STATUS_STYLES[item.status].badgeClass}`}
                       >
                         <span
-                          className={`h-1.5 w-1.5 rounded-full ${STOCK_STATUS_META[item.status].dotClass}`}
+                          className={`h-1.5 w-1.5 rounded-full ${STOCK_STATUS_STYLES[item.status].dotClass}`}
                           aria-hidden="true"
                         />
                         <span>
@@ -640,7 +643,7 @@ export default async function HomePage() {
                     className="rounded-2xl border border-outline-variant/60 bg-surface p-5"
                   >
                     <span
-                      className={`inline-flex rounded-full px-2.5 py-0.5 font-label text-xs font-semibold ${ADVISORY_CATEGORY_META[advisory.category].badgeClass}`}
+                      className={`inline-flex rounded-full px-2.5 py-0.5 font-label text-xs font-semibold ${ADVISORY_CATEGORY_STYLES[advisory.category].badgeClass}`}
                     >
                       {ADVISORY_CATEGORY_META[advisory.category].label}
                     </span>
