@@ -1,7 +1,6 @@
 import { CalendarClock, FileText, Users } from "lucide-react";
 import { redirect } from "next/navigation";
-import { ProfessionalSlotsAndAppointments } from "@/components/appointments/professional-slots-and-appointments";
-import { ProfessionalConsultationPanel } from "@/components/consultations/professional-consultation-panel";
+import { ProfessionalWorkspaceClient } from "@/components/appointments/professional-workspace-client";
 import { getRoleHomePath } from "@/core/auth/routes";
 import { getProfessionalDashboardMetrics } from "@/modules/appointments/service";
 import { requireSession } from "@/modules/auth/session";
@@ -84,9 +83,7 @@ export default async function ProfessionalWorkspacePage() {
         </div>
       </section>
 
-      <ProfessionalSlotsAndAppointments />
-
-      <ProfessionalConsultationPanel
+      <ProfessionalWorkspaceClient
         patients={recentPatients.map((p) => ({
           id: p.id,
           patientCode: p.patientCode,

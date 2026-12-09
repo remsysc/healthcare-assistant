@@ -3,12 +3,7 @@
 import { AlertCircle, Eye, EyeOff, UserPlus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-
-interface ErrorPayload {
-  error?: {
-    message?: string;
-  };
-}
+import { apiPost, getErrorMessage } from "@/lib/api-client";
 
 export function RegisterForm() {
   const router = useRouter();
@@ -52,22 +47,14 @@ export function RegisterForm() {
           : {}),
       };
 
-      const response = await fetch("/api/v1/auth/register", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-
-      if (!response.ok) {
-        const errorBody = (await response.json().catch(() => ({}))) as ErrorPayload;
-        setErrorMessage(errorBody.error?.message ?? "Registration failed");
-        return;
-      }
+      await apiPost("/api/v1/auth/register", payload, "Registration failed");
 
       router.push("/citizen");
       router.refresh();
-    } catch {
-      setErrorMessage("Network error while creating account");
+    } catch (error) {
+      setErrorMessage(
+        getErrorMessage(error, "Network error while creating account")
+      );
     } finally {
       setPending(false);
     }

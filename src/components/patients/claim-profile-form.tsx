@@ -3,12 +3,7 @@
 import { AlertCircle, KeyRound, Link2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-
-interface ErrorPayload {
-  error?: {
-    message?: string;
-  };
-}
+import { apiPost, getErrorMessage } from "@/lib/api-client";
 
 export function ClaimProfileForm() {
   const router = useRouter();
@@ -23,21 +18,17 @@ export function ClaimProfileForm() {
     setPending(true);
 
     try {
-      const response = await fetch("/api/v1/patients/claim", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ patientCode, claimCode }),
-      });
-
-      if (!response.ok) {
-        const body = (await response.json().catch(() => ({}))) as ErrorPayload;
-        setErrorMessage(body.error?.message ?? "Unable to claim patient profile");
-        return;
-      }
+      await apiPost(
+        "/api/v1/patients/claim",
+        { patientCode, claimCode },
+        "Unable to claim patient profile"
+      );
 
       router.refresh();
-    } catch {
-      setErrorMessage("Network error while claiming patient profile");
+    } catch (error) {
+      setErrorMessage(
+        getErrorMessage(error, "Network error while claiming patient profile")
+      );
     } finally {
       setPending(false);
     }

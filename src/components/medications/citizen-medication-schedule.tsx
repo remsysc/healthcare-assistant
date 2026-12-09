@@ -3,6 +3,7 @@
 import { BellRing, Check, Clock, SkipForward } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { PushSubscriptionToggle } from "@/components/medications/push-subscription-toggle";
+import { ApiClientError, apiGet, apiPost, getErrorMessage } from "@/lib/api-client";
 import {
   readCitizenOfflineSnapshot,
   saveCitizenOfflineSnapshot,
@@ -64,18 +65,18 @@ export function CitizenMedicationSchedule({ userId }: { userId: string }) {
 
   const loadSchedule = useCallback(async () => {
     try {
-      const response = await fetch("/api/v1/medications/schedule");
-      const data = (await response.json()) as ScheduleResponse & {
-        error?: { message?: string };
-      };
-      if (!response.ok) {
-        setError(data.error?.message ?? "Unable to load medication schedule.");
-        return;
-      }
+      const data = await apiGet<ScheduleResponse>(
+        "/api/v1/medications/schedule",
+        "Unable to load medication schedule."
+      );
       setSchedule(data);
       setCachedAt(null);
       await saveCitizenOfflineSnapshot(userId, { schedule: data });
-    } catch {
+    } catch (err) {
+      if (err instanceof ApiClientError) {
+        setError(err.message);
+        return;
+      }
       const cached = await readCitizenOfflineSnapshot(userId);
       if (cached?.schedule) {
         setSchedule(cached.schedule as ScheduleResponse);
@@ -103,23 +104,18 @@ export function CitizenMedicationSchedule({ userId }: { userId: string }) {
     setBusyDoseId(doseLogId);
 
     try {
-      const response = await fetch(`/api/v1/doses/${doseLogId}/log`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
+      await apiPost(
+        `/api/v1/doses/${doseLogId}/log`,
+        {
           action,
           ...(snoozeMinutes ? { snoozeMinutes } : {}),
-        }),
-      });
-      const data = (await response.json()) as { error?: { message?: string } };
-      if (!response.ok) {
-        setError(data.error?.message ?? "Unable to log medication dose.");
-        return;
-      }
+        },
+        "Unable to log medication dose."
+      );
       setFeedback(`Dose marked ${action}.`);
       await loadSchedule();
-    } catch {
-      setError("Network error while updating dose.");
+    } catch (err) {
+      setError(getErrorMessage(err, "Network error while updating dose."));
     } finally {
       setBusyDoseId(null);
     }

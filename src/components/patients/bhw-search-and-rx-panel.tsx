@@ -7,6 +7,7 @@ import {
   Send,
 } from "lucide-react";
 import { useState, type FormEvent } from "react";
+import { apiGet, apiPatch, apiPost, getErrorMessage } from "@/lib/api-client";
 
 interface SearchPatientItem {
   id: string;
@@ -98,21 +99,16 @@ export function BhwSearchAndRxPanel() {
 
     setSearching(true);
     try {
-      const response = await fetch(
-        `/api/v1/patients?q=${encodeURIComponent(trimmed)}`
+      const data = await apiGet<{ patients?: SearchPatientItem[] }>(
+        `/api/v1/patients?q=${encodeURIComponent(trimmed)}`,
+        "Failed to search patients."
       );
-      const data = (await response.json()) as {
-        patients?: SearchPatientItem[];
-        error?: { message?: string };
-      };
-      if (!response.ok) {
-        setSearchError(data.error?.message ?? "Failed to search patients.");
-        return;
-      }
       setMatches(data.patients ?? []);
       setSelectedDetail(null);
-    } catch {
-      setSearchError("Network error while searching patient records.");
+    } catch (error) {
+      setSearchError(
+        getErrorMessage(error, "Network error while searching patient records.")
+      );
     } finally {
       setSearching(false);
     }
@@ -124,17 +120,15 @@ export function BhwSearchAndRxPanel() {
       setReferralFeedback(null);
     }
     try {
-      const response = await fetch(`/api/v1/patients/${patientId}`);
-      const data = (await response.json()) as SelectedPatientDetail & {
-        error?: { message?: string };
-      };
-      if (!response.ok) {
-        setSearchError(data.error?.message ?? "Unable to load patient record.");
-        return;
-      }
+      const data = await apiGet<SelectedPatientDetail>(
+        `/api/v1/patients/${patientId}`,
+        "Unable to load patient record."
+      );
       setSelectedDetail(data);
-    } catch {
-      setSearchError("Network error while loading patient record.");
+    } catch (error) {
+      setSearchError(
+        getErrorMessage(error, "Network error while loading patient record.")
+      );
     }
   }
 
@@ -147,23 +141,18 @@ export function BhwSearchAndRxPanel() {
     setSubmittingReferral(true);
 
     try {
-      const response = await fetch("/api/v1/referrals", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
+      const data = await apiPost<{ referral?: PatientReferral }>(
+        "/api/v1/referrals",
+        {
           patientId: selectedDetail.patient.id,
           targetFacility,
           reason: referralReason,
-        }),
-      });
+        },
+        "Unable to create referral."
+      );
 
-      const data = (await response.json()) as {
-        referral?: PatientReferral;
-        error?: { message?: string };
-      };
-
-      if (!response.ok || !data.referral) {
-        setReferralFeedback(data.error?.message ?? "Unable to create referral.");
+      if (!data.referral) {
+        setReferralFeedback("Unable to create referral.");
         return;
       }
 
@@ -171,8 +160,10 @@ export function BhwSearchAndRxPanel() {
       setReferralReason("");
       await loadPatientDetail(selectedDetail.patient.id, true);
       setReferralFeedback("Referral logged.");
-    } catch {
-      setReferralFeedback("Network error while logging referral.");
+    } catch (error) {
+      setReferralFeedback(
+        getErrorMessage(error, "Network error while logging referral.")
+      );
     } finally {
       setSubmittingReferral(false);
     }
@@ -187,20 +178,17 @@ export function BhwSearchAndRxPanel() {
     }
     setReferralFeedback(null);
     try {
-      const response = await fetch(`/api/v1/referrals/${referralId}`, {
-        method: "PATCH",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ status }),
-      });
-      const data = (await response.json()) as { error?: { message?: string } };
-      if (!response.ok) {
-        setReferralFeedback(data.error?.message ?? "Unable to update referral.");
-        return;
-      }
+      await apiPatch(
+        `/api/v1/referrals/${referralId}`,
+        { status },
+        "Unable to update referral."
+      );
       await loadPatientDetail(selectedDetail.patient.id, true);
       setReferralFeedback(`Referral marked ${status}.`);
-    } catch {
-      setReferralFeedback("Network error while updating referral.");
+    } catch (error) {
+      setReferralFeedback(
+        getErrorMessage(error, "Network error while updating referral.")
+      );
     }
   }
 

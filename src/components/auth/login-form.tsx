@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import type { UserRole } from "@/core/auth/rbac";
 import { getRoleHomePath } from "@/core/auth/routes";
+import { apiPost, getErrorMessage } from "@/lib/api-client";
 
 interface LoginSuccessPayload {
   user: {
@@ -12,12 +13,6 @@ interface LoginSuccessPayload {
     email: string;
     fullName: string;
     role: UserRole;
-  };
-}
-
-interface ErrorPayload {
-  error?: {
-    message?: string;
   };
 }
 
@@ -35,23 +30,15 @@ export function LoginForm() {
     setPending(true);
 
     try {
-      const response = await fetch("/api/v1/auth/login", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ email, password }),
-      });
-
-      if (!response.ok) {
-        const errorBody = (await response.json().catch(() => ({}))) as ErrorPayload;
-        setErrorMessage(errorBody.error?.message ?? "Sign in failed");
-        return;
-      }
-
-      const data = (await response.json()) as LoginSuccessPayload;
+      const data = await apiPost<LoginSuccessPayload>(
+        "/api/v1/auth/login",
+        { email, password },
+        "Sign in failed"
+      );
       router.push(getRoleHomePath(data.user.role));
       router.refresh();
-    } catch {
-      setErrorMessage("Network error while signing in");
+    } catch (error) {
+      setErrorMessage(getErrorMessage(error, "Network error while signing in"));
     } finally {
       setPending(false);
     }

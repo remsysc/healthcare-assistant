@@ -2,6 +2,7 @@
 
 import { Bell } from "lucide-react";
 import { useEffect, useState } from "react";
+import { ApiClientError, apiGet, apiPost } from "@/lib/api-client";
 
 function urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuffer> {
   const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
@@ -31,14 +32,10 @@ export function PushSubscriptionToggle() {
 
     async function loadStatus() {
       try {
-        const res = await fetch("/api/v1/push/subscribe");
-        if (!res.ok) {
-          return;
-        }
-        const data = (await res.json()) as {
+        const data = await apiGet<{
           vapidPublicKey: string | null;
           subscribedCount: number;
-        };
+        }>("/api/v1/push/subscribe");
         setVapidPublicKey(data.vapidPublicKey);
         setSubscribedCount(data.subscribedCount);
       } catch {
@@ -63,22 +60,22 @@ export function PushSubscriptionToggle() {
         applicationServerKey: urlBase64ToUint8Array(vapidPublicKey),
       });
       const json = subscription.toJSON();
-      const response = await fetch("/api/v1/push/subscribe", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
+      await apiPost(
+        "/api/v1/push/subscribe",
+        {
           endpoint: json.endpoint,
           keys: json.keys,
-        }),
-      });
-      if (!response.ok) {
-        setStatusMessage("Unable to save push subscription.");
-        return;
-      }
+        },
+        "Unable to save push subscription."
+      );
       setSubscribedCount((c) => c + 1);
       setStatusMessage("Web push reminders enabled.");
-    } catch {
-      setStatusMessage("Push permission denied or unsupported.");
+    } catch (err) {
+      if (err instanceof ApiClientError) {
+        setStatusMessage("Unable to save push subscription.");
+      } else {
+        setStatusMessage("Push permission denied or unsupported.");
+      }
     } finally {
       setBusy(false);
     }

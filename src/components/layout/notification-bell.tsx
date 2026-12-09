@@ -2,6 +2,7 @@
 
 import { Bell, Check } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { apiGet, apiPatch } from "@/lib/api-client";
 
 interface NotificationRow {
   id: string;
@@ -21,14 +22,10 @@ export function NotificationBell() {
 
   const loadNotifications = useCallback(async () => {
     try {
-      const response = await fetch("/api/v1/notifications");
-      if (!response.ok) {
-        return;
-      }
-      const data = (await response.json()) as {
+      const data = await apiGet<{
         notifications?: NotificationRow[];
         unreadCount?: number;
-      };
+      }>("/api/v1/notifications");
       setNotifications(data.notifications ?? []);
       setUnreadCount(data.unreadCount ?? 0);
     } catch {
@@ -70,11 +67,11 @@ export function NotificationBell() {
   }, [open]);
 
   async function markRead(id: string) {
-    const response = await fetch(`/api/v1/notifications/${id}/read`, {
-      method: "PATCH",
-    });
-    if (response.ok) {
+    try {
+      await apiPatch(`/api/v1/notifications/${id}/read`);
       await loadNotifications();
+    } catch {
+      return;
     }
   }
 

@@ -9,6 +9,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { apiGet, getErrorMessage } from "@/lib/api-client";
 
 interface ResourceStep {
   step: number;
@@ -79,22 +80,19 @@ export function ResourcesCatalog() {
         params.set("q", query.trim());
       }
       const qs = params.toString();
-      const response = await fetch(`/api/v1/resources${qs ? `?${qs}` : ""}`);
-      const data = (await response.json()) as {
-        resources?: ResourceRecord[];
-        error?: { message?: string };
-      };
-      if (!response.ok) {
-        setError(data.error?.message ?? "Unable to load educational guides.");
-        return;
-      }
+      const data = await apiGet<{ resources?: ResourceRecord[] }>(
+        `/api/v1/resources${qs ? `?${qs}` : ""}`,
+        "Unable to load educational guides."
+      );
       const list = data.resources ?? [];
       setResources(list);
       setSelectedSlug((prev) =>
         list.some((r) => r.slug === prev) ? prev : (list[0]?.slug ?? null)
       );
-    } catch {
-      setError("Network error while loading educational guides.");
+    } catch (err) {
+      setError(
+        getErrorMessage(err, "Network error while loading educational guides.")
+      );
     } finally {
       setLoading(false);
     }

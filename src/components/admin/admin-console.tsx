@@ -2,6 +2,7 @@
 
 import { Activity, FileText, Lock, Search, UserPlus, Users } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { ApiClientError, apiGet, apiPatch, apiPost, getErrorMessage } from "@/lib/api-client";
 
 interface AdminUserRow {
   id: string;
@@ -130,33 +131,39 @@ export function AdminConsole({ currentUserId }: { currentUserId: string }) {
       logParams.set("pageSize", "25");
       const logQs = logParams.toString();
 
-      const [usersRes, logsRes, healthRes] = await Promise.all([
-        fetch(`/api/v1/admin/users${userQs ? `?${userQs}` : ""}`),
-        fetch(`/api/v1/admin/audit-logs?${logQs}`),
-        fetch("/api/v1/admin/health"),
+      const [usersResult, logsResult, healthResult] = await Promise.allSettled([
+        apiGet<{ users?: AdminUserRow[] }>(
+          `/api/v1/admin/users${userQs ? `?${userQs}` : ""}`
+        ),
+        apiGet<{ logs?: AuditLogRow[]; pagination?: AuditPagination }>(
+          `/api/v1/admin/audit-logs?${logQs}`
+        ),
+        apiGet<AdminHealthPayload>("/api/v1/admin/health"),
       ]);
 
-      if (usersRes.ok) {
-        const usersData = (await usersRes.json()) as { users?: AdminUserRow[] };
-        const list = usersData.users ?? [];
+      if (usersResult.status === "fulfilled") {
+        const list = usersResult.value.users ?? [];
         setUsers(list);
         if (!userQs) {
           setAllUsers(list);
         }
       }
-      if (logsRes.ok) {
-        const logsData = (await logsRes.json()) as {
-          logs?: AuditLogRow[];
-          pagination?: AuditPagination;
-        };
-        setLogs(logsData.logs ?? []);
-        if (logsData.pagination) {
-          setPagination(logsData.pagination);
+      if (logsResult.status === "fulfilled") {
+        setLogs(logsResult.value.logs ?? []);
+        if (logsResult.value.pagination) {
+          setPagination(logsResult.value.pagination);
         }
       }
-      if (healthRes.ok) {
-        const healthData = (await healthRes.json()) as AdminHealthPayload;
-        setHealth(healthData);
+      if (healthResult.status === "fulfilled") {
+        setHealth(healthResult.value);
+      }
+
+      const failed = [usersResult, logsResult, healthResult].find(
+        (result): result is PromiseRejectedResult =>
+          result.status === "rejected" && !(result.reason instanceof ApiClientError)
+      );
+      if (failed) {
+        setError("Network error while loading admin console.");
       }
     } catch {
       setError("Network error while loading admin console.");
@@ -182,17 +189,13 @@ export function AdminConsole({ currentUserId }: { currentUserId: string }) {
     setError(null);
     setFeedback(null);
     try {
-      const response = await fetch("/api/v1/admin/users", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ email, fullName, password, role }),
-      });
-      const data = (await response.json()) as {
-        user?: AdminUserRow;
-        error?: { message?: string };
-      };
-      if (!response.ok || !data.user) {
-        setError(data.error?.message ?? "Unable to create user.");
+      const data = await apiPost<{ user?: AdminUserRow }>(
+        "/api/v1/admin/users",
+        { email, fullName, password, role },
+        "Unable to create user."
+      );
+      if (!data.user) {
+        setError("Unable to create user.");
         return;
       }
       setEmail("");
@@ -200,8 +203,8 @@ export function AdminConsole({ currentUserId }: { currentUserId: string }) {
       setPassword("");
       setFeedback(`Created user ${data.user.email} (${data.user.role}).`);
       await loadAll();
-    } catch {
-      setError("Network error while creating user.");
+    } catch (err) {
+      setError(getErrorMessage(err, "Network error while creating user."));
     }
   }
 
@@ -211,18 +214,17 @@ export function AdminConsole({ currentUserId }: { currentUserId: string }) {
   ) {
     setError(null);
     setFeedback(null);
-    const response = await fetch(`/api/v1/admin/users/${userId}`, {
-      method: "PATCH",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(patch),
-    });
-    const data = (await response.json()) as { error?: { message?: string } };
-    if (!response.ok) {
-      setError(data.error?.message ?? "Unable to update user.");
-      return;
+    try {
+      await apiPatch(
+        `/api/v1/admin/users/${userId}`,
+        patch,
+        "Unable to update user."
+      );
+      setFeedback("User account updated.");
+      await loadAll();
+    } catch (err) {
+      setError(getErrorMessage(err, "Unable to update user."));
     }
-    setFeedback("User account updated.");
-    await loadAll();
   }
 
   return (

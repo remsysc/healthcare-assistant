@@ -3,6 +3,7 @@
 import { BookPlus, Plus } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import type { ResourceRecord } from "@/components/resources/resources-catalog";
+import { ApiClientError, apiGet, apiPatch, apiPost, getErrorMessage } from "@/lib/api-client";
 
 interface DraftStep {
   title: string;
@@ -24,13 +25,14 @@ export function ResourceEditorPanel() {
 
   const loadAll = useCallback(async () => {
     try {
-      const response = await fetch("/api/v1/resources?includeDrafts=true");
-      const data = (await response.json()) as { resources?: ResourceRecord[] };
-      if (response.ok) {
-        setResources(data.resources ?? []);
+      const data = await apiGet<{ resources?: ResourceRecord[] }>(
+        "/api/v1/resources?includeDrafts=true"
+      );
+      setResources(data.resources ?? []);
+    } catch (err) {
+      if (!(err instanceof ApiClientError)) {
+        setError("Network error while loading guides.");
       }
-    } catch {
-      setError("Network error while loading guides.");
     }
   }, []);
 
@@ -45,10 +47,9 @@ export function ResourceEditorPanel() {
     setBusy(true);
 
     try {
-      const response = await fetch("/api/v1/resources", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
+      const data = await apiPost<{ resource?: ResourceRecord }>(
+        "/api/v1/resources",
+        {
           title,
           category,
           summary,
@@ -58,15 +59,11 @@ export function ResourceEditorPanel() {
             title: s.title,
             detail: s.detail,
           })),
-        }),
-      });
-
-      const data = (await response.json()) as {
-        resource?: ResourceRecord;
-        error?: { message?: string };
-      };
-      if (!response.ok || !data.resource) {
-        setError(data.error?.message ?? "Unable to create guide.");
+        },
+        "Unable to create guide."
+      );
+      if (!data.resource) {
+        setError("Unable to create guide.");
         return;
       }
 
@@ -75,8 +72,8 @@ export function ResourceEditorPanel() {
       setSteps([{ title: "", detail: "" }]);
       setFeedback(`Saved guide "${data.resource.title}".`);
       await loadAll();
-    } catch {
-      setError("Network error while creating guide.");
+    } catch (err) {
+      setError(getErrorMessage(err, "Network error while creating guide."));
     } finally {
       setBusy(false);
     }
@@ -85,16 +82,16 @@ export function ResourceEditorPanel() {
   async function togglePublish(resource: ResourceRecord) {
     setError(null);
     setFeedback(null);
-    const response = await fetch(`/api/v1/resources/${resource.id}`, {
-      method: "PATCH",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ isPublished: !resource.isPublished }),
-    });
-    if (response.ok) {
+    try {
+      await apiPatch(`/api/v1/resources/${resource.id}`, {
+        isPublished: !resource.isPublished,
+      });
       setFeedback(
         `${resource.title} ${resource.isPublished ? "archived to draft" : "published"}.`
       );
       await loadAll();
+    } catch {
+      return;
     }
   }
 
