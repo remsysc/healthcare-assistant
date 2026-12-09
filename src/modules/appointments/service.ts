@@ -1,17 +1,25 @@
-import type { AppointmentStatus, Prisma } from "@prisma/client";
+import type { Prisma } from "@prisma/client";
 import {
   ACTIVE_QUEUE_STATUSES,
   generateSessionWindows,
   sortClinicQueue,
 } from "@/core/appointments/queue";
-import { transitionAppointmentStatus } from "@/core/appointments/state-machine";
-import { assertAuthorized, type ActorContext } from "@/core/auth/rbac";
+import {
+  planAppointmentTransition,
+  transitionAppointmentStatus,
+} from "@/core/appointments/state-machine";
+import {
+  assertAuthorized,
+  assertRoleAuthorized,
+  type ActorContext,
+} from "@/core/auth/rbac";
 import {
   ConflictError,
   ForbiddenError,
   NotFoundError,
   ValidationError,
 } from "@/core/errors";
+import { getClinicDayBoundsUtc } from "@/core/time/clinic-clock";
 import { db } from "@/lib/db";
 import { createAppointmentNotification } from "@/modules/notifications/service";
 import {
@@ -92,14 +100,6 @@ const APPOINTMENT_SELECT = {
   },
 } as const;
 
-const CITIZEN_TRANSITIONS = new Set<AppointmentStatus>(["CANCELLED", "RESCHEDULED"]);
-const BHW_TRANSITIONS = new Set<AppointmentStatus>([
-  "CONFIRMED",
-  "RESCHEDULED",
-  "CANCELLED",
-  "NO_SHOW",
-]);
-
 function withRemainingCapacity<
   T extends { capacity: number; bookedCount: number }
 >(slot: T) {
@@ -154,9 +154,7 @@ async function assignNextQueueNumber(
   tx: Prisma.TransactionClient,
   scheduledAt: Date
 ): Promise<number> {
-  const dayStart = new Date(scheduledAt);
-  dayStart.setUTCHours(0, 0, 0, 0);
-  const dayEnd = new Date(dayStart.getTime() + 24 * 60 * 60 * 1000);
+  const { start: dayStart, end: dayEnd } = getClinicDayBoundsUtc(scheduledAt);
 
   const agg = await tx.appointment.aggregate({
     where: {
@@ -269,75 +267,81 @@ export async function updateAvailabilitySlot(
 ) {
   assertAuthorized(actor, "slot:manage_own");
 
-  const existing = await db.availabilitySlot.findUnique({
-    where: { id: slotId },
-    select: {
-      id: true,
-      professionalId: true,
-      startTime: true,
-      endTime: true,
-      capacity: true,
-      bookedCount: true,
-    },
-  });
+  const updated = await db.$transaction(async (tx) => {
+    await tx.$executeRaw`
+      SELECT "id" FROM "AvailabilitySlot" WHERE "id" = ${slotId} FOR UPDATE
+    `;
 
-  if (!existing) {
-    throw new NotFoundError("Availability slot not found");
-  }
-
-  if (existing.professionalId !== actor.userId) {
-    throw new ForbiddenError("You can only update your own availability slots");
-  }
-
-  const timeChanged =
-    input.startTime !== undefined || input.endTime !== undefined;
-  if (timeChanged && existing.bookedCount > 0) {
-    throw new ConflictError(
-      "Cannot change the time window of a session with active bookings"
-    );
-  }
-
-  const nextStart = input.startTime ?? existing.startTime;
-  const nextEnd = input.endTime ?? existing.endTime;
-  if (nextEnd.getTime() <= nextStart.getTime()) {
-    throw new ValidationError("endTime must be after startTime");
-  }
-
-  if (timeChanged) {
-    const overlapping = await db.availabilitySlot.findFirst({
-      where: {
-        professionalId: actor.userId,
-        id: { not: existing.id },
-        startTime: { lt: nextEnd },
-        endTime: { gt: nextStart },
+    const existing = await tx.availabilitySlot.findUnique({
+      where: { id: slotId },
+      select: {
+        id: true,
+        professionalId: true,
+        startTime: true,
+        endTime: true,
+        capacity: true,
+        bookedCount: true,
       },
-      select: { id: true },
     });
-    if (overlapping) {
-      throw new ConflictError("Availability slot overlaps an existing window");
+
+    if (!existing) {
+      throw new NotFoundError("Availability slot not found");
     }
-  }
 
-  const nextCapacity = input.capacity ?? existing.capacity;
-  if (nextCapacity < existing.bookedCount) {
-    throw new ConflictError(
-      `Capacity cannot be lower than current booked count (${existing.bookedCount})`
-    );
-  }
+    if (existing.professionalId !== actor.userId) {
+      throw new ForbiddenError("You can only update your own availability slots");
+    }
 
-  const updated = await db.availabilitySlot.update({
-    where: { id: existing.id },
-    data: {
-      ...(input.startTime !== undefined ? { startTime: input.startTime } : {}),
-      ...(input.endTime !== undefined ? { endTime: input.endTime } : {}),
-      ...(input.capacity !== undefined ? { capacity: input.capacity } : {}),
-      ...(input.allowWalkIns !== undefined
-        ? { allowWalkIns: input.allowWalkIns }
-        : {}),
-      ...(input.label !== undefined ? { label: input.label } : {}),
-      isBooked: existing.bookedCount >= nextCapacity,
-    },
-    select: SLOT_SELECT,
+    const timeChanged =
+      input.startTime !== undefined || input.endTime !== undefined;
+    if (timeChanged && existing.bookedCount > 0) {
+      throw new ConflictError(
+        "Cannot change the time window of a session with active bookings"
+      );
+    }
+
+    const nextStart = input.startTime ?? existing.startTime;
+    const nextEnd = input.endTime ?? existing.endTime;
+    if (nextEnd.getTime() <= nextStart.getTime()) {
+      throw new ValidationError("endTime must be after startTime");
+    }
+
+    if (timeChanged) {
+      const overlapping = await tx.availabilitySlot.findFirst({
+        where: {
+          professionalId: actor.userId,
+          id: { not: existing.id },
+          startTime: { lt: nextEnd },
+          endTime: { gt: nextStart },
+        },
+        select: { id: true },
+      });
+      if (overlapping) {
+        throw new ConflictError("Availability slot overlaps an existing window");
+      }
+    }
+
+    const nextCapacity = input.capacity ?? existing.capacity;
+    if (nextCapacity < existing.bookedCount) {
+      throw new ConflictError(
+        `Capacity cannot be lower than current booked count (${existing.bookedCount})`
+      );
+    }
+
+    return tx.availabilitySlot.update({
+      where: { id: existing.id },
+      data: {
+        ...(input.startTime !== undefined ? { startTime: input.startTime } : {}),
+        ...(input.endTime !== undefined ? { endTime: input.endTime } : {}),
+        ...(input.capacity !== undefined ? { capacity: input.capacity } : {}),
+        ...(input.allowWalkIns !== undefined
+          ? { allowWalkIns: input.allowWalkIns }
+          : {}),
+        ...(input.label !== undefined ? { label: input.label } : {}),
+        isBooked: existing.bookedCount >= nextCapacity,
+      },
+      select: SLOT_SELECT,
+    });
   });
 
   return { slot: withRemainingCapacity(updated) };
@@ -349,28 +353,36 @@ export async function deleteAvailabilitySlot(
 ) {
   assertAuthorized(actor, "slot:manage_own");
 
-  const existing = await db.availabilitySlot.findUnique({
-    where: { id: slotId },
-    select: { id: true, professionalId: true, bookedCount: true },
+  const deletedId = await db.$transaction(async (tx) => {
+    await tx.$executeRaw`
+      SELECT "id" FROM "AvailabilitySlot" WHERE "id" = ${slotId} FOR UPDATE
+    `;
+
+    const existing = await tx.availabilitySlot.findUnique({
+      where: { id: slotId },
+      select: { id: true, professionalId: true, bookedCount: true },
+    });
+
+    if (!existing) {
+      throw new NotFoundError("Availability slot not found");
+    }
+
+    if (existing.professionalId !== actor.userId) {
+      throw new ForbiddenError("You can only delete your own availability slots");
+    }
+
+    if (existing.bookedCount > 0) {
+      throw new ConflictError("Cannot delete a session slot with active bookings");
+    }
+
+    await tx.availabilitySlot.delete({
+      where: { id: existing.id },
+    });
+
+    return existing.id;
   });
 
-  if (!existing) {
-    throw new NotFoundError("Availability slot not found");
-  }
-
-  if (existing.professionalId !== actor.userId) {
-    throw new ForbiddenError("You can only delete your own availability slots");
-  }
-
-  if (existing.bookedCount > 0) {
-    throw new ConflictError("Cannot delete a session slot with active bookings");
-  }
-
-  await db.availabilitySlot.delete({
-    where: { id: existing.id },
-  });
-
-  return { deleted: true, id: existing.id };
+  return { deleted: true, id: deletedId };
 }
 
 export async function listAppointments(
@@ -411,9 +423,7 @@ export async function listAppointments(
     if (!isTodayScope) {
       return undefined;
     }
-    const start = new Date();
-    start.setUTCHours(0, 0, 0, 0);
-    const end = new Date(start.getTime() + 24 * 60 * 60 * 1000);
+    const { start, end } = getClinicDayBoundsUtc(new Date());
     return { gte: start, lt: end };
   })();
 
@@ -446,19 +456,7 @@ export async function requestAppointment(
   actor: ActorContext,
   input: CreateAppointmentInput
 ) {
-  const { patientId: targetPatientId } = await resolveRequiredPatientTarget(
-    actor,
-    "appointment:request",
-    input.patientId,
-    {
-      missingStaffPatientIdMessage:
-        "patientId is required when booking on behalf of a patient",
-      unlinkedCitizenMessage:
-        "Link or claim a patient profile before requesting an appointment",
-      foreignCitizenMessage:
-        "Citizens can only request appointments for themselves",
-    }
-  );
+  assertRoleAuthorized(actor, "appointment:request");
 
   const effectivePriority = actor.role === "CITIZEN" ? "NORMAL" : input.priority;
   const effectiveWalkIn =
@@ -471,13 +469,20 @@ export async function requestAppointment(
         : null;
 
   const appointment = await db.$transaction(async (tx) => {
-    const patient = await tx.patientProfile.findUnique({
-      where: { id: targetPatientId },
-      select: { id: true },
-    });
-    if (!patient) {
-      throw new NotFoundError("Patient profile not found");
-    }
+    const { patientId: targetPatientId } = await resolveRequiredPatientTarget(
+      actor,
+      "appointment:request",
+      input.patientId,
+      {
+        client: tx,
+        missingStaffPatientIdMessage:
+          "patientId is required when booking on behalf of a patient",
+        unlinkedCitizenMessage:
+          "Link or claim a patient profile before requesting an appointment",
+        foreignCitizenMessage:
+          "Citizens can only request appointments for themselves",
+      }
+    );
 
     let professionalId = input.professionalId;
     let scheduledAt = input.scheduledAt;
@@ -508,7 +513,7 @@ export async function requestAppointment(
 
     return tx.appointment.create({
       data: {
-        patientId: patient.id,
+        patientId: targetPatientId,
         professionalId,
         slotId: input.slotId ?? null,
         status: "REQUESTED",
@@ -533,99 +538,65 @@ export async function transitionAppointment(
   appointmentId: string,
   input: TransitionAppointmentInput
 ) {
-  const existing = await db.appointment.findUnique({
-    where: { id: appointmentId },
-    select: {
-      id: true,
-      status: true,
-      slotId: true,
-      professionalId: true,
-      scheduledAt: true,
-      arrivedAt: true,
-      reason: true,
-      patient: {
-        select: {
-          userId: true,
-        },
-      },
-      consultation: {
-        select: {
-          id: true,
-        },
-      },
-    },
-  });
-
-  if (!existing) {
-    throw new NotFoundError("Appointment not found");
-  }
-
-  if (actor.role === "CITIZEN") {
-    if (existing.patient.userId !== actor.userId) {
-      throw new ForbiddenError("You can only modify your own appointments");
-    }
-    if (input.priority !== undefined || input.checkIn !== undefined) {
-      throw new ForbiddenError("Citizens cannot update queue priority or check-in");
-    }
-    if (!input.status || !CITIZEN_TRANSITIONS.has(input.status)) {
-      throw new ForbiddenError(
-        `Citizens cannot transition appointments to ${input.status ?? "unknown"}`
-      );
-    }
-  } else if (actor.role === "BHW") {
-    assertAuthorized(actor, "appointment:manage");
-    if (input.status && !BHW_TRANSITIONS.has(input.status)) {
-      throw new ForbiddenError(
-        `BHWs cannot transition appointments to ${input.status}`
-      );
-    }
-  } else {
-    assertAuthorized(actor, "appointment:manage");
-  }
-
-  const nextStatus = input.status
-    ? transitionAppointmentStatus(existing.status, input.status, {
-        hasConsultation: Boolean(existing.consultation),
-      })
-    : existing.status;
-
-  if (
-    input.status === "RESCHEDULED" &&
-    !input.newSlotId &&
-    !input.scheduledAt
-  ) {
-    throw new ValidationError(
-      "Rescheduling requires newSlotId or scheduledAt"
-    );
-  }
-
   const appointment = await db.$transaction(async (tx) => {
+    await tx.$executeRaw`
+      SELECT "id" FROM "Appointment" WHERE "id" = ${appointmentId} FOR UPDATE
+    `;
+
+    const existing = await tx.appointment.findUnique({
+      where: { id: appointmentId },
+      select: {
+        id: true,
+        status: true,
+        slotId: true,
+        professionalId: true,
+        scheduledAt: true,
+        arrivedAt: true,
+        reason: true,
+        patient: {
+          select: {
+            userId: true,
+          },
+        },
+        consultation: {
+          select: {
+            id: true,
+          },
+        },
+      },
+    });
+
+    if (!existing) {
+      throw new NotFoundError("Appointment not found");
+    }
+
+    const plan = planAppointmentTransition({
+      actor,
+      target: {
+        status: existing.status,
+        patientUserId: existing.patient.userId,
+        slotId: existing.slotId,
+        hasConsultation: Boolean(existing.consultation),
+      },
+      request: input,
+    });
+
     let nextSlotId: string | null | undefined = undefined;
     let nextScheduledAt = existing.scheduledAt;
     let nextProfessionalId = existing.professionalId;
 
-    if (
-      (input.status === "CANCELLED" || input.status === "NO_SHOW") &&
-      existing.slotId
-    ) {
+    if (plan.shouldReleaseCurrentSlot && existing.slotId) {
       await releaseSlotCapacity(tx, existing.slotId);
       nextSlotId = null;
     }
 
-    if (input.status === "RESCHEDULED") {
-      if (existing.slotId) {
-        await releaseSlotCapacity(tx, existing.slotId);
-        nextSlotId = null;
-      }
-
-      if (input.newSlotId) {
-        const slot = await reserveSlotCapacity(tx, input.newSlotId);
-        nextSlotId = input.newSlotId;
-        nextScheduledAt = slot.startTime;
-        nextProfessionalId = slot.professionalId;
-      } else if (input.scheduledAt) {
-        nextScheduledAt = input.scheduledAt;
-      }
+    if (plan.shouldReserveNewSlot && input.newSlotId) {
+      const slot = await reserveSlotCapacity(tx, input.newSlotId);
+      nextSlotId = input.newSlotId;
+      nextScheduledAt = slot.startTime;
+      nextProfessionalId = slot.professionalId;
+    } else if (input.status === "RESCHEDULED" && input.scheduledAt) {
+      nextScheduledAt = input.scheduledAt;
     }
 
     const nextArrivedAt =
@@ -638,7 +609,7 @@ export async function transitionAppointment(
     const updated = await tx.appointment.update({
       where: { id: existing.id },
       data: {
-        status: nextStatus,
+        status: plan.nextStatus,
         professionalId: nextProfessionalId,
         ...(nextSlotId !== undefined ? { slotId: nextSlotId } : {}),
         scheduledAt: nextScheduledAt,
@@ -649,17 +620,11 @@ export async function transitionAppointment(
       select: APPOINTMENT_SELECT,
     });
 
-    if (
-      existing.patient.userId &&
-      input.status &&
-      (input.status === "CONFIRMED" ||
-        input.status === "RESCHEDULED" ||
-        input.status === "CANCELLED")
-    ) {
+    if (plan.shouldNotifyPatient && existing.patient.userId) {
       await createAppointmentNotification(tx, {
         userId: existing.patient.userId,
         appointmentId: updated.id,
-        status: input.status,
+        status: plan.nextStatus,
         scheduledAt: updated.scheduledAt,
         reason: updated.reason,
       });
@@ -669,6 +634,53 @@ export async function transitionAppointment(
   });
 
   return { appointment };
+}
+
+export async function attachConsultationToAppointmentInTx(
+  tx: Prisma.TransactionClient,
+  params: {
+    appointmentId: string;
+    patientId: string;
+    completeAppointment: boolean;
+  }
+): Promise<string> {
+  await tx.$executeRaw`
+    SELECT "id" FROM "Appointment" WHERE "id" = ${params.appointmentId} FOR UPDATE
+  `;
+
+  const appointment = await tx.appointment.findUnique({
+    where: { id: params.appointmentId },
+    select: {
+      id: true,
+      patientId: true,
+      status: true,
+      consultation: { select: { id: true } },
+    },
+  });
+
+  if (!appointment) {
+    throw new NotFoundError("Appointment not found");
+  }
+  if (appointment.patientId !== params.patientId) {
+    throw new ValidationError("Appointment does not belong to this patient");
+  }
+  if (appointment.consultation) {
+    throw new ConflictError("Appointment already has a consultation record");
+  }
+
+  if (params.completeAppointment) {
+    const nextStatus = transitionAppointmentStatus(
+      appointment.status,
+      "COMPLETED",
+      { hasConsultation: true }
+    );
+    await tx.appointment.update({
+      where: { id: appointment.id },
+      data: { status: nextStatus },
+    });
+  }
+
+  return appointment.id;
 }
 
 export async function getProfessionalDashboardMetrics(actor: ActorContext) {

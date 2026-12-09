@@ -5,12 +5,14 @@ import {
   type ReminderChannel,
 } from "@/core/medications/idempotency";
 import {
-  clinicDateTimeToUtc,
   computeAdherenceSummary,
   computeDailyScheduleSlots,
   computeDueScheduleTimes,
-  formatClinicDate,
 } from "@/core/medications/schedule-calc";
+import {
+  clinicDateTimeToUtc,
+  formatClinicDate,
+} from "@/core/time/clinic-clock";
 import { db } from "@/lib/db";
 import { sendMedicationReminderEmail } from "@/lib/mailer";
 import { isWebPushConfigured, sendWebPushNotification } from "@/lib/web-push";

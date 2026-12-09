@@ -1,8 +1,9 @@
 import type { DoseStatus } from "@/core/medications/dose-machine";
-
-const CLINIC_OFFSET_MS = 8 * 60 * 60 * 1000;
-const HH_MM_PATTERN = /^([01]\d|2[0-3]):([0-5]\d)$/;
-const DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
+import {
+  clinicDateTimeToUtc,
+  formatClinicDate,
+  HH_MM_PATTERN,
+} from "@/core/time/clinic-clock";
 
 export interface ScheduleItemInput {
   id: string;
@@ -24,35 +25,6 @@ export interface AdherenceSummary {
   snoozedCount: number;
   totalCount: number;
   adherenceRate: number;
-}
-
-export function formatClinicDate(date: Date): string {
-  const shifted = new Date(date.getTime() + CLINIC_OFFSET_MS);
-  const year = shifted.getUTCFullYear();
-  const month = String(shifted.getUTCMonth() + 1).padStart(2, "0");
-  const day = String(shifted.getUTCDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
-
-export function clinicDateTimeToUtc(clinicDate: string, hhmm: string): Date {
-  const dateMatch = DATE_PATTERN.exec(clinicDate.trim());
-  if (!dateMatch) {
-    throw new Error(`Invalid clinic date: ${clinicDate}`);
-  }
-  const timeMatch = HH_MM_PATTERN.exec(hhmm.trim());
-  if (!timeMatch) {
-    throw new Error(`Invalid HH:mm time: ${hhmm}`);
-  }
-
-  const year = Number(dateMatch[1]);
-  const month = Number(dateMatch[2]);
-  const day = Number(dateMatch[3]);
-  const hour = Number(timeMatch[1]);
-  const minute = Number(timeMatch[2]);
-
-  const utcMillis =
-    Date.UTC(year, month - 1, day, hour, minute, 0, 0) - CLINIC_OFFSET_MS;
-  return new Date(utcMillis);
 }
 
 export function isItemActiveOnClinicDate(
