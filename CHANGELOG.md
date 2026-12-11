@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.2
+
+- Removed `docs/SPEC.md` and `docs/ARCHITECTURE_REVIEW.md` and cleaned up all live documentation links across `README.md`, `docs/PRD.md`, `docs/ARCHITECTURE.md`, and `docs/SPRINTS.md`.
+- Updated `docs/PRD.md` to document Clinic Board (`FR-10`, medicine/vaccine availability status and public health advisories) and clarify the qualitative status board boundary against pharmacy inventory counting.
+- Synced `docs/ARCHITECTURE.md` directory tree and cross-cutting concerns with the current implementation (`clinic-clock`, `patient-scope`, `clinic-board`, `notifications/transport`, `api-client`, `db-errors`, top-level `/resources`, and E2E Cases 1–6).
+
 ## 1.1.1
 
 - Added shared `Asia/Manila` clinic clock (`src/core/time/clinic-clock.ts`), consolidated pure appointment transition planning, moved pre-mutation slot and appointment reads inside transactions (fixing 08:00 AM Manila queue resets and slot-capacity TOCTOU races), and exposed transactional appointment completion for consultations.

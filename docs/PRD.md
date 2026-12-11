@@ -24,10 +24,10 @@ A single-center, responsive **HealthCare Assistant Progressive Web App (PWA)** t
 
 | Role Code | Actor | Primary Responsibilities & Jobs-to-be-Done |
 | --- | --- | --- |
-| `CITIZEN` | **Citizen / Patient** (Registered or Walk-In Senior Citizen) | View personal medical records, clinical profile, and prescriptions; view medication schedule, receive timed reminders, and log dose adherence (`TAKEN` / `SKIPPED` / `SNOOZED`); book/manage appointments; read educational guides; claim an existing walk-in record created by a BHW. |
-| `BHW` | **Barangay Health Worker** | Assist walk-in patients by searching/retrieving lost prescriptions and generating printable PDF copies; register new walk-in patients and issue one-time claim codes; log referrals when no record exists; manage patient demographics/clinical profiles; access educational guides (online or offline). |
+| `CITIZEN` | **Citizen / Patient** (Registered or Walk-In Senior Citizen) | View personal medical records, clinical profile, and prescriptions; view medication schedule, receive timed reminders, and log dose adherence (`TAKEN` / `SKIPPED` / `SNOOZED`); book/manage appointments; read educational guides, clinic medicine/vaccine availability, and public health advisories; claim an existing walk-in record created by a BHW. |
+| `BHW` | **Barangay Health Worker** | Assist walk-in patients by searching/retrieving lost prescriptions and generating printable PDF copies; register new walk-in patients and issue one-time claim codes; log referrals when no record exists; manage patient demographics/clinical profiles; manage clinic queue check-ins, public medicine/vaccine availability status, and health advisories; access educational guides (online or offline). |
 | `PROFESSIONAL` | **Healthcare Professional** | Manage availability slots; conduct scheduled or walk-in consultations; record vitals, complaints, diagnoses, and clinical notes; issue/update prescriptions (with optional medication reminder schedules); view patient adherence; author/update educational resources. |
-| `ADMIN` | **System Administrator** | Create, update, and deactivate user accounts; assign and update RBAC roles/permissions; oversee system health metrics; inspect append-only audit logs (both access-control changes and medical record read/write events); manage educational resources. |
+| `ADMIN` | **System Administrator** | Create, update, and deactivate user accounts; assign and update RBAC roles/permissions; oversee system health metrics; inspect append-only audit logs (both access-control changes and medical record read/write events); manage educational resources, public medicine/vaccine availability status, and health advisories. |
 
 ---
 
@@ -44,7 +44,7 @@ To protect delivery quality for a solo developer within one semester, the follow
 - **Telemedicine Video/Audio Calls:** Consultations are in-person/clinic workflows supported by digital booking and clinical notes.
 - **Paid SMS Gateways:** Medication reminders use In-App Notifications, Web Push (VAPID), and Email (SMTP/Mailpit in dev)—no Twilio/Semaphore integration.
 - **External Government/EHR Integrations:** No live PhilHealth eKonsulta, HL7/FHIR external exchange, or national ID API integration.
-- **Pharmacy Inventory & Billing/Payments:** No medicine stock counting, POS, invoicing, or online payment processing.
+- **Pharmacy Inventory Counting & Billing/Payments:** No unit-level medicine stock counting, batch expiry tracking, POS, invoicing, or online payment processing. Public qualitative availability statuses (`AVAILABLE`, `LIMITED`, `RESTOCKING`, `OUT_OF_STOCK`) on the Clinic Board are in scope.
 - **Multi-Barangay / Multi-Tenant Isolation:** Designed cleanly for a single Barangay Health Center.
 - **Native Mobile Binaries:** Delivered as an installable Web PWA rather than separate iOS/Android native apps.
 
@@ -55,7 +55,7 @@ To protect delivery quality for a solo developer within one semester, the follow
 | Phase | Target Window | Included Scope |
 | --- | --- | --- |
 | **P0 — Core MVP (Demo-Critical)** | Weeks 1–9 | Authentication & RBAC (`CITIZEN`, `BHW`, `PROFESSIONAL`, `ADMIN`); Patient & Basic Clinical Profile; Walk-in Registration + Claim Code linking; **Case 1** Lost Prescription Search, Referral Logging & Printable PDF Prescription Export; **Case 4** Appointment Availability Slots, Full Appointment Lifecycle, Consultation Notes, Vitals & Prescription Issuance; **Case 2** Medication Schedule, In-App Reminder Dispatch & Dose Adherence Logging (`TAKEN`/`SKIPPED`/`SNOOZED`); **Case 3** Educational Resources (Read for BHW/Citizen; CRUD for Admin/Professional); **Case 5** Admin User/Role Management, System Operations Health & Append-Only Audit Logs (access-control + medical record read/write). |
-| **P1 — Polish & Resilience** | Weeks 10–14 | Web Push (VAPID) + Email (SMTP) reminder channels; PWA Service Worker + IndexedDB offline read-only cache (Educational Resources + logged-in patient's active prescriptions/schedule); QR verification code/lookup on printed PDF prescriptions; Patient adherence summary metrics; full Playwright E2E regression suite. |
+| **P1 — Polish & Resilience** | Weeks 10–14 | Web Push (VAPID) + Email (SMTP) reminder channels; PWA Service Worker + IndexedDB offline read-only cache (Educational Resources + logged-in patient's active prescriptions/schedule); QR verification code/lookup on printed PDF prescriptions; Patient adherence summary metrics; Clinic Board (public medicine/vaccine availability status and health advisories); full Playwright E2E regression suite. |
 
 ---
 
@@ -109,7 +109,7 @@ To protect delivery quality for a solo developer within one semester, the follow
   - Confirmed, rescheduled, or cancelled appointments notify the patient.
 - **Acceptance Criteria:**
   - Over-capacity booking on an `AvailabilitySlot` is rejected atomically (`409 Conflict`), and cancelling or rescheduling releases capacity atomically.
-  - State transitions match the SPEC state diagram 100%, and invalid transitions fail with `422 Unprocessable Entity`.
+  - State transitions match `src/core/appointments/state-machine.ts`, and invalid transitions fail with `422 Unprocessable Entity`.
 
 ### FR-5: Clinical Consultation, Vitals & Prescription Issuance (Case 4)
 - **Source:** Case 4 Sequence Diagram, Addition #3 (Consultation Vitals).
@@ -172,6 +172,18 @@ To protect delivery quality for a solo developer within one semester, the follow
   - While offline, the UI displays a clear high-contrast offline status indicator and disables mutating actions (booking, prescribing, profile edits) with clear feedback rather than failing silently.
 - **Acceptance Criteria:**
   - Going offline after visiting Educational Resources and Medication Schedule still renders both views without crashing.
+
+### FR-10: Clinic Board (Medicine & Vaccine Availability Status and Health Advisories)
+- **Source:** Public-service Barangay Health Center Clinic Board addition.
+- **Priority:** P1
+- **Requirements:**
+  - Public landing page and `GET /api/v1/stock` display published `ClinicStockItem` entries grouped by `MEDICINE` and `VACCINE` with qualitative status (`AVAILABLE`, `LIMITED`, `RESTOCKING`, `OUT_OF_STOCK`), optional `statusNote`, and `sortOrder`.
+  - Public landing page and `GET /api/v1/advisories` display published `HealthAdvisory` notices categorized by `IMMUNIZATION`, `MATERNAL_CHILD`, `CLINIC_SCHEDULE`, and `PUBLIC_HEALTH`.
+  - `BHW` and `ADMIN` (`stock:manage`, `advisory:manage`) can list unpublished items (`includeUnpublished=true`) and create, update, publish/unpublish, and delete stock items and health advisories.
+  - Every create, update, and delete writes an append-only `AuditLog` entry (`CLINIC_STOCK_*`, `HEALTH_ADVISORY_*`).
+- **Acceptance Criteria:**
+  - Public callers see only `isPublished = true` items; requesting `includeUnpublished=true` without authentication returns `401 Unauthorized`.
+  - `CITIZEN`, `PROFESSIONAL`, and `DEACTIVATED` accounts receive `403 Forbidden` on write and unpublished-read endpoints.
 
 ---
 

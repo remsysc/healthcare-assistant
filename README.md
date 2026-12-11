@@ -1,15 +1,13 @@
 # HealthCare Assistant App
 
-Version: `1.1.1`
+Version: `1.1.2`
 
 Single-center Barangay Health Center web application (PWA) built as a TypeScript modular monolith for a 1-semester Software Engineering project.
 
 ## Documentation
 
 - [Product Requirements Document (PRD)](./docs/PRD.md)
-- [Technical Specification (SPEC)](./docs/SPEC.md)
 - [Architecture Layout](./docs/ARCHITECTURE.md)
-- [Architecture Review](./docs/ARCHITECTURE_REVIEW.md)
 - [Sprint Plan](./docs/SPRINTS.md)
 - [System Diagrams](./docs/HealthCare_Assistant_App_Diagrams.pdf)
 

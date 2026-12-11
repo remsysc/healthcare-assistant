@@ -1,6 +1,6 @@
 # Sprint plan for HealthCare Assistant App
 
-This plan sequences the requirements from [PRD.md](file:///home/rem/project/healthcare-assistant/docs/PRD.md), [SPEC.md](file:///home/rem/project/healthcare-assistant/docs/SPEC.md), and [ARCHITECTURE.md](file:///home/rem/project/healthcare-assistant/docs/ARCHITECTURE.md) into 14 weekly vertical slices. Capacity is provisional for a solo developer over one semester, with no fixed calendar dates or assigned owners.
+This plan sequences the requirements from [PRD.md](file:///home/rem/project/healthcare-assistant/docs/PRD.md) and [ARCHITECTURE.md](file:///home/rem/project/healthcare-assistant/docs/ARCHITECTURE.md) into 14 weekly vertical slices. Capacity is provisional for a solo developer over one semester, with no fixed calendar dates or assigned owners.
 
 ## Baseline status (v0.1.0)
 
@@ -44,7 +44,7 @@ The repository starts with the `0.1.0` modular monolith skeleton.
   - Build login, citizen registration, and role-protected workspace shell pages (`/citizen`, `/bhw`, `/professional`, `/admin`).
 - **Validation and security.** Reject deactivated users and unauthenticated requests with `401`, enforce server-side session lookup via `requireSession()`, validate payloads with Zod, and omit `passwordHash` from all responses.
 - **Demoable outcome.** Each seeded role logs in to its protected workspace, citizens self-register, and auth events appear in `AuditLog`.
-- **Acceptance criteria.** See `FR-1` in [PRD.md](file:///home/rem/project/healthcare-assistant/docs/PRD.md#L64-L75) and Section 5.1 in [SPEC.md](file:///home/rem/project/healthcare-assistant/docs/SPEC.md#L174-L179).
+- **Acceptance criteria.** See `FR-1` in [PRD.md](file:///home/rem/project/healthcare-assistant/docs/PRD.md#L64-L75).
 
 ### Week 2. Patient profiles, walk-in registration, and claim-code linking
 
@@ -56,7 +56,7 @@ The repository starts with the `0.1.0` modular monolith skeleton.
   - Add BHW walk-in registration UI and citizen claim-code UI.
 - **Validation and security.** Enforce `CITIZEN` ownership checks, restrict walk-in creation and code generation to `BHW`, and log `PATIENT_CREATED`, `PATIENT_RECORD_VIEWED`, `PATIENT_RECORD_UPDATED`, `CLAIM_CODE_ISSUED`, and `PATIENT_CLAIMED`.
 - **Demoable outcome.** A BHW registers a walk-in patient and issues an 8-character claim code, then a citizen uses it to bind the record to their account.
-- **Acceptance criteria.** See `FR-2` in [PRD.md](file:///home/rem/project/healthcare-assistant/docs/PRD.md#L76-L87) and Section 3.3 and 5.2 in [SPEC.md](file:///home/rem/project/healthcare-assistant/docs/SPEC.md#L123-L137).
+- **Acceptance criteria.** See `FR-2` in [PRD.md](file:///home/rem/project/healthcare-assistant/docs/PRD.md#L76-L87).
 
 ### Week 3. Lost prescription search, referral logging, and PDF export (Case 1)
 
@@ -69,7 +69,7 @@ The repository starts with the `0.1.0` modular monolith skeleton.
   - Build BHW patient search, referral form, and prescription PDF download UI.
 - **Validation and security.** Log `PATIENT_RECORD_VIEWED` on patient reads and `PRESCRIPTION_PDF_EXPORTED` on PDF downloads, and reject cross-patient citizen PDF requests with `403`.
 - **Demoable outcome.** A BHW locates a patient by code or name, exports a printable PDF prescription copy, or logs a referral when no record exists.
-- **Acceptance criteria.** See `FR-3` in [PRD.md](file:///home/rem/project/healthcare-assistant/docs/PRD.md#L88-L100) and Section 5.2 and 5.4 in [SPEC.md](file:///home/rem/project/healthcare-assistant/docs/SPEC.md#L180-L203).
+- **Acceptance criteria.** See `FR-3` in [PRD.md](file:///home/rem/project/healthcare-assistant/docs/PRD.md#L88-L100).
 
 ### Week 4. Availability slots and full appointment lifecycle (Case 4 part 1)
 
@@ -83,7 +83,7 @@ The repository starts with the `0.1.0` modular monolith skeleton.
   - Build slot management UI for professionals and appointment booking/management UI for citizens and staff.
 - **Validation and security.** Return `409 Conflict` on double-booking and `422 Unprocessable Entity` on invalid state transitions.
 - **Demoable outcome.** A professional publishes open slots, a citizen requests a slot, and staff confirm, reschedule, or cancel it through the state machine.
-- **Acceptance criteria.** See `FR-4` in [PRD.md](file:///home/rem/project/healthcare-assistant/docs/PRD.md#L101-L113) and Section 3.1 and 5.3 in [SPEC.md](file:///home/rem/project/healthcare-assistant/docs/SPEC.md#L79-L103).
+- **Acceptance criteria.** See `FR-4` in [PRD.md](file:///home/rem/project/healthcare-assistant/docs/PRD.md#L101-L113).
 
 ### Week 5. Clinical consultations, vitals, and prescription issuance (Case 4 part 2)
 
@@ -96,7 +96,7 @@ The repository starts with the `0.1.0` modular monolith skeleton.
   - Build the professional consultation workspace surfacing patient allergies and chronic conditions prominently.
 - **Validation and security.** Restrict consultation creation and prescription issuance/revocation to `PROFESSIONAL`, validate vitals ranges with Zod, and log `CONSULTATION_CREATED` and `PRESCRIPTION_ISSUED`.
 - **Demoable outcome.** A professional completes an `IN_PROGRESS` appointment, records vitals and diagnosis, and issues a prescription with reminder schedules.
-- **Acceptance criteria.** See `FR-5` in [PRD.md](file:///home/rem/project/healthcare-assistant/docs/PRD.md#L114-L126) and Section 5.4 in [SPEC.md](file:///home/rem/project/healthcare-assistant/docs/SPEC.md#L196-L203).
+- **Acceptance criteria.** See `FR-5` in [PRD.md](file:///home/rem/project/healthcare-assistant/docs/PRD.md#L114-L126).
 
 ### Week 6. Medication schedule, in-app reminders, and dose adherence (Case 2)
 
@@ -109,7 +109,7 @@ The repository starts with the `0.1.0` modular monolith skeleton.
   - Build the citizen medication timeline, dose action controls (`TAKEN`, `SKIPPED`, `SNOOZED`), and notification inbox badge.
 - **Validation and security.** Protect `/api/internal/reminders/dispatch` with `X-Internal-Secret` (`INTERNAL_CRON_SECRET`) and restrict dose logging to the owning `CITIZEN`.
 - **Demoable outcome.** Triggering the dispatcher creates due doses and in-app reminders idempotently, and a citizen logs doses as taken, skipped, or snoozed.
-- **Acceptance criteria.** See `FR-6` in [PRD.md](file:///home/rem/project/healthcare-assistant/docs/PRD.md#L127-L141) and Section 3.2, 5.5, and 6 in [SPEC.md](file:///home/rem/project/healthcare-assistant/docs/SPEC.md#L224-L234).
+- **Acceptance criteria.** See `FR-6` in [PRD.md](file:///home/rem/project/healthcare-assistant/docs/PRD.md#L127-L141).
 
 ### Week 7. Educational resources catalog and authoring (Case 3)
 
@@ -120,7 +120,7 @@ The repository starts with the `0.1.0` modular monolith skeleton.
   - Build category filtering (`FIRST_AID`, `CPR`, `EMERGENCY_RESPONSE`, `GENERAL`), search, step-by-step guide viewer, and `ADMIN`/`PROFESSIONAL` editor UI.
 - **Validation and security.** Allow `BHW` and `CITIZEN` to read published guides and return `403` on draft reads or write endpoints.
 - **Demoable outcome.** Citizens and BHWs browse and read step-by-step emergency guides while professionals and admins publish or archive guides.
-- **Acceptance criteria.** See `FR-7` in [PRD.md](file:///home/rem/project/healthcare-assistant/docs/PRD.md#L142-L152) and Section 5.6 in [SPEC.md](file:///home/rem/project/healthcare-assistant/docs/SPEC.md#L211-L215).
+- **Acceptance criteria.** See `FR-7` in [PRD.md](file:///home/rem/project/healthcare-assistant/docs/PRD.md#L142-L152).
 
 ### Week 8. Admin user accounts, system operations health, and audit console (Case 5)
 
@@ -132,7 +132,7 @@ The repository starts with the `0.1.0` modular monolith skeleton.
   - Build the Admin Console UI for user/role management, filterable audit logs, and system health metrics.
 - **Validation and security.** Restrict all admin routes to `ADMIN`, record `ADMIN_USER_CREATED`, `ADMIN_USER_UPDATED`, `ADMIN_USER_ROLE_CHANGED`, and `ADMIN_USER_DEACTIVATED`, and expose zero update or delete APIs for `AuditLog`.
 - **Demoable outcome.** An admin creates or deactivates an account, updates a role, inspects system health, and filters PHI and RBAC audit events.
-- **Acceptance criteria.** See `FR-8` in [PRD.md](file:///home/rem/project/healthcare-assistant/docs/PRD.md#L153-L164) and Section 5.7 in [SPEC.md](file:///home/rem/project/healthcare-assistant/docs/SPEC.md#L216-L221).
+- **Acceptance criteria.** See `FR-8` in [PRD.md](file:///home/rem/project/healthcare-assistant/docs/PRD.md#L153-L164).
 
 ### Week 9. P0 cross-flow integration, accessibility, and RBAC hardening
 
@@ -158,7 +158,7 @@ The repository starts with the `0.1.0` modular monolith skeleton.
   - Update `public/sw.js` to display incoming push notifications.
 - **Validation and security.** Isolate channel failures so one failed push or email never blocks other users' reminders, and verify email delivery in Mailpit.
 - **Demoable outcome.** Due medication reminders deliver simultaneously to the in-app inbox, subscribed browser push, and Mailpit SMTP.
-- **Acceptance criteria.** See `FR-6` in [PRD.md](file:///home/rem/project/healthcare-assistant/docs/PRD.md#L127-L141) and Section 6 in [SPEC.md](file:///home/rem/project/healthcare-assistant/docs/SPEC.md#L224-L234).
+- **Acceptance criteria.** See `FR-6` in [PRD.md](file:///home/rem/project/healthcare-assistant/docs/PRD.md#L127-L141).
 
 ### Week 11. Printed prescription QR verification
 
@@ -169,7 +169,7 @@ The repository starts with the `0.1.0` modular monolith skeleton.
   - Implement `GET /api/v1/prescriptions/verify/:referenceCode` and a verification view for staff and owning citizens.
 - **Validation and security.** Restrict verification details to `BHW`, `PROFESSIONAL`, or the owning `CITIZEN`, and log verification lookups in `AuditLog`.
 - **Demoable outcome.** Scanning or opening a printed prescription QR code confirms whether the prescription is `ACTIVE`, `COMPLETED`, or `REVOKED`.
-- **Acceptance criteria.** See `FR-3` in [PRD.md](file:///home/rem/project/healthcare-assistant/docs/PRD.md#L88-L100) and Section 5.4 in [SPEC.md](file:///home/rem/project/healthcare-assistant/docs/SPEC.md#L202).
+- **Acceptance criteria.** See `FR-3` in [PRD.md](file:///home/rem/project/healthcare-assistant/docs/PRD.md#L88-L100).
 
 ### Week 12. PWA offline read-only cache
 
@@ -181,7 +181,7 @@ The repository starts with the `0.1.0` modular monolith skeleton.
   - Add PWA app icons (`192x192`, `512x512`) and an `OFFLINE — Read-Only Mode` banner that disables mutating actions cleanly when offline.
 - **Validation and security.** Never cache `POST/PATCH/DELETE` requests or admin/cross-patient routes in Service Worker Cache Storage.
 - **Demoable outcome.** Going offline after visiting guides and medication schedules renders both views read-only without crashing.
-- **Acceptance criteria.** See `FR-9` in [PRD.md](file:///home/rem/project/healthcare-assistant/docs/PRD.md#L165-L175) and Section 7 in [SPEC.md](file:///home/rem/project/healthcare-assistant/docs/SPEC.md#L237-L248).
+- **Acceptance criteria.** See `FR-9` in [PRD.md](file:///home/rem/project/healthcare-assistant/docs/PRD.md#L165-L175).
 
 ### Week 13. Patient adherence summary metrics and NFR performance verification
 
@@ -199,8 +199,8 @@ The repository starts with the `0.1.0` modular monolith skeleton.
 - **Requirements.** `FR-1` to `FR-9` (Cases 1 to 5 plus offline PWA).
 - **Dependencies.** Weeks 1 to 13 complete.
 - **Implementation.**
-  - Build Playwright headless Chromium specs (`tests/e2e/`) covering all five use-case flows and offline PWA behavior from [SPEC.md](file:///home/rem/project/healthcare-assistant/docs/SPEC.md#L257).
+  - Build Playwright headless Chromium specs (`tests/e2e/`) covering all five use-case flows and offline PWA behavior.
   - Verify clean `next build && next start` production run, database seed, and reminder worker execution.
 - **Validation and security.** Confirm zero type errors, zero passing-test skips, and zero console/server errors across the full E2E run.
 - **Demoable outcome.** Automated Playwright E2E suite passes all five core cases and offline PWA verification against the production build.
-- **Acceptance criteria.** See Section 8 in [SPEC.md](file:///home/rem/project/healthcare-assistant/docs/SPEC.md#L251-L258).
+- **Acceptance criteria.** See Section 4 and Section 6 in [PRD.md](file:///home/rem/project/healthcare-assistant/docs/PRD.md#L53-L59).

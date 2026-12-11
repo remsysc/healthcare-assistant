@@ -1,6 +1,6 @@
 # Architecture Layout: HealthCare Assistant App
 
-> **Companion Docs:** [PRD.md](file:///home/rem/project/healthcare-assistant/docs/PRD.md) | [SPEC.md](file:///home/rem/project/healthcare-assistant/docs/SPEC.md)
+> **Companion Docs:** [PRD.md](file:///home/rem/project/healthcare-assistant/docs/PRD.md)
 > **Architecture Style:** Modular Monolith with Pure Domain Core & Thin Framework Shell
 
 ---
@@ -106,7 +106,6 @@ healthcare-assistant/
 ├── docs/
 │   ├── HealthCare_Assistant_App_Diagrams.pdf
 │   ├── PRD.md
-│   ├── SPEC.md
 │   ├── ARCHITECTURE.md
 │   └── SPRINTS.md
 ├── prisma/
@@ -119,73 +118,86 @@ healthcare-assistant/
 │   └── icons/                         # PWA app icons (192x192, 512x512)
 ├── src/
 │   ├── core/                          # Pure TypeScript domain core (zero framework imports)
+│   │   ├── appointments/
+│   │   │   ├── queue.ts               # Triage priority & arrival-order queue sorting
+│   │   │   └── state-machine.ts       # Pure appointment transition planner & invariants
 │   │   ├── auth/
+│   │   │   ├── patient-scope.ts       # Pure patient read/write ownership scope policy
 │   │   │   ├── rbac.ts                # Role-permission matrix & ownership predicates
 │   │   │   └── routes.ts              # Role home path mapping
-│   │   ├── patients/
-│   │   │   ├── patient-code.ts
-│   │   │   └── claim-policy.ts        # Walk-in claim expiry & state checks
-│   │   ├── appointments/
-│   │   │   └── state-machine.ts       # Appointment lifecycle transitions & invariants
-│   │   ├── prescriptions/
-│   │   │   └── reference-code.ts      # RX-YYYY-NNNNNN formatting & validation
+│   │   ├── clinic-board/
+│   │   │   └── registry.ts            # Stock & advisory categories, statuses, labels
 │   │   ├── medications/
 │   │   │   ├── dose-machine.ts        # PENDING / TAKEN / SKIPPED / SNOOZED transitions
-│   │   │   ├── schedule-calc.ts       # Clinic-timezone due time window & adherence math
-│   │   │   └── idempotency.ts         # Deterministic Notification idempotency keys
-│   │   ├── resources/
-│   │   │   └── slug.ts                # Resource slug normalization & validation
+│   │   │   ├── idempotency.ts         # Deterministic Notification idempotency keys
+│   │   │   └── schedule-calc.ts       # Clinic-timezone due time window & adherence math
+│   │   ├── patients/
+│   │   │   ├── claim-policy.ts        # Walk-in claim expiry & state checks
+│   │   │   └── patient-code.ts        # BHC-YYYY-NNNN formatting & validation
+│   │   ├── prescriptions/
+│   │   │   └── reference-code.ts      # RX-YYYY-NNNNNN formatting & validation
 │   │   ├── pwa/
 │   │   │   └── cache-policy.ts        # Service Worker route cacheability rules
+│   │   ├── resources/
+│   │   │   └── slug.ts                # Resource slug normalization & validation
+│   │   ├── time/
+│   │   │   └── clinic-clock.ts        # Shared Asia/Manila clinic day & date formatting
+│   │   ├── brand.ts                   # Clinic identity & manifest-synced brand constants
 │   │   └── errors.ts                  # Typed DomainError hierarchy
 │   ├── modules/                       # Use-cases, Prisma transactions & AuditLog recording
+│   │   ├── admin/                     # User management, system health, audit log queries
+│   │   ├── advisories/                # Public health advisories catalog & BHW/Admin CRUD
+│   │   ├── appointments/              # Slot CRUD, atomic booking, transactional transitions
 │   │   ├── audit/                     # Append-only AuditLog writer
 │   │   ├── auth/                      # Register, login, logout, Argon2id, session lookup
-│   │   ├── patients/                  # Walk-in creation, claim flow, search, clinical profile
-│   │   ├── referrals/                 # Patient referral creation, listing, and status updates
-│   │   ├── appointments/              # Slot CRUD, atomic booking, transition orchestration
 │   │   ├── consultations/             # Consultation + vitals + prescription issuance
-│   │   ├── prescriptions/             # Retrieval, verification, PDF export orchestration
-│   │   ├── reminders/                 # Dose logging + 60s idempotent reminder dispatcher
-│   │   ├── notifications/             # In-app notification inbox & appointment alerts
+│   │   ├── health/                    # Public health check service
+│   │   ├── notifications/             # Inbox, appointment alerts, multi-channel transport
+│   │   ├── patients/                  # Walk-in reg, claim flow, search, scope & code gen
+│   │   ├── prescriptions/             # Retrieval, verification, PDF export, code allocation
 │   │   ├── push/                      # Browser VAPID push subscription management
+│   │   ├── referrals/                 # Patient referral creation, listing, and status updates
+│   │   ├── reminders/                 # Dose logging + 60s idempotent reminder dispatcher
 │   │   ├── resources/                 # Educational resources catalog & authoring
-│   │   └── admin/                     # User management, system health, audit log queries
+│   │   └── stock/                     # Clinic medicine/vaccine availability board CRUD
 │   ├── lib/                           # Infrastructure adapters
+│   │   ├── api-client.ts              # Shared typed client-side fetch transport
 │   │   ├── api-response.ts            # Zod parsing & DomainError HTTP mapping
 │   │   ├── db.ts                      # Prisma client singleton
+│   │   ├── db-errors.ts               # Shared Prisma P2002 detection & retry helper
 │   │   ├── env.ts                     # Zod-validated environment configuration
-│   │   ├── pdf.ts                     # Prescription PDF + QR generator
 │   │   ├── mailer.ts                  # Nodemailer SMTP / Mailpit transport
-│   │   ├── web-push.ts                # VAPID push sender
 │   │   ├── offline-cache.ts           # Client IndexedDB wrapper (PHI wiped on logout)
-│   │   └── use-online-status.ts       # Browser online/offline status hook
+│   │   ├── pdf.ts                     # Prescription PDF + QR generator
+│   │   ├── use-online-status.ts       # Browser online/offline status hook
+│   │   └── web-push.ts                # VAPID push sender
 │   ├── components/                    # Compact, icon-first responsive UI components
-│   │   ├── layout/                    # App shell, role nav, PWA banner, notification bell
+│   │   ├── admin/
+│   │   ├── appointments/              # Shared DTOs, badges, reschedule & role panels
 │   │   ├── auth/
-│   │   ├── patients/
-│   │   ├── appointments/
+│   │   ├── clinic-board/              # Stock & advisory manager + semantic badge styles
 │   │   ├── consultations/
-│   │   ├── prescriptions/
+│   │   ├── layout/                    # App shell, role nav, PWA banner, notification bell
 │   │   ├── medications/
-│   │   ├── resources/
-│   │   └── admin/
+│   │   ├── patients/
+│   │   ├── prescriptions/
+│   │   └── resources/
 │   └── app/                           # Next.js App Router pages & /api/v1 Route Handlers
 │       ├── (auth)/                    # Login, register
 │       ├── (dashboard)/               # Role-aware workspace views
-│       │   ├── citizen/               # Schedule, prescriptions, appointments, guides
-│       │   ├── bhw/                   # Patient search, lost Rx PDF, walk-in reg, guides
-│       │   ├── professional/          # Slots, consultation queue, Rx editor, guides
 │       │   ├── admin/                 # Users & RBAC, audit logs, system health
-│       │   ├── resources/             # Emergency guides catalog & authoring
-│       │   └── prescriptions/verify/[referenceCode]/  # QR verification view
+│       │   ├── bhw/                   # Patient search, lost Rx PDF, walk-in reg, board
+│       │   ├── citizen/               # Schedule, prescriptions, appointments, guides
+│       │   ├── prescriptions/verify/[referenceCode]/  # QR verification view
+│       │   └── professional/          # Slots, consultation queue, Rx editor, guides
+│       ├── resources/                 # Emergency guides catalog & authoring
 │       └── api/
-│           ├── v1/                    # Public authenticated REST APIs (resources uses [slugOrId])
+│           ├── v1/                    # Authenticated & public REST APIs
 │           └── internal/reminders/    # Secret-protected reminder dispatch endpoint
 ├── tests/
-│   ├── unit/                          # Vitest tests for src/core/
-│   ├── integration/                   # Vitest tests against test PostgreSQL
-│   └── e2e/                           # Playwright specs for Cases 1–5 + offline PWA
+│   ├── unit/                          # Vitest tests for src/core/, db-errors, design tokens
+│   ├── integration/                   # Vitest + shared harness against test PostgreSQL
+│   └── e2e/                           # Playwright specs for Cases 1–6 + offline PWA
 ├── scripts/
 │   ├── check-no-comments.mjs          # AST-based zero-comment enforcement check
 │   ├── benchmark-nfr.ts               # Clinic-scale NFR latency & throughput benchmark
@@ -200,16 +212,18 @@ healthcare-assistant/
 
 ## 5. Cross-Cutting Concerns
 
-### 5.1 Authentication & Server-Side RBAC
+### 5.1 Authentication, Server-Side RBAC & Patient Scoping
 1. **Session Resolution:** Every protected Route Handler and Server Component resolves the HTTP-only session cookie via `requireSession()`, checking both `session.expiresAt > now` and `user.status === 'ACTIVE'`.
-2. **Authorization Enforcement:** Before accessing or mutating any entity, the module invokes `assertAuthorized(actor, action, target)` from `src/core/auth/rbac.ts`. Client UI hides unauthorized navigation items for UX, while the server remains the sole security boundary.
+2. **Authorization & Ownership Enforcement:** Modules check capabilities via `assertAuthorized(actor, action, target)` from `src/core/auth/rbac.ts` and enforce citizen row-level patient scoping exclusively through `src/modules/patients/scope.ts` (backed by `src/core/auth/patient-scope.ts` and enforced by ESLint). Client UI hides unauthorized navigation items for UX, while the server remains the sole security boundary.
 
 ### 5.2 Mandatory PHI & Access-Control Audit Logging
-- An internal helper `recordAuditEvent(tx, event)` runs inside the same Prisma transaction (for mutations) or immediately alongside reads of Protected Health Information (`PATIENT_RECORD_VIEWED`, `PRESCRIPTION_PDF_EXPORTED`, `ADMIN_USER_ROLE_CHANGED`, `CLAIM_CODE_ISSUED`).
+- An internal helper `recordAuditEvent(tx, event)` runs inside the same Prisma transaction (for mutations) or immediately alongside reads of Protected Health Information (`PATIENT_RECORD_VIEWED`, `PRESCRIPTION_PDF_EXPORTED`, `ADMIN_USER_ROLE_CHANGED`, `CLAIM_CODE_ISSUED`, `CLINIC_STOCK_*`, `HEALTH_ADVISORY_*`).
 - `AuditLog` exposes only `create` and `findMany` in repository code—no update or delete pathways exist.
 
-### 5.3 Boundary Validation & Error Mapping
-- All external inputs (JSON bodies, query parameters, env vars) are parsed with `zod` at entry.
+### 5.3 Boundary Validation, Timezone & Error Mapping
+- All external inputs (JSON bodies, query parameters, env vars) are parsed with `zod` at entry, and client panels call API routes through the shared `src/lib/api-client.ts` transport.
+- Clinic-day bounds, queue resets, reminder windows, and formatted timestamps share one `Asia/Manila` clock module (`src/core/time/clinic-clock.ts`).
+- Multi-channel reminder delivery and dead Web Push subscription pruning (`404`/`410`) run behind the `NotificationTransport` seam (`src/modules/notifications/transport.ts`), while Prisma `P2002` retries live in `src/lib/db-errors.ts`.
 - Use-cases throw typed `DomainError` subclasses (`UnauthorizedError`, `ForbiddenError`, `NotFoundError`, `ConflictError`, `InvalidTransitionError`), mapped deterministically in one shared API error handler to `{ error: { code, message, details? } }`.
 
 ### 5.4 Local Development & Demo Topology
