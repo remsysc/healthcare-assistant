@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 540" fill="none" role="img" aria-label="Barangay San Isidro Health Center consultation room">
+  <defs>
+    <linearGradient id="wall" x1="0" y1="0" x2="800" y2="540" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FEF3C7"/>
+      <stop offset="55%" stop-color="#F8FAFC"/>
+      <stop offset="100%" stop-color="#E2E8F0"/>
+    </linearGradient>
+    <linearGradient id="sun" x1="0" y1="0" x2="260" y2="360" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.92"/>
+      <stop offset="100%" stop-color="#FEF3C7" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="540" fill="url(#wall)"/>
+  <rect x="0" y="0" width="180" height="400" fill="url(#sun)"/>
+  <rect x="440" y="0" width="64" height="410" fill="#991B1B"/>
+  <rect x="504" y="0" width="10" height="410" fill="#B91C1C" opacity="0.35"/>
+  <rect x="0" y="400" width="800" height="140" fill="#E2E8F0"/>
+  <rect x="0" y="396" width="800" height="6" fill="#CBD5E1"/>
+  <rect x="260" y="48" width="128" height="156" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="3"/>
+  <rect x="278" y="68" width="92" height="14" rx="4" fill="#FEE2E2"/>
+  <rect x="278" y="92" width="68" height="8" rx="4" fill="#94A3B8"/>
+  <rect x="278" y="108" width="84" height="8" rx="4" fill="#CBD5E1"/>
+  <rect x="278" y="124" width="60" height="8" rx="4" fill="#CBD5E1"/>
+  <circle cx="324" cy="166" r="22" fill="#D1FAE5"/>
+  <path d="M324 155v22M313 166h22" stroke="#065F46" stroke-width="5" stroke-linecap="round"/>
+  <rect x="556" y="76" width="176" height="118" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2.5"/>
+  <rect x="576" y="96" width="94" height="12" rx="4" fill="#991B1B"/>
+  <rect x="576" y="118" width="132" height="8" rx="4" fill="#94A3B8"/>
+  <rect x="576" y="134" width="112" height="8" rx="4" fill="#CBD5E1"/>
+  <rect x="576" y="156" width="66" height="20" rx="10" fill="#FEF3C7"/>
+  <rect x="652" y="156" width="62" height="20" rx="10" fill="#D1FAE5"/>
+  <rect x="30" y="316" width="184" height="18" rx="6" fill="#B45309"/>
+  <rect x="52" y="334" width="14" height="88" rx="4" fill="#92400E"/>
+  <rect x="180" y="334" width="14" height="88" rx="4" fill="#92400E"/>
+  <rect x="74" y="294" width="76" height="22" rx="5" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>
+  <rect x="86" y="302" width="52" height="6" rx="3" fill="#991B1B" opacity="0.6"/>
+  <circle cx="290" cy="212" r="38" fill="#1E293B"/>
+  <circle cx="296" cy="218" r="32" fill="#E6B89C"/>
+  <path d="M262 212c4-28 54-32 64-4-12-10-44-12-64 4Z" fill="#1E293B"/>
+  <path d="M244 268c0-18 18-30 48-30h16c28 0 46 14 50 38l12 96H236l8-104Z" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="3"/>
+  <path d="M286 238l18 46 18-46" stroke="#991B1B" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M276 248c-12 22-8 54 14 68 18 10 34-8 28-30" stroke="#0F172A" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="318" cy="286" r="8" fill="#475569"/>
+  <rect x="242" y="370" width="118" height="58" rx="14" fill="#1E293B"/>
+  <circle cx="536" cy="214" r="36" fill="#1E293B"/>
+  <circle cx="528" cy="220" r="30" fill="#D9A384"/>
+  <path d="M500 212c8-24 52-24 62 0-16-8-44-8-62 0Z" fill="#1E293B"/>
+  <path d="M476 270c6-20 24-32 52-32h18c26 0 44 14 48 36l12 98H466l10-102Z" fill="#991B1B"/>
+  <path d="M476 270c6-20 24-32 52-32h18c26 0 44 14 48 36l12 98H466l10-102Z" fill="#FFFFFF" opacity="0.12"/>
+  <circle cx="468" cy="272" r="24" fill="#1E293B"/>
+  <circle cx="464" cy="276" r="20" fill="#E0AC8E"/>
+  <path d="M438 308c6-12 16-18 30-18h14c14 0 24 8 28 20l8 54h-84l4-56Z" fill="#065F46"/>
+  <rect x="466" y="370" width="128" height="58" rx="14" fill="#334155"/>
+  <rect x="44" y="446" width="210" height="52" rx="14" fill="#FFFFFF" opacity="0.92"/>
+  <circle cx="74" cy="472" r="14" fill="#FEE2E2"/>
+  <path d="M74 465v14M67 472h14" stroke="#991B1B" stroke-width="3.5" stroke-linecap="round"/>
+  <rect x="98" y="460" width="126" height="10" rx="4" fill="#0F172A"/>
+  <rect x="98" y="476" width="96" height="8" rx="4" fill="#64748B"/>
+</svg>

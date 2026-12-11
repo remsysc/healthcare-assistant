@@ -1,0 +1,134 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { db } from "@/lib/db";
+import { createSession } from "@/modules/auth/session";
+import { GET as meGet } from "@/app/api/v1/auth/me/route";
+import {
+  GET as adminUsersGet,
+  POST as adminUsersPost,
+} from "@/app/api/v1/admin/users/route";
+import { PATCH as adminUserPatch } from "@/app/api/v1/admin/users/[id]/route";
+import { GET as adminAuditLogsGet } from "@/app/api/v1/admin/audit-logs/route";
+import { GET as adminHealthGet } from "@/app/api/v1/admin/health/route";
+import {
+  actAs,
+  clearSession,
+  getFixturePasswordHash,
+  resetDatabase,
+  setSessionCookie,
+} from "./harness";
+
+describe("Admin Console, User Governance, Health, and Audit Logs integration", () => {
+  let adminId = "";
+  let bhwId = "";
+
+  beforeAll(async () => {
+    await db.$connect();
+  });
+
+  beforeEach(async () => {
+    await resetDatabase();
+
+    const passwordHash = await getFixturePasswordHash();
+    const admin = await db.user.create({
+      data: {
+        email: "admin@test.local",
+        passwordHash,
+        fullName: "System Admin",
+        role: "ADMIN",
+      },
+    });
+    const bhw = await db.user.create({
+      data: {
+        email: "bhw@test.local",
+        passwordHash,
+        fullName: "Maria Santos",
+        role: "BHW",
+      },
+    });
+
+    adminId = admin.id;
+    bhwId = bhw.id;
+  });
+
+  afterAll(async () => {
+    await db.$disconnect();
+  });
+
+  it("manages users, revokes sessions on deactivation, filters audit logs, and returns health", async () => {
+    await actAs(bhwId);
+    const forbiddenUsers = await adminUsersGet(
+      new Request("http://localhost:3000/api/v1/admin/users")
+    );
+    expect(forbiddenUsers.status).toBe(403);
+    const forbiddenHealth = await adminHealthGet();
+    expect(forbiddenHealth.status).toBe(403);
+
+    await actAs(adminId);
+    const createRes = await adminUsersPost(
+      new Request("http://localhost:3000/api/v1/admin/users", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          email: "staff@test.local",
+          password: "StaffPassword123!",
+          fullName: "Clinic Staff",
+          role: "BHW",
+        }),
+      })
+    );
+    expect(createRes.status).toBe(201);
+    const createdBody = (await createRes.json()) as {
+      user: Record<string, unknown> & { id: string };
+    };
+    expect(createdBody.user).not.toHaveProperty("passwordHash");
+
+    const staffSession = await createSession(db, createdBody.user.id);
+
+    const rolePatch = await adminUserPatch(
+      new Request(`http://localhost:3000/api/v1/admin/users/${createdBody.user.id}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ role: "PROFESSIONAL" }),
+      }),
+      { params: Promise.resolve({ id: createdBody.user.id }) }
+    );
+    expect(rolePatch.status).toBe(200);
+
+    const deactivatePatch = await adminUserPatch(
+      new Request(`http://localhost:3000/api/v1/admin/users/${createdBody.user.id}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ status: "DEACTIVATED" }),
+      }),
+      { params: Promise.resolve({ id: createdBody.user.id }) }
+    );
+    expect(deactivatePatch.status).toBe(200);
+
+    clearSession();
+    setSessionCookie(staffSession.rawToken);
+    const meAfterDeactivate = await meGet();
+    expect(meAfterDeactivate.status).toBe(401);
+
+    await actAs(adminId);
+    const auditRes = await adminAuditLogsGet(
+      new Request(
+        "http://localhost:3000/api/v1/admin/audit-logs?action=ADMIN_USER_DEACTIVATED"
+      )
+    );
+    expect(auditRes.status).toBe(200);
+    const auditBody = (await auditRes.json()) as {
+      logs: Array<{ action: string; resourceId: string }>;
+    };
+    expect(auditBody.logs).toHaveLength(1);
+    expect(auditBody.logs[0]?.resourceId).toBe(createdBody.user.id);
+
+    const healthRes = await adminHealthGet();
+    expect(healthRes.status).toBe(200);
+    const healthBody = (await healthRes.json()) as {
+      status: string;
+      dbLatencyMs: number;
+    };
+    expect(healthBody.status).toBe("ok");
+    expect(healthBody.dbLatencyMs).toBeGreaterThanOrEqual(0);
+  });
+});

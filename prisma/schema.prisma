@@ -35,6 +35,12 @@ enum AppointmentStatus {
   NO_SHOW
 }
 
+enum QueuePriority {
+  NORMAL
+  PRIORITY
+  URGENT
+}
+
 enum ReferralStatus {
   OPEN
   COMPLETED
@@ -80,6 +86,25 @@ enum ResourceCategory {
   GENERAL
 }
 
+enum StockCategory {
+  MEDICINE
+  VACCINE
+}
+
+enum StockStatus {
+  AVAILABLE
+  LIMITED
+  RESTOCKING
+  OUT_OF_STOCK
+}
+
+enum AdvisoryCategory {
+  IMMUNIZATION
+  MATERNAL_CHILD
+  CLINIC_SCHEDULE
+  PUBLIC_HEALTH
+}
+
 model User {
   id           String     @id @default(uuid())
   email        String     @unique
@@ -102,6 +127,8 @@ model User {
   notifications             Notification[]
   pushSubscriptions         PushSubscription[]
   authoredResources         EducationalResource[] @relation("AuthoredResources")
+  updatedStockItems         ClinicStockItem[]     @relation("UpdatedStockItems")
+  authoredAdvisories        HealthAdvisory[]      @relation("AuthoredAdvisories")
   auditLogs                 AuditLog[]            @relation("ActorAuditLogs")
 
   @@index([role, status])
@@ -154,21 +181,30 @@ model AvailabilitySlot {
   professionalId String
   startTime      DateTime
   endTime        DateTime
+  capacity       Int      @default(1)
+  bookedCount    Int      @default(0)
+  allowWalkIns   Boolean  @default(true)
+  label          String?
   isBooked       Boolean  @default(false)
   createdAt      DateTime @default(now())
 
-  professional User         @relation("ProfessionalSlots", fields: [professionalId], references: [id], onDelete: Restrict)
-  appointment  Appointment?
+  professional User          @relation("ProfessionalSlots", fields: [professionalId], references: [id], onDelete: Restrict)
+  appointments Appointment[]
 
   @@index([professionalId, startTime, isBooked])
+  @@index([endTime, isBooked])
 }
 
 model Appointment {
   id             String            @id @default(uuid())
   patientId      String
   professionalId String
-  slotId         String?           @unique
+  slotId         String?
   status         AppointmentStatus @default(REQUESTED)
+  priority       QueuePriority     @default(NORMAL)
+  queueNumber    Int?
+  arrivedAt      DateTime?
+  isWalkIn       Boolean           @default(false)
   reason         String
   notes          String?
   scheduledAt    DateTime
@@ -182,8 +218,10 @@ model Appointment {
   createdBy    User              @relation("CreatedAppointments", fields: [createdById], references: [id], onDelete: Restrict)
   consultation Consultation?
 
+  @@index([slotId])
   @@index([patientId, scheduledAt])
   @@index([professionalId, status, scheduledAt])
+  @@index([scheduledAt, priority, arrivedAt])
 }
 
 model Consultation {
@@ -327,6 +365,40 @@ model EducationalResource {
   author User @relation("AuthoredResources", fields: [authorId], references: [id], onDelete: Restrict)
 
   @@index([category, isPublished])
+}
+
+model ClinicStockItem {
+  id          String        @id @default(uuid())
+  category    StockCategory
+  name        String
+  description String
+  status      StockStatus   @default(AVAILABLE)
+  statusNote  String?
+  sortOrder   Int           @default(0)
+  isPublished Boolean       @default(true)
+  updatedById String
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  updatedBy User @relation("UpdatedStockItems", fields: [updatedById], references: [id], onDelete: Restrict)
+
+  @@index([category, isPublished, sortOrder])
+}
+
+model HealthAdvisory {
+  id          String           @id @default(uuid())
+  category    AdvisoryCategory
+  title       String
+  body        String
+  sortOrder   Int              @default(0)
+  isPublished Boolean          @default(true)
+  authorId    String
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  author User @relation("AuthoredAdvisories", fields: [authorId], references: [id], onDelete: Restrict)
+
+  @@index([isPublished, sortOrder, updatedAt])
 }
 
 model AuditLog {

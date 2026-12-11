@@ -1,0 +1,248 @@
+import { Prisma, UserRole, UserStatus } from "@prisma/client";
+import { ConflictError, NotFoundError, UnauthorizedError } from "@/core/errors";
+import { db } from "@/lib/db";
+import { isUniqueConstraintError } from "@/lib/db-errors";
+import { recordAuditEvent } from "@/modules/audit/service";
+import { hashPassword, verifyPassword } from "@/modules/auth/password";
+import type { LoginInput, RegisterInput } from "@/modules/auth/schemas";
+import {
+  createSession,
+  resolveSessionToken,
+  revokeSessionToken,
+  type PublicUser,
+} from "@/modules/auth/session";
+import {
+  createPatientProfileInTx,
+  withPatientCodeRetry,
+} from "@/modules/patients/service";
+import {
+  PUBLIC_PATIENT_SELECT,
+  type PublicPatientProfile,
+} from "@/modules/patients/types";
+
+export type { PublicPatientProfile };
+
+export interface AuthRequestMeta {
+  ipAddress: string | null;
+}
+
+const PUBLIC_USER_SELECT = {
+  id: true,
+  email: true,
+  fullName: true,
+  role: true,
+  status: true,
+  createdAt: true,
+} satisfies Prisma.UserSelect;
+
+const DUMMY_ARGON2_HASH =
+  "$argon2id$v=19$m=65536,t=3,p=1$AAAAAAAAAAAAAAAAAAAAAA$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
+
+export async function registerCitizen(
+  input: RegisterInput,
+  meta: AuthRequestMeta
+): Promise<{
+  user: PublicUser;
+  patientProfile: PublicPatientProfile | null;
+  rawToken: string;
+  expiresAt: Date;
+}> {
+  const passwordHash = await hashPassword(input.password);
+  const now = new Date();
+
+  try {
+    return await withPatientCodeRetry(() =>
+      db.$transaction(async (tx) => {
+        const user = await tx.user.create({
+          data: {
+            email: input.email,
+            passwordHash,
+            fullName: input.fullName,
+            role: UserRole.CITIZEN,
+            status: UserStatus.ACTIVE,
+          },
+          select: PUBLIC_USER_SELECT,
+        });
+
+        let patientProfile: PublicPatientProfile | null = null;
+        if (input.patientProfile) {
+          patientProfile = await createPatientProfileInTx(tx, {
+            userId: user.id,
+            fullName: user.fullName,
+            birthDate: input.patientProfile.birthDate,
+            sex: input.patientProfile.sex,
+            phone: input.patientProfile.phone,
+            address: input.patientProfile.address,
+            bloodType: input.patientProfile.bloodType,
+            allergies: input.patientProfile.allergies,
+            chronicConditions: input.patientProfile.chronicConditions,
+            emergencyContactName: input.patientProfile.emergencyContactName,
+            emergencyContactPhone: input.patientProfile.emergencyContactPhone,
+            createdById: user.id,
+            actorId: user.id,
+            actorRole: user.role,
+            auditMetadata: { selfRegistered: true },
+            ipAddress: meta.ipAddress,
+            now,
+          });
+        }
+
+        const session = await createSession(tx, user.id, now);
+
+        await recordAuditEvent(tx, {
+          actorId: user.id,
+          actorRole: user.role,
+          action: "AUTH_REGISTERED",
+          resourceType: "User",
+          resourceId: user.id,
+          metadata: { hasPatientProfile: Boolean(patientProfile) },
+          ipAddress: meta.ipAddress,
+        });
+
+        return {
+          user,
+          patientProfile,
+          rawToken: session.rawToken,
+          expiresAt: session.expiresAt,
+        };
+      })
+    );
+  } catch (error) {
+    if (isUniqueConstraintError(error, "email")) {
+      throw new ConflictError("An account with this email already exists");
+    }
+    throw error;
+  }
+}
+
+export async function loginUser(
+  input: LoginInput,
+  meta: AuthRequestMeta
+): Promise<{
+  user: PublicUser;
+  patientProfile: PublicPatientProfile | null;
+  rawToken: string;
+  expiresAt: Date;
+}> {
+  const userRecord = await db.user.findUnique({
+    where: { email: input.email },
+    select: {
+      ...PUBLIC_USER_SELECT,
+      passwordHash: true,
+      patientProfile: { select: PUBLIC_PATIENT_SELECT },
+    },
+  });
+
+  const passwordValid = await verifyPassword(
+    input.password,
+    userRecord?.passwordHash ?? DUMMY_ARGON2_HASH
+  );
+
+  if (!userRecord || !passwordValid) {
+    await recordAuditEvent(db, {
+      actorId: userRecord?.id ?? null,
+      actorRole: userRecord?.role ?? null,
+      action: "AUTH_LOGIN_FAILED",
+      resourceType: "User",
+      resourceId: userRecord?.id ?? input.email,
+      metadata: { reason: "INVALID_CREDENTIALS" },
+      ipAddress: meta.ipAddress,
+    });
+    throw new UnauthorizedError("Invalid email or password");
+  }
+
+  if (userRecord.status !== UserStatus.ACTIVE) {
+    await recordAuditEvent(db, {
+      actorId: userRecord.id,
+      actorRole: userRecord.role,
+      action: "AUTH_LOGIN_FAILED",
+      resourceType: "User",
+      resourceId: userRecord.id,
+      metadata: { reason: "ACCOUNT_DEACTIVATED" },
+      ipAddress: meta.ipAddress,
+    });
+    throw new UnauthorizedError("Account is deactivated");
+  }
+
+  const now = new Date();
+  const session = await db.$transaction(async (tx) => {
+    const created = await createSession(tx, userRecord.id, now);
+    await recordAuditEvent(tx, {
+      actorId: userRecord.id,
+      actorRole: userRecord.role,
+      action: "AUTH_LOGIN_SUCCEEDED",
+      resourceType: "Session",
+      resourceId: created.sessionId,
+      ipAddress: meta.ipAddress,
+    });
+    return created;
+  });
+
+  const publicUser: PublicUser = {
+    id: userRecord.id,
+    email: userRecord.email,
+    fullName: userRecord.fullName,
+    role: userRecord.role,
+    status: userRecord.status,
+    createdAt: userRecord.createdAt,
+  };
+
+  return {
+    user: publicUser,
+    patientProfile: userRecord.patientProfile,
+    rawToken: session.rawToken,
+    expiresAt: session.expiresAt,
+  };
+}
+
+export async function logoutUser(
+  rawToken: string | undefined,
+  meta: AuthRequestMeta
+): Promise<void> {
+  if (!rawToken) {
+    return;
+  }
+
+  const session = await resolveSessionToken(rawToken);
+  await revokeSessionToken(rawToken);
+
+  if (session) {
+    await recordAuditEvent(db, {
+      actorId: session.user.userId,
+      actorRole: session.user.role,
+      action: "AUTH_LOGOUT",
+      resourceType: "Session",
+      resourceId: session.sessionId,
+      ipAddress: meta.ipAddress,
+    });
+  }
+}
+
+export async function getCurrentUserWithProfile(userId: string): Promise<{
+  user: PublicUser;
+  patientProfile: PublicPatientProfile | null;
+}> {
+  const userRecord = await db.user.findUnique({
+    where: { id: userId },
+    select: {
+      ...PUBLIC_USER_SELECT,
+      patientProfile: { select: PUBLIC_PATIENT_SELECT },
+    },
+  });
+
+  if (!userRecord) {
+    throw new NotFoundError("Authenticated user not found");
+  }
+
+  return {
+    user: {
+      id: userRecord.id,
+      email: userRecord.email,
+      fullName: userRecord.fullName,
+      role: userRecord.role,
+      status: userRecord.status,
+      createdAt: userRecord.createdAt,
+    },
+    patientProfile: userRecord.patientProfile,
+  };
+}
