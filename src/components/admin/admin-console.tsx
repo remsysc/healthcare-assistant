@@ -228,52 +228,57 @@ export function AdminConsole({ currentUserId }: { currentUserId: string }) {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <section
         id="health"
-        className="civic-sheet rounded-2xl p-6 space-y-4"
+        className="civic-sheet space-y-6 rounded-2xl p-7 sm:p-8"
       >
-        <div className="flex items-center gap-3 border-b border-outline-variant/50 pb-4">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-tertiary-fixed/70 text-tertiary">
+        <div className="flex items-center gap-3.5 border-b border-outline-variant/65 pb-5">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-tertiary-fixed text-tertiary">
             <Activity className="h-5 w-5" aria-hidden="true" />
           </div>
-          <h2 className="font-display text-lg font-bold text-on-surface">
-            System operations health
-          </h2>
+          <div>
+            <h2 className="font-display text-lg font-bold tracking-tight text-on-surface">
+              System operations health
+            </h2>
+            <p className="text-xs text-on-surface-variant">
+              Live database response and active clinical record totals
+            </p>
+          </div>
         </div>
 
         {health ? (
           <div className="grid gap-4 text-xs sm:grid-cols-2 xl:grid-cols-4">
-            <div className="rounded-xl bg-surface-container-low/60 p-4">
-              <p className="font-label font-semibold uppercase text-on-surface-variant">
+            <div className="rounded-xl border border-outline-variant/60 bg-surface p-5">
+              <p className="font-label font-semibold uppercase tracking-wider text-on-surface-variant">
                 PostgreSQL 16
               </p>
-              <p className="mt-2 flex items-center gap-2 font-display text-lg font-bold text-on-surface tabular-nums">
+              <p className="mt-2.5 flex items-center gap-2 font-display text-xl font-bold text-on-surface tabular-nums">
                 <span className="h-2.5 w-2.5 rounded-full bg-tertiary" />
                 <span>{health.dbLatencyMs} ms</span>
               </p>
             </div>
-            <div className="rounded-xl bg-surface-container-low/60 p-4">
-              <p className="font-label font-semibold uppercase text-on-surface-variant">
+            <div className="rounded-xl border border-outline-variant/60 bg-surface p-5">
+              <p className="font-label font-semibold uppercase tracking-wider text-on-surface-variant">
                 Patients
               </p>
-              <p className="mt-2 font-display text-lg font-bold text-on-surface tabular-nums">
+              <p className="mt-2.5 font-display text-xl font-bold text-on-surface tabular-nums">
                 {health.patientCount}
               </p>
             </div>
-            <div className="rounded-xl bg-surface-container-low/60 p-4">
-              <p className="font-label font-semibold uppercase text-on-surface-variant">
+            <div className="rounded-xl border border-outline-variant/60 bg-surface p-5">
+              <p className="font-label font-semibold uppercase tracking-wider text-on-surface-variant">
                 Active Rx
               </p>
-              <p className="mt-2 font-display text-lg font-bold text-on-surface tabular-nums">
+              <p className="mt-2.5 font-display text-xl font-bold text-on-surface tabular-nums">
                 {health.activePrescriptions}
               </p>
             </div>
-            <div className="rounded-xl bg-surface-container-low/60 p-4">
-              <p className="font-label font-semibold uppercase text-on-surface-variant">
+            <div className="rounded-xl border border-outline-variant/60 bg-surface p-5">
+              <p className="font-label font-semibold uppercase tracking-wider text-on-surface-variant">
                 Last reminder tick
               </p>
-              <p className="mt-2 font-mono text-xs font-semibold text-on-surface tabular-nums">
+              <p className="mt-2.5 font-mono text-sm font-semibold text-on-surface tabular-nums">
                 {health.lastReminderTickAt
                   ? new Date(health.lastReminderTickAt).toLocaleString()
                   : "Never"}
@@ -282,26 +287,31 @@ export function AdminConsole({ currentUserId }: { currentUserId: string }) {
           </div>
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-busy="true">
-            <div className="h-20 animate-pulse rounded-xl bg-surface-container-low" />
-            <div className="h-20 animate-pulse rounded-xl bg-surface-container-low" />
-            <div className="h-20 animate-pulse rounded-xl bg-surface-container-low" />
-            <div className="h-20 animate-pulse rounded-xl bg-surface-container-low" />
+            <div className="h-24 animate-pulse rounded-xl bg-surface-container-low" />
+            <div className="h-24 animate-pulse rounded-xl bg-surface-container-low" />
+            <div className="h-24 animate-pulse rounded-xl bg-surface-container-low" />
+            <div className="h-24 animate-pulse rounded-xl bg-surface-container-low" />
           </div>
         )}
       </section>
 
       <section
         id="users"
-        className="civic-sheet rounded-2xl p-6 space-y-5"
+        className="civic-sheet space-y-6 rounded-2xl p-7 sm:p-8"
       >
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-outline-variant/50 pb-4">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-fixed/60 text-primary">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-outline-variant/65 pb-5">
+          <div className="flex items-center gap-3.5">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-fixed text-primary">
               <Users className="h-5 w-5" aria-hidden="true" />
             </div>
-            <h2 className="font-display text-lg font-bold text-on-surface">
-              User &amp; role management
-            </h2>
+            <div>
+              <h2 className="font-display text-lg font-bold tracking-tight text-on-surface">
+                User &amp; role management
+              </h2>
+              <p className="text-xs text-on-surface-variant">
+                Provision staff accounts, adjust roles, or deactivate access
+              </p>
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">

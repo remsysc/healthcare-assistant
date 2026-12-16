@@ -91,11 +91,11 @@ export default async function HomePage() {
               </div>
 
               <div className="space-y-4">
-                <h1 className="max-w-2xl text-balance font-display text-4xl font-semibold leading-[1.08] tracking-tight text-on-surface sm:text-5xl lg:text-6xl">
+                <h1 className="max-w-2xl text-balance font-display text-4xl font-bold leading-[1.1] tracking-tight text-on-surface sm:text-5xl lg:text-6xl">
                   Neighborhood healthcare,{" "}
-                  <em className="italic text-primary">
+                  <span className="text-primary">
                     built for our barangay.
-                  </em>
+                  </span>
                 </h1>
 
                 <p className="max-w-xl text-base leading-relaxed text-on-surface-variant sm:text-lg">

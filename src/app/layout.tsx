@@ -1,9 +1,5 @@
 import type { Metadata } from "next";
-import {
-  Atkinson_Hyperlegible,
-  JetBrains_Mono,
-  Newsreader,
-} from "next/font/google";
+import { Figtree, JetBrains_Mono, Public_Sans } from "next/font/google";
 import { MapPin, PhoneCall } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -15,18 +11,17 @@ import { BRAND } from "@/core/brand";
 import { getOptionalSession } from "@/modules/auth/session";
 import "./globals.css";
 
-const atkinsonHyperlegible = Atkinson_Hyperlegible({
+const figtree = Figtree({
   subsets: ["latin"],
-  variable: "--font-atkinson",
-  weight: ["400", "700"],
+  variable: "--font-figtree",
+  weight: ["500", "600", "700", "800"],
   display: "swap",
 });
 
-const newsreader = Newsreader({
+const publicSans = Public_Sans({
   subsets: ["latin"],
-  variable: "--font-newsreader",
-  weight: ["500", "600", "700"],
-  style: ["normal", "italic"],
+  variable: "--font-public-sans",
+  weight: ["400", "500", "600", "700"],
   display: "swap",
 });
 
@@ -55,12 +50,12 @@ export default async function RootLayout({
   return (
     <html
       lang="en"
-      className={`${atkinsonHyperlegible.variable} ${newsreader.variable} ${jetbrainsMono.variable}`}
+      className={`${figtree.variable} ${publicSans.variable} ${jetbrainsMono.variable}`}
     >
       <body className="flex min-h-screen flex-col bg-surface font-sans text-on-surface antialiased selection:bg-primary-fixed selection:text-on-primary-fixed">
         <a
           href="#main-content"
-          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-xl focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-on-primary focus:shadow-lg print:hidden"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-xl focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-on-primary focus:shadow-lg print:hidden"
         >
           Skip to main content
         </a>
@@ -71,25 +66,25 @@ export default async function RootLayout({
             <div className="h-full w-24 bg-secondary" />
             <div className="h-full w-16 bg-tertiary" />
           </div>
-          <div className="mx-auto flex w-full max-w-screen-2xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6 lg:px-10">
+          <div className="flex w-full items-center justify-between gap-4 px-5 py-3 sm:px-8 lg:px-10">
             <Link
               href="/"
               className="group flex min-h-11 min-w-0 items-center gap-3 rounded-xl py-0.5 pr-2 transition-opacity hover:opacity-95"
             >
-              <div className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-surface p-0.5 ring-1 ring-outline-variant sm:h-11 sm:w-11">
+              <div className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-surface p-0.5 ring-1 ring-outline-variant">
                 <Image
                   src={BRAND.sealPath}
                   alt="Official Seal of the City of Cabuyao, Laguna"
-                  width={44}
-                  height={44}
+                  width={40}
+                  height={40}
                   className="h-full w-full object-contain"
                 />
               </div>
               <div className="flex min-w-0 flex-col">
-                <span className="truncate font-display text-base font-semibold leading-tight tracking-tight text-on-surface transition-colors group-hover:text-primary sm:text-lg">
+                <span className="truncate font-display text-base font-bold leading-tight tracking-tight text-on-surface transition-colors group-hover:text-primary">
                   {BRAND.name}
                 </span>
-                <span className="truncate font-label text-xs font-bold uppercase tracking-[0.14em] text-secondary">
+                <span className="truncate font-label text-xs font-semibold uppercase tracking-[0.12em] text-secondary">
                   {BRAND.municipality}
                 </span>
               </div>
@@ -103,12 +98,12 @@ export default async function RootLayout({
           </div>
         </header>
 
-        <main id="main-content" className="w-full flex-1">
+        <main id="main-content" className="flex w-full flex-1 flex-col">
           {children}
         </main>
 
-        <footer className="mt-auto w-full border-t border-outline-variant/80 bg-surface-container-low print:hidden">
-          <div className="mx-auto flex w-full max-w-screen-2xl flex-col items-start justify-between gap-6 px-4 py-7 text-xs text-on-surface-variant sm:px-6 md:flex-row md:items-center lg:px-10">
+        <footer className="mt-auto w-full border-t border-outline-variant/75 bg-surface-container-low print:hidden">
+          <div className="mx-auto flex w-full max-w-screen-2xl flex-col items-start justify-between gap-6 px-5 py-7 text-xs text-on-surface-variant sm:px-8 md:flex-row md:items-center lg:px-10">
             <div className="flex items-center gap-3.5">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-surface-container-lowest p-1 ring-1 ring-outline-variant/80">
                 <Image
@@ -120,16 +115,22 @@ export default async function RootLayout({
                 />
               </div>
               <div className="space-y-0.5">
-                <p className="font-display text-base font-semibold text-on-surface">
+                <p className="font-display text-sm font-bold text-on-surface">
                   {BRAND.name}
                 </p>
                 <p className="flex items-center gap-1.5 text-xs text-on-surface-variant">
-                  <MapPin className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
-                  <span>Public Health Service &bull; City Government of Cabuyao, Laguna</span>
+                  <MapPin
+                    className="h-3.5 w-3.5 shrink-0 text-primary"
+                    aria-hidden="true"
+                  />
+                  <span>
+                    Public Health Service &bull; City Government of Cabuyao,
+                    Laguna
+                  </span>
                 </p>
               </div>
             </div>
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 font-label font-bold">
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 font-label font-semibold">
               {showPublicGuidesNav ? (
                 <Link
                   href="/resources"
@@ -148,7 +149,10 @@ export default async function RootLayout({
                 href="tel:911"
                 className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-error/25 bg-error-container/70 px-3.5 text-on-error-container transition-colors hover:bg-error-container"
               >
-                <PhoneCall className="h-3.5 w-3.5 shrink-0 text-error" aria-hidden="true" />
+                <PhoneCall
+                  className="h-3.5 w-3.5 shrink-0 text-error"
+                  aria-hidden="true"
+                />
                 <span>24/7 Emergency: 911 / 117</span>
               </a>
             </div>

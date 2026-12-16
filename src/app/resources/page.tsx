@@ -15,9 +15,9 @@ export default async function ResourcesPage() {
       session.user.role === "ADMIN" || session.user.role === "PROFESSIONAL";
 
     return (
-      <div className="mx-auto w-full max-w-screen-2xl px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
+      <div className="flex w-full flex-1 flex-col">
         <RoleShell user={session.user}>
-          <div className="space-y-6">
+          <div className="space-y-8">
             <ResourcesCatalog />
             {canAuthor ? <ResourceEditorPanel /> : null}
           </div>
@@ -27,8 +27,8 @@ export default async function ResourcesPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-screen-2xl space-y-6 px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-outline-variant/50 pb-4 print:hidden">
+    <div className="mx-auto w-full max-w-screen-2xl space-y-8 px-5 py-8 sm:px-8 lg:px-12 lg:py-10">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-outline-variant/65 pb-4 print:hidden">
         <Link
           href="/"
           className="inline-flex min-h-11 items-center gap-2 rounded-xl px-2 font-label text-sm font-semibold text-on-surface-variant transition-colors hover:text-primary"

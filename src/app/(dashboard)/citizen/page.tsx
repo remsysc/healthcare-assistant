@@ -22,13 +22,13 @@ export default async function CitizenWorkspacePage() {
   );
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-4 border-b border-outline-variant/75 pb-5 sm:flex-row sm:items-end">
-        <div>
-          <span className="font-label text-xs font-bold uppercase tracking-[0.16em] text-primary">
+    <div className="space-y-8">
+      <div className="flex flex-col justify-between gap-4 border-b border-outline-variant/70 pb-6 sm:flex-row sm:items-end">
+        <div className="space-y-1.5">
+          <span className="font-label text-xs font-semibold uppercase tracking-[0.14em] text-primary">
             Daily Care &bull; Resident Portal
           </span>
-          <h1 className="mt-1.5 text-balance font-display text-3xl font-semibold text-on-surface">
+          <h1 className="text-balance font-display text-3xl font-bold tracking-tight text-on-surface">
             Welcome, {session.user.fullName}
           </h1>
           <p className="mt-1 text-sm text-on-surface-variant">

@@ -1,8 +1,8 @@
 # Design System: Barangay San Isidro Health Center
 
-## Direction: Cabuyao Civic Atelier (Arena Winner)
+## Direction: Cabuyao Civic Atelier (v2 Refined)
 
-Synthesizes **Warm Civic Editorial** (Base) with **Clinical Swiss Bento** (Grafted: `Atkinson Hyperlegible` body/UI typography, asymmetric bento hierarchy, high-scan tabular clinical ledgers).
+Warm alabaster/linen surfaces + Cabuyao heritage civic palette + full-bleed anchored App-Shell sidebar + modern geometric-humanist sans-serif typography (`Figtree` + `Public Sans` + `JetBrains Mono`).
 
 ## Design Tokens (`src/app/globals.css`)
 
@@ -26,8 +26,8 @@ Synthesizes **Warm Civic Editorial** (Base) with **Clinical Swiss Bento** (Graft
 | On Error | `--color-on-error` | `#ffffff` | Text on error fills |
 | On Error Container | `--color-on-error-container` | `#7f1d1d` | High-contrast text on error-container |
 | Surface | `--color-surface` | `#faf7f2` | Warm alabaster paper page background |
-| Surface Lowest | `--color-surface-container-lowest` | `#ffffff` | Crisp elevated ledger sheets and primary cards |
-| Surface Low | `--color-surface-container-low` | `#f2ede4` | Warm linen recessed strips, sidebars, table headers |
+| Surface Lowest | `--color-surface-container-lowest` | `#ffffff` | Crisp elevated ledger sheets and anchored sidebar |
+| Surface Low | `--color-surface-container-low` | `#f2ede4` | Warm linen recessed strips and table headers |
 | Surface High | `--color-surface-container-high` | `#e6dfd3` | Warm sand pills, subtle interactive surfaces |
 | On Surface | `--color-on-surface` | `#1c1917` | Warm charcoal ink for primary copy |
 | On Surface Variant | `--color-on-surface-variant` | `#524b43` | Warm stone for secondary labels and descriptions |
@@ -36,16 +36,12 @@ Synthesizes **Warm Civic Editorial** (Base) with **Clinical Swiss Bento** (Graft
 
 ## Typography
 
-- **Display (`font-display`)**: `Newsreader` (serif, weights 500–700) — civic editorial authority on H1/H2/hero headlines.
-- **Body & UI (`font-sans`, `font-label`)**: `Atkinson Hyperlegible` (weights 400, 700) — Braille Institute high-legibility sans for seniors, PWDs, dosages, and clinical tables.
-- **Monospace (`font-mono`)**: `JetBrains Mono` (weights 400, 500, 600) — patient codes, prescription reference codes, queue tokens, and tabular figures.
+- **Display (`font-display`)**: `Figtree` (weights 500–800) — crisp modern geometric-humanist sans for headings, KPIs, and hero typography.
+- **Body & UI (`font-sans`, `font-label`)**: `Public Sans` (weights 400–700) — USWDS civic sans engineered for modern public-service interfaces and long-term legibility.
+- **Monospace (`font-mono`)**: `JetBrains Mono` (weights 400–600) — strictly for patient codes, prescription reference codes, queue numbers, and tabular metrics.
 
-## Layout & Surface Rules
+## Layout & Spatial Rhythm
 
-1. **Zero raw hex or raw Tailwind palette classes** in `.tsx` files; use semantic tokens exclusively.
-2. **Zero code comments** across `src/`, `tests/`, `scripts/`, `prisma/`.
-3. **Typography floor**: `text-xs` (12px) minimum; never `text-[11px]` or smaller.
-4. **Touch targets**: `min-h-11` (44px) for primary controls/links, `min-h-9` (36px) minimum for dense rows.
-5. **No nested cards-in-cards**: Use warm tonal surfaces (`bg-surface-container-low`) and hairline dividers (`divide-outline-variant/60`) inside a single elevated sheet (`bg-surface-container-lowest`).
-6. **Status indicators**: Always pair color with an icon or text label (never color alone).
-7. **State completeness**: Handle loading, empty, error, success, focus-visible, reduced-motion, and mobile (`390px`) layouts.
+1. **Full-bleed App-Shell**: Dashboard sidebar is anchored full-height on the left (`w-72 border-r bg-surface-container-lowest`) with zero floating outer card frame.
+2. **Generous Breathing Room**: Workspace canvas uses `max-w-6xl px-5 py-7 sm:px-8 lg:px-12 lg:py-10` with `space-y-8` between sections and `p-7 sm:p-8` on primary sheets.
+3. **Strict Guards**: Zero raw hex/Tailwind palette classes, zero code comments, `text-xs`+ floor, `min-h-11` primary touch targets, WCAG AA >= 4.5:1 on all semantic pairs.

@@ -23,21 +23,21 @@ export default async function ProfessionalWorkspacePage() {
   ]);
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-4 border-b border-outline-variant/75 pb-5 sm:flex-row sm:items-end">
-        <div>
-          <span className="font-label text-xs font-bold uppercase tracking-[0.16em] text-primary">
+    <div className="space-y-8">
+      <div className="flex flex-col justify-between gap-4 border-b border-outline-variant/70 pb-6 sm:flex-row sm:items-end">
+        <div className="space-y-1.5">
+          <span className="font-label text-xs font-semibold uppercase tracking-[0.14em] text-primary">
             Clinician Workspace
           </span>
-          <h1 className="mt-1.5 text-balance font-display text-3xl font-semibold text-on-surface">
+          <h1 className="text-balance font-display text-3xl font-bold tracking-tight text-on-surface">
             Consultation, Clinical Vitals &amp; E-Prescription
           </h1>
-          <p className="mt-1 text-sm text-on-surface-variant">
+          <p className="text-sm leading-relaxed text-on-surface-variant">
             Manage availability slots, transition patient queues, record vitals,
             and issue digital prescriptions.
           </p>
         </div>
-        <div className="inline-flex items-center gap-2 self-start rounded-full border border-tertiary/25 bg-tertiary-fixed px-4 py-2 font-label text-xs font-bold text-on-tertiary-fixed">
+        <div className="inline-flex items-center gap-2 self-start rounded-full border border-tertiary/25 bg-tertiary-fixed px-4 py-2 font-label text-xs font-semibold text-on-tertiary-fixed">
           <span
             className="h-2 w-2 rounded-full bg-tertiary"
             aria-hidden="true"
@@ -48,45 +48,48 @@ export default async function ProfessionalWorkspacePage() {
 
       <section
         aria-label="Clinical Workspace Metrics"
-        className="civic-sheet grid divide-y divide-outline-variant/70 overflow-hidden rounded-2xl sm:grid-cols-3 sm:divide-x sm:divide-y-0"
+        className="civic-sheet grid divide-y divide-outline-variant/65 overflow-hidden rounded-2xl sm:grid-cols-3 sm:divide-x sm:divide-y-0"
       >
-        <div className="border-t-2 border-t-primary p-5">
-          <div className="flex items-center justify-between">
-            <span className="font-label text-xs font-bold uppercase tracking-wider text-on-surface-variant">
+        <div className="flex items-start justify-between gap-4 p-6 sm:p-7">
+          <div className="space-y-2">
+            <span className="font-label text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
               Open Slots
             </span>
-            <CalendarClock
-              className="h-4 w-4 text-primary"
-              aria-hidden="true"
-            />
+            <p className="font-display text-3xl font-bold tracking-tight text-on-surface tabular-nums">
+              {openSlots}
+            </p>
           </div>
-          <p className="mt-2 font-mono text-3xl font-semibold text-on-surface tabular-nums">
-            {openSlots}
-          </p>
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-fixed text-primary">
+            <CalendarClock className="h-5 w-5" aria-hidden="true" />
+          </div>
         </div>
 
-        <div className="border-t-2 border-t-secondary p-5">
-          <div className="flex items-center justify-between">
-            <span className="font-label text-xs font-bold uppercase tracking-wider text-on-surface-variant">
+        <div className="flex items-start justify-between gap-4 p-6 sm:p-7">
+          <div className="space-y-2">
+            <span className="font-label text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
               Active Prescriptions
             </span>
-            <FileText className="h-4 w-4 text-secondary" aria-hidden="true" />
+            <p className="font-display text-3xl font-bold tracking-tight text-on-surface tabular-nums">
+              {activePrescriptions}
+            </p>
           </div>
-          <p className="mt-2 font-mono text-3xl font-semibold text-on-surface tabular-nums">
-            {activePrescriptions}
-          </p>
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-secondary-fixed text-secondary">
+            <FileText className="h-5 w-5" aria-hidden="true" />
+          </div>
         </div>
 
-        <div className="border-t-2 border-t-tertiary p-5">
-          <div className="flex items-center justify-between">
-            <span className="font-label text-xs font-bold uppercase tracking-wider text-on-surface-variant">
+        <div className="flex items-start justify-between gap-4 p-6 sm:p-7">
+          <div className="space-y-2">
+            <span className="font-label text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
               Active Queue
             </span>
-            <Users className="h-4 w-4 text-tertiary" aria-hidden="true" />
+            <p className="font-display text-3xl font-bold tracking-tight text-on-surface tabular-nums">
+              {activeQueueCount}
+            </p>
           </div>
-          <p className="mt-2 font-mono text-3xl font-semibold text-on-surface tabular-nums">
-            {activeQueueCount}
-          </p>
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-tertiary-fixed text-tertiary">
+            <Users className="h-5 w-5" aria-hidden="true" />
+          </div>
         </div>
       </section>
 
