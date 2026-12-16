@@ -25,14 +25,14 @@ Warm alabaster/linen surfaces + Cabuyao heritage civic palette + full-bleed anch
 | Error Container | `--color-error-container` | `#fde8e8` | Allergy banners and error alerts |
 | On Error | `--color-on-error` | `#ffffff` | Text on error fills |
 | On Error Container | `--color-on-error-container` | `#7f1d1d` | High-contrast text on error-container |
-| Surface | `--color-surface` | `#faf7f2` | Warm alabaster paper page background |
-| Surface Lowest | `--color-surface-container-lowest` | `#ffffff` | Crisp elevated ledger sheets and anchored sidebar |
-| Surface Low | `--color-surface-container-low` | `#f2ede4` | Warm linen recessed strips and table headers |
-| Surface High | `--color-surface-container-high` | `#e6dfd3` | Warm sand pills, subtle interactive surfaces |
-| On Surface | `--color-on-surface` | `#1c1917` | Warm charcoal ink for primary copy |
-| On Surface Variant | `--color-on-surface-variant` | `#524b43` | Warm stone for secondary labels and descriptions |
-| Outline | `--color-outline` | `#665e54` | Input borders, muted icons |
-| Outline Variant | `--color-outline-variant` | `#d8cfc2` | Warm hairline dividers and subtle card borders |
+| Surface | `--color-surface` | `#f7f9fb` | Bright clinical daylight page background |
+| Surface Lowest | `--color-surface-container-lowest` | `#ffffff` | Pure white elevated sheets and anchored sidebar |
+| Surface Low | `--color-surface-container-low` | `#eff3f7` | Clean clinical mist recessed strips and table headers |
+| Surface High | `--color-surface-container-high` | `#e2e8f0` | Crisp cool neutral pills and subtle interactive surfaces |
+| On Surface | `--color-on-surface` | `#0f172a` | Sharp high-contrast ink for primary copy |
+| On Surface Variant | `--color-on-surface-variant` | `#475569` | Crisp slate for secondary labels and descriptions |
+| Outline | `--color-outline` | `#64748b` | Input borders, muted icons |
+| Outline Variant | `--color-outline-variant` | `#d8e1ea` | Crisp hairline dividers and subtle card borders |
 
 ## Typography
 
