@@ -124,7 +124,7 @@ export function CitizenMedicationSchedule({ userId }: { userId: string }) {
   return (
     <section
       id="schedule"
-      className="rounded-2xl border border-outline-variant/60 bg-surface-container-lowest p-6 shadow-xs space-y-5"
+      className="civic-sheet rounded-2xl p-6 space-y-5"
     >
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-outline-variant/50 pb-4">
         <div className="flex items-center gap-3">

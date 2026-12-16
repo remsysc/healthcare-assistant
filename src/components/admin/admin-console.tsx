@@ -231,7 +231,7 @@ export function AdminConsole({ currentUserId }: { currentUserId: string }) {
     <div className="space-y-6">
       <section
         id="health"
-        className="rounded-2xl border border-outline-variant/60 bg-surface-container-lowest p-6 shadow-xs space-y-4"
+        className="civic-sheet rounded-2xl p-6 space-y-4"
       >
         <div className="flex items-center gap-3 border-b border-outline-variant/50 pb-4">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-tertiary-fixed/70 text-tertiary">
@@ -292,7 +292,7 @@ export function AdminConsole({ currentUserId }: { currentUserId: string }) {
 
       <section
         id="users"
-        className="rounded-2xl border border-outline-variant/60 bg-surface-container-lowest p-6 shadow-xs space-y-5"
+        className="civic-sheet rounded-2xl p-6 space-y-5"
       >
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-outline-variant/50 pb-4">
           <div className="flex items-center gap-3">

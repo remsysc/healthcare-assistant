@@ -195,7 +195,7 @@ export function BhwSearchAndRxPanel() {
   return (
     <section
       id="search-rx"
-      className="rounded-2xl border border-outline-variant/60 bg-surface-container-lowest p-6 shadow-xs space-y-5"
+      className="civic-sheet rounded-2xl p-6 space-y-5"
     >
       <div className="flex flex-col justify-between gap-3 border-b border-outline-variant/50 pb-4 sm:flex-row sm:items-center">
         <div className="flex items-center gap-3">

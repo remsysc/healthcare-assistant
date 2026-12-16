@@ -288,7 +288,7 @@ export function BhwWalkInPanel({
         </section>
       ) : null}
 
-      <section className="rounded-2xl border border-outline-variant/60 bg-surface-container-lowest p-6 shadow-xs space-y-5">
+      <section className="civic-sheet rounded-2xl p-6 space-y-5">
         <div className="flex items-center gap-3 border-b border-outline-variant/50 pb-4">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-fixed/60 text-primary">
             <UserPlus className="h-5 w-5" aria-hidden="true" />
@@ -497,7 +497,7 @@ export function BhwWalkInPanel({
         </form>
       </section>
 
-      <section className="rounded-2xl border border-outline-variant/60 bg-surface-container-lowest p-6 shadow-xs space-y-4">
+      <section className="civic-sheet rounded-2xl p-6 space-y-4">
         <div className="border-b border-outline-variant/50 pb-4">
           <h2 className="font-display text-lg font-bold text-on-surface">
             Recent patient profiles

@@ -4,8 +4,8 @@
   "description": "Official public health portal of Barangay San Isidro Health Center, City of Cabuyao, Laguna.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#f8fafc",
-  "theme_color": "#6b1526",
+  "background_color": "#faf7f2",
+  "theme_color": "#701627",
   "icons": [
     {
       "src": "/icons/icon-192.png",

@@ -49,15 +49,15 @@ function formatCategoryLabel(category: string): string {
 
 function getCategoryBadge(category: string): string {
   if (category === "CPR") {
-    return "bg-primary-fixed text-on-primary-fixed";
+    return "bg-primary-fixed text-on-primary-fixed border border-primary-fixed-dim";
   }
   if (category === "EMERGENCY_RESPONSE") {
-    return "bg-error-container text-on-error-container";
+    return "bg-error-container text-on-error-container border border-error/20";
   }
   if (category === "FIRST_AID") {
-    return "bg-secondary-fixed text-on-secondary-fixed";
+    return "bg-secondary-fixed text-on-secondary-fixed border border-secondary-fixed-dim";
   }
-  return "bg-surface-container-high text-on-surface-variant";
+  return "bg-surface-container-high text-on-surface-variant border border-outline-variant/60";
 }
 
 export function ResourcesCatalog() {
@@ -108,15 +108,15 @@ export function ResourcesCatalog() {
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-5 print:hidden">
-        <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
+        <div className="flex flex-col justify-between gap-4 border-b border-outline-variant/75 pb-6 lg:flex-row lg:items-end">
           <div>
-            <span className="font-label text-xs font-semibold uppercase tracking-wider text-tertiary">
-              Public Emergency Library
+            <span className="font-label text-xs font-bold uppercase tracking-[0.16em] text-tertiary">
+              Public Emergency Field Manual
             </span>
-            <h1 className="mt-1 font-display text-2xl font-bold text-on-surface sm:text-3xl">
+            <h1 className="mt-1.5 font-display text-3xl font-semibold text-on-surface sm:text-4xl">
               First Aid, CPR &amp; Emergency Guides
             </h1>
-            <p className="mt-1 text-sm text-on-surface-variant">
+            <p className="mt-1.5 text-sm text-on-surface-variant">
               Step-by-step protocols aligned with DOH and AHA standards&mdash;free
               for Barangay San Isidro residents.
             </p>
@@ -132,7 +132,7 @@ export function ResourcesCatalog() {
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search guides, symptoms..."
               aria-label="Filter educational guides"
-              className="min-h-11 w-full rounded-xl border border-outline-variant/80 bg-surface-container-lowest py-2.5 pl-10 pr-4 text-sm text-on-surface placeholder:text-outline shadow-xs focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-container/30"
+              className="min-h-11 w-full rounded-xl border border-outline-variant bg-surface-container-lowest py-2.5 pl-10 pr-4 text-sm text-on-surface placeholder:text-outline shadow-xs focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
             />
           </div>
         </div>
@@ -151,10 +151,10 @@ export function ResourcesCatalog() {
                 aria-selected={active}
                 type="button"
                 onClick={() => setCategory(cat)}
-                className={`min-h-11 rounded-full px-4 py-2 font-label text-xs font-semibold transition-colors ${
+                className={`min-h-11 rounded-full px-4 py-2 font-label text-xs font-bold transition-colors ${
                   active
                     ? "bg-primary-container text-on-primary shadow-xs"
-                    : "border border-outline-variant/70 bg-surface-container-lowest text-on-surface-variant hover:border-primary-container hover:text-primary"
+                    : "border border-outline-variant/80 bg-surface-container-lowest text-on-surface-variant hover:border-primary hover:text-primary"
                 }`}
               >
                 {formatCategoryLabel(cat)}
@@ -167,13 +167,13 @@ export function ResourcesCatalog() {
       {error ? (
         <div
           role="alert"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-error/30 bg-error-container/70 px-4 py-3 text-xs font-semibold text-on-error-container"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-error/30 border-l-4 border-l-error bg-error-container/75 px-4 py-3 text-xs font-bold text-on-error-container"
         >
           <span>{error}</span>
           <button
             type="button"
             onClick={() => void loadResources()}
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-surface-container-lowest px-3 py-1.5 font-label text-xs font-semibold text-error hover:bg-error-container"
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-surface-container-lowest px-3 py-1.5 font-label text-xs font-bold text-error hover:bg-error-container"
           >
             <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Retry</span>
@@ -191,11 +191,11 @@ export function ResourcesCatalog() {
           <div className="h-96 animate-pulse rounded-2xl bg-surface-container-high/70 lg:col-span-8" />
         </div>
       ) : resources.length === 0 ? (
-        <div className="flex flex-col items-start gap-3 rounded-2xl border border-outline-variant/60 bg-surface-container-lowest p-6">
-          <p className="font-display text-sm font-bold text-on-surface">
+        <div className="civic-sheet flex flex-col items-start gap-3 rounded-2xl p-6">
+          <p className="font-display text-lg font-semibold text-on-surface">
             No guides match your current filter
           </p>
-          <p className="text-xs text-on-surface-variant">
+          <p className="text-sm text-on-surface-variant">
             Try clearing your search term or viewing all emergency categories.
           </p>
           <button
@@ -204,7 +204,7 @@ export function ResourcesCatalog() {
               setCategory("ALL");
               setQuery("");
             }}
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-4 py-2 font-label text-xs font-semibold text-on-surface transition-colors hover:bg-surface-container-low"
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-outline-variant bg-surface-container-lowest px-4 py-2 font-label text-xs font-bold text-on-surface transition-colors hover:bg-surface-container-low"
           >
             <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Clear filters</span>
@@ -217,7 +217,7 @@ export function ResourcesCatalog() {
             className="space-y-3 lg:col-span-4 print:hidden"
           >
             <div className="flex items-center justify-between px-1">
-              <h2 className="font-label text-xs font-semibold uppercase tracking-wider text-on-surface-variant tabular-nums">
+              <h2 className="font-label text-xs font-bold uppercase tracking-[0.14em] text-outline">
                 Emergency Guides ({resources.length})
               </h2>
             </div>
@@ -230,22 +230,22 @@ export function ResourcesCatalog() {
                   type="button"
                   aria-pressed={isSelected}
                   onClick={() => setSelectedSlug(res.slug)}
-                  className={`w-full rounded-2xl border p-5 text-left shadow-xs transition-all ${
+                  className={`w-full rounded-2xl border p-5 text-left transition-all ${
                     isSelected
-                      ? "border-primary-container bg-primary-fixed/15 ring-2 ring-primary-container/20"
-                      : "border-outline-variant/60 bg-surface-container-lowest hover:border-primary-container"
+                      ? "border-primary border-l-4 border-l-primary bg-surface-container-lowest shadow-xs"
+                      : "border-outline-variant/75 bg-surface-container-lowest/80 hover:border-primary/50 hover:bg-surface-container-lowest"
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <span
-                      className={`inline-flex items-center rounded-full px-2.5 py-0.5 font-label text-xs font-semibold ${getCategoryBadge(
+                      className={`inline-flex items-center rounded-full px-2.5 py-0.5 font-label text-xs font-bold ${getCategoryBadge(
                         res.category
                       )}`}
                     >
                       {formatCategoryLabel(res.category)}
                     </span>
                   </div>
-                  <h3 className="mt-3 font-display text-base font-bold text-on-surface">
+                  <h3 className="mt-3 font-display text-lg font-semibold text-on-surface">
                     {res.title}
                   </h3>
                   <p className="mt-1 text-xs leading-relaxed text-on-surface-variant">
@@ -259,84 +259,88 @@ export function ResourcesCatalog() {
           {selected ? (
             <section
               aria-label="Step-by-step guide viewer"
-              className="space-y-6 rounded-2xl border border-outline-variant/60 bg-surface-container-lowest p-6 shadow-xs sm:p-7 lg:col-span-8 print:col-span-12 print:border-0 print:p-0"
+              className="civic-sheet overflow-hidden rounded-2xl lg:col-span-8 print:col-span-12 print:border-0 print:shadow-none"
             >
-              <div className="flex flex-col justify-between gap-4 rounded-2xl bg-error p-5 text-on-error sm:flex-row sm:items-center">
+              <div className="flex flex-col justify-between gap-4 bg-error px-6 py-4 text-on-error sm:flex-row sm:items-center sm:px-7">
                 <div className="flex items-center gap-3.5">
                   <AlertCircle className="h-6 w-6 shrink-0" aria-hidden="true" />
                   <div>
-                    <p className="font-display text-base font-bold">
+                    <p className="font-label text-sm font-bold">
                       Call 911 or Cabuyao Emergency Hotline immediately
                     </p>
                     <p className="text-xs text-on-error/90">
-                      Do not delay emergency dispatch while starting first-aid steps.
+                      Do not delay emergency dispatch while starting first-aid
+                      steps.
                     </p>
                   </div>
                 </div>
                 <a
                   href="tel:911"
-                  className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-surface-container-lowest px-4 py-2 font-label text-xs font-semibold text-error shadow-xs transition-colors hover:bg-error-container"
+                  className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-surface-container-lowest px-4 py-2 font-label text-xs font-bold text-error shadow-xs transition-colors hover:bg-error-container"
                 >
                   <PhoneCall className="h-4 w-4" aria-hidden="true" />
                   <span>Call 911</span>
                 </a>
               </div>
 
-              <div className="border-b border-outline-variant/50 pb-5">
-                <div className="mb-1.5 flex flex-wrap items-center gap-2.5">
-                  <span
-                    className={`inline-flex items-center rounded-full px-2.5 py-0.5 font-label text-xs font-semibold ${getCategoryBadge(
-                      selected.category
-                    )}`}
-                  >
-                    {formatCategoryLabel(selected.category)}
-                  </span>
-                  <span className="inline-flex items-center gap-1 font-label text-xs font-semibold text-tertiary">
-                    <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>DOH &amp; AHA Aligned</span>
-                  </span>
+              <div className="space-y-6 p-6 sm:p-8 print:p-0">
+                <div className="border-b border-outline-variant/65 pb-5">
+                  <div className="mb-2 flex flex-wrap items-center gap-2.5">
+                    <span
+                      className={`inline-flex items-center rounded-full px-2.5 py-0.5 font-label text-xs font-bold ${getCategoryBadge(
+                        selected.category
+                      )}`}
+                    >
+                      {formatCategoryLabel(selected.category)}
+                    </span>
+                    <span className="inline-flex items-center gap-1 font-label text-xs font-bold text-tertiary">
+                      <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>DOH &amp; AHA Aligned</span>
+                    </span>
+                  </div>
+                  <h2 className="font-display text-2xl font-semibold text-on-surface sm:text-3xl">
+                    {selected.title}
+                  </h2>
+                  <p className="mt-1.5 text-sm leading-relaxed text-on-surface-variant">
+                    {selected.summary}
+                  </p>
                 </div>
-                <h2 className="font-display text-xl font-bold text-on-surface">
-                  {selected.title}
-                </h2>
-                <p className="mt-1 text-sm text-on-surface-variant">
-                  {selected.summary}
-                </p>
-              </div>
 
-              <ol className="divide-y divide-outline-variant/50">
-                {selected.stepsJson.map((step) => (
-                  <li
-                    key={step.step}
-                    className="flex items-start gap-4 py-4 first:pt-0 last:pb-0"
+                <ol className="divide-y divide-outline-variant/60">
+                  {selected.stepsJson.map((step) => (
+                    <li
+                      key={step.step}
+                      className="flex items-start gap-4 py-5 first:pt-0 last:pb-0"
+                    >
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-fixed font-mono text-sm font-semibold text-on-primary-fixed tabular-nums">
+                        {String(step.step).padStart(2, "0")}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <h3 className="font-display text-lg font-semibold text-on-surface">
+                          Step {step.step}: {step.title}
+                        </h3>
+                        <p className="mt-1.5 text-sm leading-relaxed text-on-surface-variant">
+                          {step.detail}
+                        </p>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-outline-variant/65 pt-5">
+                  <span className="text-xs text-on-surface-variant">
+                    Verified clinical reference &bull; Barangay San Isidro
+                    Health Center
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => window.print()}
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-outline-variant bg-surface-container-lowest px-4 py-2 font-label text-xs font-bold text-on-surface transition-colors hover:bg-surface-container-low print:hidden"
                   >
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-container font-display text-base font-bold text-on-primary tabular-nums">
-                      {step.step}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <h3 className="font-display text-base font-semibold text-on-surface">
-                        Step {step.step}: {step.title}
-                      </h3>
-                      <p className="mt-1 text-sm leading-relaxed text-on-surface-variant">
-                        {step.detail}
-                      </p>
-                    </div>
-                  </li>
-                ))}
-              </ol>
-
-              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-outline-variant/50 pt-4">
-                <span className="text-xs text-on-surface-variant">
-                  Verified clinical reference &bull; Barangay San Isidro Health Center
-                </span>
-                <button
-                  type="button"
-                  onClick={() => window.print()}
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-4 py-2 font-label text-xs font-semibold text-on-surface transition-colors hover:bg-surface-container-low print:hidden"
-                >
-                  <Printer className="h-4 w-4" aria-hidden="true" />
-                  <span>Print Guide</span>
-                </button>
+                    <Printer className="h-4 w-4" aria-hidden="true" />
+                    <span>Print Guide</span>
+                  </button>
+                </div>
               </div>
             </section>
           ) : null}

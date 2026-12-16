@@ -182,7 +182,7 @@ export function ProfessionalSlotsAndAppointments({
   return (
     <section
       id="slots"
-      className="rounded-2xl border border-outline-variant/60 bg-surface-container-lowest p-6 shadow-xs space-y-5"
+      className="civic-sheet rounded-2xl p-6 space-y-5"
     >
       <div className="flex items-center gap-3 border-b border-outline-variant/50 pb-4">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-fixed/60 text-primary">

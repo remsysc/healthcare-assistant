@@ -53,29 +53,30 @@ export default async function BhwWorkspacePage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+      <div className="flex flex-col justify-between gap-4 border-b border-outline-variant/75 pb-5 sm:flex-row sm:items-end">
         <div>
-          <span className="font-label text-xs font-semibold uppercase tracking-wider text-primary-container">
-            Barangay Health Worker
+          <span className="font-label text-xs font-bold uppercase tracking-[0.16em] text-primary">
+            Barangay Health Worker Desk
           </span>
-          <h1 className="mt-1 text-balance font-display text-2xl font-bold text-on-surface">
+          <h1 className="mt-1.5 text-balance font-display text-3xl font-semibold text-on-surface">
             Walk-In Desk &amp; Prescription Retrieval
           </h1>
           <p className="mt-1 text-sm text-on-surface-variant">
-            Look up resident records, export PDF prescriptions, issue 7-day claim codes, or register walk-in visits.
+            Look up resident records, export PDF prescriptions, issue 7-day
+            claim codes, or register walk-in visits.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+        <div className="flex shrink-0 flex-wrap items-center gap-2.5">
           <a
             href="#search-rx"
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-4 py-2.5 font-label text-xs font-semibold text-on-surface shadow-xs transition-colors hover:bg-surface-container-low"
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-outline-variant bg-surface-container-lowest px-4 py-2.5 font-label text-xs font-bold text-on-surface shadow-xs transition-colors hover:border-primary hover:text-primary"
           >
             <FileText className="h-4 w-4 text-primary" aria-hidden="true" />
             <span>Rx Lookup</span>
           </a>
           <a
             href="#walk-in"
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary-container px-4 py-2.5 font-label text-xs font-semibold text-on-primary shadow-xs transition-colors hover:bg-primary"
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary-container px-4 py-2.5 font-label text-xs font-bold text-on-primary shadow-xs transition-colors hover:bg-primary"
           >
             <UserPlus className="h-4 w-4" aria-hidden="true" />
             <span>Register Walk-In</span>
@@ -85,38 +86,38 @@ export default async function BhwWorkspacePage() {
 
       <section
         aria-label="BHW Desk Metrics"
-        className="grid gap-4 sm:grid-cols-3"
+        className="civic-sheet grid divide-y divide-outline-variant/70 overflow-hidden rounded-2xl sm:grid-cols-3 sm:divide-x sm:divide-y-0"
       >
-        <div className="rounded-2xl border border-outline-variant/60 bg-surface-container-lowest p-5 shadow-xs">
+        <div className="border-t-2 border-t-primary p-5">
           <div className="flex items-center justify-between">
-            <span className="font-label text-xs font-semibold text-on-surface-variant">
+            <span className="font-label text-xs font-bold uppercase tracking-wider text-on-surface-variant">
               Registered Patients
             </span>
             <Users className="h-4 w-4 text-primary" aria-hidden="true" />
           </div>
-          <p className="mt-2 font-display text-2xl font-bold text-on-surface tabular-nums">
+          <p className="mt-2 font-mono text-3xl font-semibold text-on-surface tabular-nums">
             {patientCount}
           </p>
         </div>
-        <div className="rounded-2xl border border-outline-variant/60 bg-surface-container-lowest p-5 shadow-xs">
+        <div className="border-t-2 border-t-secondary p-5">
           <div className="flex items-center justify-between">
-            <span className="font-label text-xs font-semibold text-on-surface-variant">
+            <span className="font-label text-xs font-bold uppercase tracking-wider text-on-surface-variant">
               Unclaimed Walk-Ins
             </span>
             <UserPlus className="h-4 w-4 text-secondary" aria-hidden="true" />
           </div>
-          <p className="mt-2 font-display text-2xl font-bold text-on-surface tabular-nums">
+          <p className="mt-2 font-mono text-3xl font-semibold text-on-surface tabular-nums">
             {unclaimedCount}
           </p>
         </div>
-        <div className="rounded-2xl border border-outline-variant/60 bg-surface-container-lowest p-5 shadow-xs">
+        <div className="border-t-2 border-t-tertiary p-5">
           <div className="flex items-center justify-between">
-            <span className="font-label text-xs font-semibold text-on-surface-variant">
+            <span className="font-label text-xs font-bold uppercase tracking-wider text-on-surface-variant">
               Open Referrals
             </span>
             <FileText className="h-4 w-4 text-tertiary" aria-hidden="true" />
           </div>
-          <p className="mt-2 font-display text-2xl font-bold text-on-surface tabular-nums">
+          <p className="mt-2 font-mono text-3xl font-semibold text-on-surface tabular-nums">
             {openReferrals}
           </p>
         </div>

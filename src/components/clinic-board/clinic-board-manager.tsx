@@ -279,7 +279,7 @@ export function ClinicBoardManager() {
     <div id="clinic-board" className="space-y-6">
       <section
         id="stock-manager"
-        className="space-y-5 rounded-2xl border border-outline-variant/60 bg-surface-container-lowest p-6 shadow-xs"
+        className="civic-sheet space-y-5 rounded-2xl p-6"
       >
         <div className="flex items-center gap-3 border-b border-outline-variant/50 pb-4">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-fixed/80 text-primary">
