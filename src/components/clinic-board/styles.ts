@@ -13,8 +13,7 @@ export const STOCK_STATUS_STYLES: Record<
     dotClass: "bg-secondary",
   },
   RESTOCKING: {
-    badgeClass:
-      "border border-outline-variant/60 bg-surface-container-low text-on-surface-variant",
+    badgeClass: "bg-surface-container-high text-on-surface-variant",
     dotClass: "bg-outline",
   },
   OUT_OF_STOCK: {
@@ -37,7 +36,6 @@ export const ADVISORY_CATEGORY_STYLES: Record<
     badgeClass: "bg-primary-fixed text-on-primary-fixed",
   },
   PUBLIC_HEALTH: {
-    badgeClass:
-      "border border-outline-variant/60 bg-surface-container-low text-on-surface-variant",
+    badgeClass: "bg-surface-container-high text-on-surface-variant",
   },
 };

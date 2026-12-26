@@ -186,14 +186,14 @@ export function BhwAppointmentsPanel({
   return (
     <section
       id="appointments"
-      className="rounded-2xl border border-outline-variant/60 bg-surface-container-lowest p-6 shadow-xs space-y-5"
+      className="civic-sheet rounded-xl p-6 space-y-5"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-outline-variant/50 pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline-soft pb-4">
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-fixed/60 text-primary">
             <CalendarClock className="h-5 w-5" aria-hidden="true" />
           </div>
-          <h2 className="font-display text-lg font-bold text-on-surface">
+          <h2 className="font-display text-xl font-normal text-on-surface">
             Clinic appointment queue
           </h2>
         </div>
@@ -204,7 +204,7 @@ export function BhwAppointmentsPanel({
           <button
             type="button"
             onClick={() => setScope(scope === "queue" ? "all" : "queue")}
-            className="min-h-11 rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3.5 py-2 font-label text-xs font-semibold text-on-surface hover:bg-surface-container-low"
+            className="min-h-11 rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2 font-label text-xs font-semibold text-on-surface hover:bg-surface-container-low"
           >
             {scope === "queue" ? "Show History" : "Show Active Queue"}
           </button>
@@ -225,7 +225,7 @@ export function BhwAppointmentsPanel({
               onClick={() => setBookingMode("slot")}
               className={`min-h-11 rounded-xl px-3.5 py-2 font-label text-xs font-semibold transition-colors ${
                 bookingMode === "slot"
-                  ? "bg-primary-container text-on-primary"
+                  ? "bg-primary text-on-primary"
                   : "border border-outline-variant/80 bg-surface-container-lowest text-on-surface-variant hover:text-primary"
               }`}
             >
@@ -236,7 +236,7 @@ export function BhwAppointmentsPanel({
               onClick={() => setBookingMode("walkin")}
               className={`min-h-11 rounded-xl px-3.5 py-2 font-label text-xs font-semibold transition-colors ${
                 bookingMode === "walkin"
-                  ? "bg-primary-container text-on-primary"
+                  ? "bg-primary text-on-primary"
                   : "border border-outline-variant/80 bg-surface-container-lowest text-on-surface-variant hover:text-primary"
               }`}
             >
@@ -266,13 +266,13 @@ export function BhwAppointmentsPanel({
                   }
                 }}
                 placeholder="Name or BHC code"
-                className="min-h-11 min-w-0 flex-1 rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-2.5 text-xs text-on-surface focus:border-primary-container focus:outline-none"
+                className="min-h-11 min-w-0 flex-1 rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2.5 text-xs text-on-surface focus:border-primary-container focus:outline-none"
               />
               <button
                 type="button"
                 onClick={() => void handleSearchPatients()}
                 aria-label="Search patients"
-                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 text-on-surface hover:bg-surface-container-low"
+                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-outline-variant bg-surface-container-lowest px-3 text-on-surface hover:bg-surface-container-low"
               >
                 <Search className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -291,7 +291,7 @@ export function BhwAppointmentsPanel({
               aria-label="Walk-in patient"
               value={activePatientId}
               onChange={(e) => setSelectedPatientId(e.target.value)}
-              className="min-h-11 w-full rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-2.5 text-xs text-on-surface focus:border-primary-container focus:outline-none"
+              className="min-h-11 w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2.5 text-xs text-on-surface focus:border-primary-container focus:outline-none"
             >
               {patients.length === 0 ? (
                 <option value="">No patients found</option>
@@ -318,7 +318,7 @@ export function BhwAppointmentsPanel({
                 aria-label="Available clinic slot"
                 value={selectedSlotId}
                 onChange={(e) => setSelectedSlotId(e.target.value)}
-                className="min-h-11 w-full rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-2.5 text-xs text-on-surface focus:border-primary-container focus:outline-none"
+                className="min-h-11 w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2.5 text-xs text-on-surface focus:border-primary-container focus:outline-none"
               >
                 {slots.length === 0 ? (
                   <option value="">No open session blocks</option>
@@ -339,7 +339,7 @@ export function BhwAppointmentsPanel({
                 aria-label="Assigned clinician for walk-in"
                 value={selectedProfessionalId}
                 onChange={(e) => setSelectedProfessionalId(e.target.value)}
-                className="min-h-11 w-full rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-2.5 text-xs text-on-surface focus:border-primary-container focus:outline-none"
+                className="min-h-11 w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2.5 text-xs text-on-surface focus:border-primary-container focus:outline-none"
               >
                 {professionals.length === 0 ? (
                   <option value="">No active clinicians</option>
@@ -370,7 +370,7 @@ export function BhwAppointmentsPanel({
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               placeholder="e.g. Blood pressure checkup, maintenance refill"
-              className="min-h-11 w-full rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-2.5 text-xs text-on-surface placeholder:text-outline focus:border-primary-container focus:outline-none"
+              className="min-h-11 w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2.5 text-xs text-on-surface placeholder:text-outline focus:border-primary-container focus:outline-none"
             />
           </div>
           <div className="space-y-1 md:col-span-3">
@@ -387,7 +387,7 @@ export function BhwAppointmentsPanel({
               onChange={(e) =>
                 setPriority(e.target.value as "NORMAL" | "PRIORITY" | "URGENT")
               }
-              className="min-h-11 w-full rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-2.5 text-xs text-on-surface focus:border-primary-container focus:outline-none"
+              className="min-h-11 w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2.5 text-xs text-on-surface focus:border-primary-container focus:outline-none"
             >
               <option value="NORMAL">Normal</option>
               <option value="PRIORITY">Priority (Senior/PWD/Pregnant)</option>
@@ -398,7 +398,7 @@ export function BhwAppointmentsPanel({
             <button
               type="submit"
               disabled={booking || patients.length === 0}
-              className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-primary-container px-3 py-2 font-label text-xs font-semibold text-on-primary shadow-xs transition-colors hover:bg-primary disabled:opacity-60"
+              className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg bg-primary px-3 py-2 font-label text-xs font-semibold text-on-primary shadow-xs transition-colors hover:bg-primary-container disabled:opacity-60"
             >
               <CalendarPlus className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{booking ? "Queueing..." : "Add to Queue"}</span>
@@ -419,7 +419,7 @@ export function BhwAppointmentsPanel({
       ) : null}
 
       {appointments.length === 0 ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-outline-variant/70 bg-surface-container-low/40 p-4 text-sm text-on-surface-variant">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-outline-variant bg-surface-container-low/40 p-4 text-sm text-on-surface-variant">
           <div>
             <p className="font-medium text-on-surface">No appointments in queue.</p>
             <p className="mt-0.5 text-xs">
@@ -432,14 +432,14 @@ export function BhwAppointmentsPanel({
             <button
               type="button"
               onClick={() => setBookingMode("walkin")}
-              className="inline-flex min-h-10 items-center rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3.5 font-label text-xs font-semibold text-on-surface hover:bg-surface-container-low"
+              className="inline-flex min-h-10 items-center rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 font-label text-xs font-semibold text-on-surface hover:bg-surface-container-low"
             >
               Switch to Direct Walk-In
             </button>
           ) : null}
         </div>
       ) : (
-        <div className="divide-y divide-outline-variant/50">
+        <div className="divide-y divide-hairline-soft">
           {appointments.map((appt) => (
             <div
               key={appt.id}
@@ -508,7 +508,7 @@ export function BhwAppointmentsPanel({
                         "Appointment updated to CONFIRMED."
                       )
                     }
-                    className="min-h-9 rounded-xl bg-primary-container px-3 py-1.5 font-label text-xs font-semibold text-on-primary hover:bg-primary"
+                    className="min-h-9 rounded-lg bg-primary px-3 py-1.5 font-label text-xs font-semibold text-on-primary hover:bg-primary-container"
                   >
                     Confirm
                   </button>
@@ -524,7 +524,7 @@ export function BhwAppointmentsPanel({
                         "Patient reinstated to queue."
                       )
                     }
-                    className="min-h-9 rounded-xl bg-primary-container px-3 py-1.5 font-label text-xs font-semibold text-on-primary hover:bg-primary"
+                    className="min-h-9 rounded-lg bg-primary px-3 py-1.5 font-label text-xs font-semibold text-on-primary hover:bg-primary-container"
                   >
                     Reinstate
                   </button>
@@ -543,7 +543,7 @@ export function BhwAppointmentsPanel({
                           );
                           setRescheduleSlotId(slots[0]?.id ?? "");
                         }}
-                        className="inline-flex min-h-9 items-center gap-1 rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-1.5 font-label text-xs font-semibold text-on-surface"
+                        className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-1.5 font-label text-xs font-semibold text-on-surface"
                       >
                         <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>Reschedule</span>
@@ -589,7 +589,7 @@ export function BhwAppointmentsPanel({
                         `Priority updated to ${e.target.value}.`
                       )
                     }
-                    className="min-h-9 rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-2.5 py-1 text-xs text-on-surface"
+                    className="min-h-9 rounded-lg border border-outline-variant bg-surface-container-lowest px-2.5 py-1 text-xs text-on-surface"
                   >
                     <option value="NORMAL">Normal</option>
                     <option value="PRIORITY">Priority</option>

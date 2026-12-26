@@ -63,7 +63,7 @@ export function CitizenContactForm({
   return (
     <form
       onSubmit={handleSubmit}
-      className="space-y-4 border-t border-outline-variant/50 pt-5"
+      className="space-y-4 border-t border-hairline-soft pt-5"
     >
       <h3 className="font-label text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
         Update contact &amp; emergency details
@@ -104,7 +104,7 @@ export function CitizenContactForm({
             type="tel"
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
-            className="min-h-11 w-full rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3.5 py-2.5 text-sm text-on-surface focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary-container/30"
+            className="min-h-11 w-full rounded-lg border border-outline-variant bg-surface-container-low/40 px-3.5 py-2.5 text-sm text-on-surface focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary-container/30"
           />
         </div>
 
@@ -120,7 +120,7 @@ export function CitizenContactForm({
             type="text"
             value={address}
             onChange={(e) => setAddress(e.target.value)}
-            className="min-h-11 w-full rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3.5 py-2.5 text-sm text-on-surface focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary-container/30"
+            className="min-h-11 w-full rounded-lg border border-outline-variant bg-surface-container-low/40 px-3.5 py-2.5 text-sm text-on-surface focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary-container/30"
           />
         </div>
 
@@ -136,7 +136,7 @@ export function CitizenContactForm({
             type="text"
             value={emergencyContactName}
             onChange={(e) => setEmergencyContactName(e.target.value)}
-            className="min-h-11 w-full rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3.5 py-2.5 text-sm text-on-surface focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary-container/30"
+            className="min-h-11 w-full rounded-lg border border-outline-variant bg-surface-container-low/40 px-3.5 py-2.5 text-sm text-on-surface focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary-container/30"
           />
         </div>
 
@@ -152,7 +152,7 @@ export function CitizenContactForm({
             type="tel"
             value={emergencyContactPhone}
             onChange={(e) => setEmergencyContactPhone(e.target.value)}
-            className="min-h-11 w-full rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3.5 py-2.5 text-sm text-on-surface focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary-container/30"
+            className="min-h-11 w-full rounded-lg border border-outline-variant bg-surface-container-low/40 px-3.5 py-2.5 text-sm text-on-surface focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary-container/30"
           />
         </div>
       </div>
@@ -160,7 +160,7 @@ export function CitizenContactForm({
       <button
         type="submit"
         disabled={pending}
-        className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary-container px-4 py-2.5 font-label text-xs font-semibold text-on-primary shadow-xs transition-colors hover:bg-primary disabled:opacity-60"
+        className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary px-4 py-2.5 font-label text-xs font-semibold text-on-primary shadow-xs transition-colors hover:bg-primary-container disabled:opacity-60"
       >
         <Save className="h-4 w-4" aria-hidden="true" />
         <span>{pending ? "Saving..." : "Save contact info"}</span>

@@ -118,15 +118,15 @@ export function CitizenAppointmentsPanel() {
   return (
     <section
       id="appointments"
-      className="rounded-2xl border border-outline-variant/60 bg-surface-container-lowest p-6 shadow-xs space-y-5"
+      className="civic-sheet rounded-xl p-6 space-y-5"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-outline-variant/50 pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline-soft pb-4">
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-fixed/60 text-primary">
             <CalendarClock className="h-5 w-5" aria-hidden="true" />
           </div>
           <div>
-            <h2 className="font-display text-lg font-bold text-on-surface">
+            <h2 className="font-display text-xl font-normal text-on-surface">
               Appointments &amp; Clinic Booking
             </h2>
             <p className="text-xs text-on-surface-variant">
@@ -152,7 +152,7 @@ export function CitizenAppointmentsPanel() {
             aria-label="Open availability slot"
             value={selectedSlotId}
             onChange={(e) => setSelectedSlotId(e.target.value)}
-            className="min-h-11 w-full rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3.5 py-2.5 text-sm text-on-surface focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary-container/30"
+            className="min-h-11 w-full rounded-lg border border-outline-variant bg-surface-container-low/40 px-3.5 py-2.5 text-sm text-on-surface focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary-container/30"
           >
             {slots.length === 0 ? (
               <option value="">No open slots available</option>
@@ -185,7 +185,7 @@ export function CitizenAppointmentsPanel() {
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             placeholder="Reason for visit"
-            className="min-h-11 w-full rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3.5 py-2.5 text-sm text-on-surface placeholder:text-outline focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary-container/30"
+            className="min-h-11 w-full rounded-lg border border-outline-variant bg-surface-container-low/40 px-3.5 py-2.5 text-sm text-on-surface placeholder:text-outline focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary-container/30"
           />
         </div>
 
@@ -194,7 +194,7 @@ export function CitizenAppointmentsPanel() {
             type="submit"
             disabled={!online || busy || slots.length === 0}
             title={!online ? "Unavailable while offline — read-only mode" : undefined}
-            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary-container px-4 py-2.5 font-label text-sm font-semibold text-on-primary shadow-xs transition-colors hover:bg-primary disabled:opacity-60"
+            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 font-label text-sm font-semibold text-on-primary shadow-xs transition-colors hover:bg-primary-container disabled:opacity-60"
           >
             <Send className="h-4 w-4" aria-hidden="true" />
             <span>{busy ? "Booking..." : "Request appointment"}</span>
@@ -220,9 +220,9 @@ export function CitizenAppointmentsPanel() {
         </p>
       ) : null}
 
-      <div className="divide-y divide-outline-variant/50">
+      <div className="divide-y divide-hairline-soft">
         {appointments.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-outline-variant/70 bg-surface-container-low/40 p-4 text-sm text-on-surface-variant">
+          <div className="rounded-xl border border-dashed border-outline-variant bg-surface-container-low/40 p-4 text-sm text-on-surface-variant">
             <p className="font-medium text-on-surface">No appointments booked yet.</p>
             <p className="mt-0.5 text-xs">
               {slots.length > 0
@@ -273,7 +273,7 @@ export function CitizenAppointmentsPanel() {
                         );
                         setRescheduleSlotId(slots[0]?.id ?? "");
                       }}
-                      className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3.5 py-2 font-label text-xs font-semibold text-on-surface transition-colors hover:bg-surface-container-low disabled:opacity-60"
+                      className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2 font-label text-xs font-semibold text-on-surface transition-colors hover:bg-surface-container-low disabled:opacity-60"
                     >
                       <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>Reschedule</span>
