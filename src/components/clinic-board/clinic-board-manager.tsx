@@ -279,14 +279,14 @@ export function ClinicBoardManager() {
     <div id="clinic-board" className="space-y-6">
       <section
         id="stock-manager"
-        className="space-y-5 rounded-2xl border border-outline-variant/60 bg-surface-container-lowest p-6 shadow-xs"
+        className="civic-sheet space-y-5 rounded-xl p-6"
       >
-        <div className="flex items-center gap-3 border-b border-outline-variant/50 pb-4">
+        <div className="flex items-center gap-3 border-b border-hairline-soft pb-4">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-fixed/80 text-primary">
             <Pill className="h-5 w-5" aria-hidden="true" />
           </div>
           <div>
-            <h2 className="font-display text-lg font-bold text-on-surface">
+            <h2 className="font-display text-xl font-normal text-on-surface">
               Medicine &amp; Vaccine Stock Availability
             </h2>
             <p className="text-xs text-on-surface-variant">
@@ -297,7 +297,7 @@ export function ClinicBoardManager() {
 
         <form
           onSubmit={handleCreateStock}
-          className="space-y-3 rounded-2xl border border-outline-variant/50 bg-surface-container-low/50 p-5"
+          className="space-y-3 rounded-xl border border-hairline-soft bg-surface-container-low/50 p-5"
         >
           <div className="grid gap-3 sm:grid-cols-3">
             <div className="space-y-1">
@@ -309,7 +309,7 @@ export function ClinicBoardManager() {
                 aria-label="Stock category"
                 value={stockCategory}
                 onChange={(e) => setStockCategory(e.target.value as StockCategory)}
-                className="min-h-11 w-full rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3.5 py-2.5 text-sm text-on-surface"
+                className="min-h-11 w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2.5 text-sm text-on-surface"
               >
                 {STOCK_CATEGORIES.map((cat) => (
                   <option key={cat} value={cat}>
@@ -329,7 +329,7 @@ export function ClinicBoardManager() {
                 placeholder="Medicine or vaccine name"
                 value={stockName}
                 onChange={(e) => setStockName(e.target.value)}
-                className="min-h-11 w-full rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3.5 py-2.5 text-sm text-on-surface"
+                className="min-h-11 w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2.5 text-sm text-on-surface"
               />
             </div>
             <div className="space-y-1">
@@ -341,7 +341,7 @@ export function ClinicBoardManager() {
                 aria-label="Stock status"
                 value={stockStatus}
                 onChange={(e) => setStockStatus(e.target.value as StockStatus)}
-                className="min-h-11 w-full rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3.5 py-2.5 text-sm text-on-surface"
+                className="min-h-11 w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2.5 text-sm text-on-surface"
               >
                 {STOCK_STATUSES.map((st) => (
                   <option key={st} value={st}>
@@ -364,7 +364,7 @@ export function ClinicBoardManager() {
                 placeholder="Allocation detail (e.g. Hypertension • 30-day supply)"
                 value={stockDescription}
                 onChange={(e) => setStockDescription(e.target.value)}
-                className="min-h-11 w-full rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3.5 py-2.5 text-sm text-on-surface"
+                className="min-h-11 w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2.5 text-sm text-on-surface"
               />
             </div>
             <div className="space-y-1">
@@ -377,7 +377,7 @@ export function ClinicBoardManager() {
                 placeholder="Optional status note (e.g. Restocking Thu)"
                 value={stockStatusNote}
                 onChange={(e) => setStockStatusNote(e.target.value)}
-                className="min-h-11 w-full rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3.5 py-2.5 text-sm text-on-surface"
+                className="min-h-11 w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2.5 text-sm text-on-surface"
               />
             </div>
           </div>
@@ -395,7 +395,7 @@ export function ClinicBoardManager() {
             <button
               type="submit"
               disabled={stockBusy}
-              className="min-h-11 rounded-xl bg-primary-container px-5 py-2 font-label text-xs font-semibold text-on-primary shadow-xs hover:bg-primary disabled:opacity-60"
+              className="min-h-11 rounded-lg bg-primary px-5 py-2 font-label text-xs font-semibold text-on-primary shadow-xs hover:bg-primary-container disabled:opacity-60"
             >
               {stockBusy ? "Saving..." : "Add stock item"}
             </button>
@@ -413,7 +413,7 @@ export function ClinicBoardManager() {
           </p>
         ) : null}
 
-        <div className="divide-y divide-outline-variant/50">
+        <div className="divide-y divide-hairline-soft">
           {stockItems.map((item) => (
             <div
               key={item.id}
@@ -446,7 +446,7 @@ export function ClinicBoardManager() {
                       status: e.target.value as StockStatus,
                     })
                   }
-                  className="min-h-9 rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-2.5 py-1 text-xs text-on-surface"
+                  className="min-h-9 rounded-lg border border-outline-variant bg-surface-container-lowest px-2.5 py-1 text-xs text-on-surface"
                 >
                   {STOCK_STATUSES.map((st) => (
                     <option key={st} value={st}>
@@ -459,7 +459,7 @@ export function ClinicBoardManager() {
                   onClick={() =>
                     void handleUpdateStock(item, { isPublished: !item.isPublished })
                   }
-                  className="min-h-9 rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-1.5 font-label text-xs font-semibold text-on-surface hover:bg-surface-container-low"
+                  className="min-h-9 rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-1.5 font-label text-xs font-semibold text-on-surface hover:bg-surface-container-low"
                 >
                   {item.isPublished ? "Hide" : "Publish"}
                 </button>
@@ -467,7 +467,7 @@ export function ClinicBoardManager() {
                   type="button"
                   aria-label={`Delete ${item.name}`}
                   onClick={() => void handleDeleteStock(item)}
-                  className="inline-flex min-h-9 items-center justify-center rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-2.5 py-1.5 text-error hover:bg-error-container/30"
+                  className="inline-flex min-h-9 items-center justify-center rounded-lg border border-outline-variant bg-surface-container-lowest px-2.5 py-1.5 text-error hover:bg-error-container/30"
                 >
                   <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
@@ -479,14 +479,14 @@ export function ClinicBoardManager() {
 
       <section
         id="advisory-manager"
-        className="space-y-5 rounded-2xl border border-outline-variant/60 bg-surface-container-lowest p-6 shadow-xs"
+        className="space-y-5 rounded-xl border border-hairline-soft bg-surface-container-lowest p-6 shadow-xs"
       >
-        <div className="flex items-center gap-3 border-b border-outline-variant/50 pb-4">
+        <div className="flex items-center gap-3 border-b border-hairline-soft pb-4">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-secondary-fixed text-secondary">
             <Megaphone className="h-5 w-5" aria-hidden="true" />
           </div>
           <div>
-            <h2 className="font-display text-lg font-bold text-on-surface">
+            <h2 className="font-display text-xl font-normal text-on-surface">
               Weekly Health Advisories
             </h2>
             <p className="text-xs text-on-surface-variant">
@@ -497,7 +497,7 @@ export function ClinicBoardManager() {
 
         <form
           onSubmit={handleCreateAdvisory}
-          className="space-y-3 rounded-2xl border border-outline-variant/50 bg-surface-container-low/50 p-5"
+          className="space-y-3 rounded-xl border border-hairline-soft bg-surface-container-low/50 p-5"
         >
           <div className="grid gap-3 sm:grid-cols-3">
             <div className="space-y-1">
@@ -511,7 +511,7 @@ export function ClinicBoardManager() {
                 onChange={(e) =>
                   setAdvisoryCategory(e.target.value as AdvisoryCategory)
                 }
-                className="min-h-11 w-full rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3.5 py-2.5 text-sm text-on-surface"
+                className="min-h-11 w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2.5 text-sm text-on-surface"
               >
                 {ADVISORY_CATEGORIES.map((cat) => (
                   <option key={cat} value={cat}>
@@ -531,7 +531,7 @@ export function ClinicBoardManager() {
                 placeholder="Advisory headline"
                 value={advisoryTitle}
                 onChange={(e) => setAdvisoryTitle(e.target.value)}
-                className="min-h-11 w-full rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3.5 py-2.5 text-sm text-on-surface"
+                className="min-h-11 w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2.5 text-sm text-on-surface"
               />
             </div>
           </div>
@@ -547,7 +547,7 @@ export function ClinicBoardManager() {
               placeholder="Schedule, location, and instructions for residents"
               value={advisoryBody}
               onChange={(e) => setAdvisoryBody(e.target.value)}
-              className="w-full rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3.5 py-2.5 text-sm text-on-surface"
+              className="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2.5 text-sm text-on-surface"
             />
           </div>
 
@@ -564,7 +564,7 @@ export function ClinicBoardManager() {
             <button
               type="submit"
               disabled={advisoryBusy}
-              className="min-h-11 rounded-xl bg-primary-container px-5 py-2 font-label text-xs font-semibold text-on-primary shadow-xs hover:bg-primary disabled:opacity-60"
+              className="min-h-11 rounded-lg bg-primary px-5 py-2 font-label text-xs font-semibold text-on-primary shadow-xs hover:bg-primary-container disabled:opacity-60"
             >
               {advisoryBusy ? "Saving..." : "Post advisory"}
             </button>
@@ -582,11 +582,11 @@ export function ClinicBoardManager() {
           </p>
         ) : null}
 
-        <div className="divide-y divide-outline-variant/50">
+        <div className="divide-y divide-hairline-soft">
           {advisories.map((advisory) => (
             <div key={advisory.id} className="space-y-2 py-3 text-xs">
               {editingAdvisoryId === advisory.id ? (
-                <div className="space-y-2.5 rounded-xl border border-outline-variant/60 bg-surface-container-low/60 p-3.5">
+                <div className="space-y-2.5 rounded-xl border border-hairline-soft bg-surface-container-low/60 p-3.5">
                   <div className="grid gap-2.5 sm:grid-cols-3">
                     <select
                       aria-label="Edit advisory category"
@@ -594,7 +594,7 @@ export function ClinicBoardManager() {
                       onChange={(e) =>
                         setEditCategory(e.target.value as AdvisoryCategory)
                       }
-                      className="rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-2 text-xs text-on-surface"
+                      className="rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2 text-xs text-on-surface"
                     >
                       {ADVISORY_CATEGORIES.map((cat) => (
                         <option key={cat} value={cat}>
@@ -606,27 +606,27 @@ export function ClinicBoardManager() {
                       type="text"
                       value={editTitle}
                       onChange={(e) => setEditTitle(e.target.value)}
-                      className="rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-2 text-xs text-on-surface sm:col-span-2"
+                      className="rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2 text-xs text-on-surface sm:col-span-2"
                     />
                   </div>
                   <textarea
                     rows={2}
                     value={editBody}
                     onChange={(e) => setEditBody(e.target.value)}
-                    className="w-full rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-2 text-xs text-on-surface"
+                    className="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2 text-xs text-on-surface"
                   />
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
                       onClick={() => void handleSaveAdvisoryEdit(advisory.id)}
-                      className="min-h-9 rounded-xl bg-primary-container px-3.5 py-1.5 font-label text-xs font-semibold text-on-primary hover:bg-primary"
+                      className="min-h-9 rounded-lg bg-primary px-3.5 py-1.5 font-label text-xs font-semibold text-on-primary hover:bg-primary-container"
                     >
                       Save changes
                     </button>
                     <button
                       type="button"
                       onClick={() => setEditingAdvisoryId(null)}
-                      className="min-h-9 rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-1.5 font-label text-xs font-semibold text-on-surface"
+                      className="min-h-9 rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-1.5 font-label text-xs font-semibold text-on-surface"
                     >
                       Cancel
                     </button>
@@ -658,14 +658,14 @@ export function ClinicBoardManager() {
                     <button
                       type="button"
                       onClick={() => startEditAdvisory(advisory)}
-                      className="min-h-9 rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-1.5 font-label text-xs font-semibold text-on-surface hover:bg-surface-container-low"
+                      className="min-h-9 rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-1.5 font-label text-xs font-semibold text-on-surface hover:bg-surface-container-low"
                     >
                       Edit
                     </button>
                     <button
                       type="button"
                       onClick={() => void handleToggleAdvisoryPublish(advisory)}
-                      className="min-h-9 rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-1.5 font-label text-xs font-semibold text-on-surface hover:bg-surface-container-low"
+                      className="min-h-9 rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-1.5 font-label text-xs font-semibold text-on-surface hover:bg-surface-container-low"
                     >
                       {advisory.isPublished ? "Unpublish" : "Publish"}
                     </button>
@@ -673,7 +673,7 @@ export function ClinicBoardManager() {
                       type="button"
                       aria-label={`Delete ${advisory.title}`}
                       onClick={() => void handleDeleteAdvisory(advisory)}
-                      className="inline-flex min-h-9 items-center justify-center rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-2.5 py-1.5 text-error hover:bg-error-container/30"
+                      className="inline-flex min-h-9 items-center justify-center rounded-lg border border-outline-variant bg-surface-container-lowest px-2.5 py-1.5 text-error hover:bg-error-container/30"
                     >
                       <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>

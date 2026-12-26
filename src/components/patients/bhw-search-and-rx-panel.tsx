@@ -195,15 +195,15 @@ export function BhwSearchAndRxPanel() {
   return (
     <section
       id="search-rx"
-      className="rounded-2xl border border-outline-variant/60 bg-surface-container-lowest p-6 shadow-xs space-y-5"
+      className="civic-sheet rounded-xl p-6 space-y-5"
     >
-      <div className="flex flex-col justify-between gap-3 border-b border-outline-variant/50 pb-4 sm:flex-row sm:items-center">
+      <div className="flex flex-col justify-between gap-3 border-b border-hairline-soft pb-4 sm:flex-row sm:items-center">
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-fixed/60 text-primary">
             <Search className="h-5 w-5" aria-hidden="true" />
           </div>
           <div>
-            <h2 className="font-display text-lg font-bold text-on-surface">
+            <h2 className="font-display text-xl font-normal text-on-surface">
               Find Patient Record &amp; Lost Prescriptions
             </h2>
             <p className="text-xs text-on-surface-variant">
@@ -224,12 +224,12 @@ export function BhwSearchAndRxPanel() {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="e.g. BHC-2026-0001, Juan, or 1962-05-14"
-          className="min-w-[240px] flex-1 rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-4 py-3 text-sm text-on-surface placeholder:text-outline focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary-container/30"
+          className="min-w-[240px] flex-1 rounded-lg border border-outline-variant bg-surface-container-low/40 px-4 py-3 text-sm text-on-surface placeholder:text-outline focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary-container/30"
         />
         <button
           type="submit"
           disabled={searching}
-          className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-primary-container px-5 py-3 font-label text-sm font-semibold text-on-primary shadow-xs transition-colors hover:bg-primary disabled:opacity-60"
+          className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-primary px-5 py-3 font-label text-sm font-semibold text-on-primary shadow-xs transition-colors hover:bg-primary-container disabled:opacity-60"
         >
           <Search className="h-4 w-4" aria-hidden="true" />
           <span>{searching ? "Searching..." : "Search"}</span>
@@ -256,7 +256,7 @@ export function BhwSearchAndRxPanel() {
                 key={match.id}
                 type="button"
                 onClick={() => void loadPatientDetail(match.id)}
-                className="flex items-center justify-between rounded-xl border border-outline-variant/60 bg-surface-container-low/50 p-3.5 text-left transition-colors hover:border-primary-container hover:bg-primary-fixed/20"
+                className="flex items-center justify-between rounded-xl border border-hairline-soft bg-surface-container-low/50 p-3.5 text-left transition-colors hover:border-primary-container hover:bg-primary-fixed/20"
               >
                 <div>
                   <p className="text-sm font-semibold text-on-surface">{match.fullName}</p>
@@ -264,7 +264,7 @@ export function BhwSearchAndRxPanel() {
                     {match.patientCode} &middot; {match.birthDate.slice(0, 10)}
                   </p>
                 </div>
-                <span className="rounded-full border border-outline-variant/60 bg-surface-container-lowest px-2.5 py-0.5 font-label text-xs font-semibold text-on-surface tabular-nums">
+                <span className="rounded-full border border-hairline-soft bg-surface-container-lowest px-2.5 py-0.5 font-label text-xs font-semibold text-on-surface tabular-nums">
                   {match._count.prescriptions} Rx
                 </span>
               </button>
@@ -274,10 +274,10 @@ export function BhwSearchAndRxPanel() {
       ) : null}
 
       {selectedDetail ? (
-        <div className="space-y-5 rounded-2xl border border-outline-variant/60 bg-surface-container-low/40 p-5">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-outline-variant/50 pb-4">
+        <div className="space-y-5 rounded-xl border border-hairline-soft bg-surface-container-low/40 p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline-soft pb-4">
             <div>
-              <h3 className="font-display text-base font-bold text-on-surface">
+              <h3 className="font-display text-base font-medium text-on-surface">
                 {selectedDetail.patient.fullName} ({selectedDetail.patient.patientCode})
               </h3>
               <p className="mt-0.5 text-xs text-on-surface-variant tabular-nums">
@@ -307,11 +307,11 @@ export function BhwSearchAndRxPanel() {
 
           {selectedDetail.adherence ? (
             <div className="grid gap-3 text-xs sm:grid-cols-2">
-              <div className="rounded-xl border border-outline-variant/50 bg-surface-container-lowest p-4">
+              <div className="rounded-xl border border-hairline-soft bg-surface-container-lowest p-4">
                 <p className="font-label text-xs font-semibold uppercase text-on-surface-variant">
                   7-day medication adherence
                 </p>
-                <p className="mt-1 font-display text-lg font-bold text-on-surface tabular-nums">
+                <p className="mt-1 font-display text-xl font-normal text-on-surface tabular-nums">
                   {selectedDetail.adherence.adherence7d.adherenceRate}%
                 </p>
                 <p className="text-on-surface-variant tabular-nums">
@@ -319,11 +319,11 @@ export function BhwSearchAndRxPanel() {
                   {selectedDetail.adherence.adherence7d.totalCount} due doses taken
                 </p>
               </div>
-              <div className="rounded-xl border border-outline-variant/50 bg-surface-container-lowest p-4">
+              <div className="rounded-xl border border-hairline-soft bg-surface-container-lowest p-4">
                 <p className="font-label text-xs font-semibold uppercase text-on-surface-variant">
                   30-day medication adherence
                 </p>
-                <p className="mt-1 font-display text-lg font-bold text-on-surface tabular-nums">
+                <p className="mt-1 font-display text-xl font-normal text-on-surface tabular-nums">
                   {selectedDetail.adherence.adherence30d.adherenceRate}%
                 </p>
                 <p className="text-on-surface-variant tabular-nums">
@@ -345,11 +345,11 @@ export function BhwSearchAndRxPanel() {
                 {selectedDetail.prescriptions.map((rx) => (
                   <div
                     key={rx.id}
-                    className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-outline-variant/60 bg-surface-container-lowest p-4"
+                    className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-hairline-soft bg-surface-container-lowest p-4"
                   >
                     <div className="space-y-1.5">
                       <div className="flex items-center gap-2">
-                        <span className="font-mono text-sm font-bold text-on-surface tabular-nums">
+                        <span className="font-mono text-sm font-medium text-on-surface tabular-nums">
                           {rx.referenceCode}
                         </span>
                         <span className="rounded-full bg-primary-fixed px-2.5 py-0.5 font-label text-xs font-semibold text-on-primary-fixed">
@@ -377,7 +377,7 @@ export function BhwSearchAndRxPanel() {
                     <div className="flex flex-wrap items-center gap-2">
                       <a
                         href={`/prescriptions/verify/${rx.referenceCode}`}
-                        className="inline-flex min-h-10 items-center rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3.5 py-2 font-label text-xs font-semibold text-on-surface transition-colors hover:bg-surface-container-low"
+                        className="inline-flex min-h-10 items-center rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2 font-label text-xs font-semibold text-on-surface transition-colors hover:bg-surface-container-low"
                       >
                         Verify
                       </a>
@@ -385,7 +385,7 @@ export function BhwSearchAndRxPanel() {
                         href={`/api/v1/prescriptions/${rx.id}/pdf`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-primary-container px-4 py-2 font-label text-xs font-semibold text-on-primary shadow-xs transition-colors hover:bg-primary"
+                        className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-primary px-4 py-2 font-label text-xs font-semibold text-on-primary shadow-xs transition-colors hover:bg-primary-container"
                       >
                         <FileDown className="h-4 w-4" aria-hidden="true" />
                         <span>Download PDF</span>
@@ -399,7 +399,7 @@ export function BhwSearchAndRxPanel() {
 
           <form
             onSubmit={handleCreateReferral}
-            className="space-y-3 rounded-xl border border-outline-variant/60 bg-surface-container-lowest p-4"
+            className="space-y-3 rounded-xl border border-hairline-soft bg-surface-container-lowest p-4"
           >
             <h4 className="font-label text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
               Log patient referral
@@ -411,7 +411,7 @@ export function BhwSearchAndRxPanel() {
                 value={targetFacility}
                 onChange={(e) => setTargetFacility(e.target.value)}
                 placeholder="Target facility (e.g. City General Hospital)"
-                className="rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3.5 py-2.5 text-sm text-on-surface placeholder:text-outline focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none"
+                className="rounded-lg border border-outline-variant bg-surface-container-low/40 px-3.5 py-2.5 text-sm text-on-surface placeholder:text-outline focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none"
               />
               <input
                 type="text"
@@ -419,7 +419,7 @@ export function BhwSearchAndRxPanel() {
                 value={referralReason}
                 onChange={(e) => setReferralReason(e.target.value)}
                 placeholder="Referral reason"
-                className="rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3.5 py-2.5 text-sm text-on-surface placeholder:text-outline focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none"
+                className="rounded-lg border border-outline-variant bg-surface-container-low/40 px-3.5 py-2.5 text-sm text-on-surface placeholder:text-outline focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none"
               />
             </div>
             <div className="flex items-center justify-between gap-2">
@@ -445,7 +445,7 @@ export function BhwSearchAndRxPanel() {
             </div>
 
             {selectedDetail.referrals.length > 0 ? (
-              <ul className="divide-y divide-outline-variant/50 border-t border-outline-variant/50 pt-2 text-xs text-on-surface-variant">
+              <ul className="divide-y divide-hairline-soft border-t border-hairline-soft pt-2 text-xs text-on-surface-variant">
                 {selectedDetail.referrals.map((ref) => (
                   <li
                     key={ref.id}

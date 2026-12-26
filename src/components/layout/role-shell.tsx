@@ -166,23 +166,25 @@ const ROLE_BADGE_META: Record<
     tag: "RESIDENT",
     subtitle: "Citizen / Patient",
     badgeClass:
-      "bg-secondary-fixed/80 text-on-secondary-fixed border border-secondary-fixed-dim",
+      "bg-secondary-fixed text-on-secondary-fixed border border-secondary-fixed-dim",
   },
   BHW: {
     tag: "BHW DESK",
     subtitle: "Barangay Health Worker",
-    badgeClass: "bg-primary-fixed text-on-primary-fixed",
+    badgeClass:
+      "bg-primary-fixed text-on-primary-fixed border border-primary-fixed-dim",
   },
   PROFESSIONAL: {
     tag: "CLINICIAN",
     subtitle: "Healthcare Professional",
     badgeClass:
-      "bg-secondary-fixed/80 text-on-secondary-fixed border border-secondary-fixed-dim",
+      "bg-tertiary-fixed text-on-tertiary-fixed border border-tertiary/20",
   },
   ADMIN: {
     tag: "ADMIN",
     subtitle: "System Administrator",
-    badgeClass: "bg-primary-fixed text-on-primary-fixed",
+    badgeClass:
+      "bg-primary-fixed text-on-primary-fixed border border-primary-fixed-dim",
   },
 };
 
@@ -215,7 +217,10 @@ export function RoleShell({
       .filter((el): el is HTMLElement => el !== null);
 
     let observer: IntersectionObserver | null = null;
-    if (observedElements.length > 0 && typeof IntersectionObserver !== "undefined") {
+    if (
+      observedElements.length > 0 &&
+      typeof IntersectionObserver !== "undefined"
+    ) {
       observer = new IntersectionObserver(
         (entries) => {
           const visible = entries
@@ -252,20 +257,18 @@ export function RoleShell({
   }
 
   return (
-    <div className="flex flex-col items-start gap-6 lg:flex-row lg:gap-8">
-      <div className="w-full space-y-3 lg:hidden">
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-outline-variant/60 bg-surface-container-lowest px-4 py-3">
-          <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <span
-                className={`inline-flex items-center rounded-full px-2.5 py-0.5 font-label text-xs font-semibold tracking-wide ${meta.badgeClass}`}
-              >
-                {meta.tag}
-              </span>
-              <span className="truncate font-display text-sm font-bold text-on-surface">
-                {user.fullName}
-              </span>
-            </div>
+    <div className="flex w-full flex-1 flex-col lg:flex-row">
+      <div className="w-full space-y-3 border-b border-hairline-soft bg-surface px-5 py-4 sm:px-8 lg:hidden print:hidden">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span
+              className={`inline-flex items-center rounded-full px-2.5 py-0.5 font-label text-xs font-semibold tracking-wider ${meta.badgeClass}`}
+            >
+              {meta.tag}
+            </span>
+            <span className="truncate font-display text-base font-medium text-on-surface">
+              {user.fullName}
+            </span>
           </div>
           <div className="flex items-center gap-2">
             <NotificationBell />
@@ -286,10 +289,10 @@ export function RoleShell({
                 href={item.href}
                 onClick={() => setActiveHash(item.hash ?? "")}
                 aria-current={active ? "page" : undefined}
-                className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl px-3.5 py-2 font-label text-xs font-semibold transition-colors ${
+                className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full px-3.5 py-2 font-label text-xs font-medium transition-colors ${
                   active
-                    ? "bg-primary-container text-on-primary shadow-xs"
-                    : "border border-outline-variant/70 bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container-low hover:text-primary"
+                    ? "bg-primary text-on-primary"
+                    : "border border-outline-variant bg-surface-container-lowest text-on-surface hover:bg-surface-container-low"
                 }`}
               >
                 <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -300,64 +303,82 @@ export function RoleShell({
         </nav>
       </div>
 
-      <aside className="hidden w-full shrink-0 flex-col justify-between rounded-2xl border border-outline-variant/60 bg-surface-container-lowest p-5 shadow-xs lg:sticky lg:top-24 lg:flex lg:w-64">
-        <div className="space-y-5">
-          <div className="border-b border-outline-variant/50 pb-4">
-            <div className="mb-2 flex items-center justify-between">
+      <aside className="hidden w-[280px] shrink-0 flex-col justify-between border-r border-outline-variant bg-surface px-5 py-7 lg:sticky lg:top-16 lg:flex lg:h-[calc(100dvh-4rem)] print:hidden">
+        <div className="space-y-7 overflow-y-auto pr-1">
+          <div className="space-y-2 border-b border-hairline-soft pb-6">
+            <div className="flex items-center justify-between">
               <Link
                 href={getRoleHomePath(user.role)}
-                className={`inline-flex min-h-9 items-center rounded-full px-3 py-1 font-label text-xs font-semibold tracking-wide ${meta.badgeClass}`}
+                className={`inline-flex min-h-9 items-center rounded-full px-3 py-1 font-label text-xs font-semibold tracking-wider ${meta.badgeClass}`}
               >
                 {meta.tag}
               </Link>
-              <ShieldCheck className="h-4 w-4 text-primary" aria-hidden="true" />
+              <ShieldCheck
+                className="h-4 w-4 text-primary"
+                aria-hidden="true"
+              />
             </div>
-            <p className="truncate font-display text-sm font-bold text-on-surface">
-              {user.fullName}
-            </p>
-            {showSubtitle ? (
-              <p className="mt-0.5 truncate text-xs text-on-surface-variant">
-                {meta.subtitle}
+            <div className="pt-1">
+              <p className="truncate font-display text-base font-medium text-on-surface">
+                {user.fullName}
               </p>
-            ) : null}
-            <p className="mt-0.5 truncate text-xs text-on-surface-variant">
-              {user.email}
-            </p>
+              {showSubtitle ? (
+                <p className="mt-0.5 truncate text-xs font-medium text-on-surface-variant">
+                  {meta.subtitle}
+                </p>
+              ) : null}
+              <p className="mt-1 truncate text-xs text-outline">
+                {user.email}
+              </p>
+            </div>
           </div>
 
-          <nav aria-label="Workspace sidebar navigation" className="space-y-1.5">
-            {navItems.map((item) => {
-              const Icon = item.icon;
-              const active = isNavItemActive(item);
-              return (
-                <Link
-                  key={item.label}
-                  href={item.href}
-                  onClick={() => setActiveHash(item.hash ?? "")}
-                  aria-current={active ? "page" : undefined}
-                  className={`flex min-h-11 items-center gap-3 rounded-xl px-3.5 py-2.5 font-label text-sm font-semibold transition-colors ${
-                    active
-                      ? "bg-primary-container text-on-primary shadow-xs hover:bg-primary"
-                      : "text-on-surface-variant hover:bg-surface-container-low hover:text-primary"
-                  }`}
-                >
-                  <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>{item.label}</span>
-                </Link>
-              );
-            })}
-          </nav>
+          <div className="space-y-2">
+            <p className="px-3 font-label text-xs font-semibold uppercase tracking-[0.14em] text-outline">
+              Workspace
+            </p>
+            <nav
+              aria-label="Workspace sidebar navigation"
+              className="space-y-1.5"
+            >
+              {navItems.map((item) => {
+                const Icon = item.icon;
+                const active = isNavItemActive(item);
+                return (
+                  <Link
+                    key={item.label}
+                    href={item.href}
+                    onClick={() => setActiveHash(item.hash ?? "")}
+                    aria-current={active ? "page" : undefined}
+                    className={`flex min-h-11 items-center gap-3 rounded-md px-3.5 py-2.5 font-label text-sm font-medium transition-colors ${
+                      active
+                        ? "bg-surface-container-low text-on-surface"
+                        : "text-on-surface-variant hover:bg-surface-container-low/70 hover:text-on-surface"
+                    }`}
+                  >
+                    <Icon
+                      className={`h-4 w-4 shrink-0 ${
+                        active ? "text-on-surface" : "text-outline"
+                      }`}
+                      aria-hidden="true"
+                    />
+                    <span className="truncate">{item.label}</span>
+                  </Link>
+                );
+              })}
+            </nav>
+          </div>
         </div>
 
-        <div className="mt-6 space-y-2 border-t border-outline-variant/50 pt-5">
+        <div className="mt-6 space-y-2.5 border-t border-hairline-soft pt-5">
           <div className="grid grid-cols-2 gap-2">
             <NotificationBell />
             <Link
               href="/"
-              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-2 font-label text-xs font-semibold text-on-surface-variant transition-colors hover:bg-surface-container-low hover:text-primary"
+              className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-outline-variant bg-surface px-3 py-2 font-label text-xs font-semibold text-on-surface-variant transition-colors hover:border-primary/40 hover:bg-surface-container-low hover:text-primary"
             >
               <Home className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Home</span>
+              <span>Portal</span>
             </Link>
           </div>
           <div className="[&>button]:w-full [&>button]:justify-center">
@@ -366,7 +387,11 @@ export function RoleShell({
         </div>
       </aside>
 
-      <div className="min-w-0 w-full flex-1 space-y-6">{children}</div>
+      <div className="min-w-0 flex-1 bg-surface">
+        <div className="mx-auto w-full max-w-6xl space-y-8 px-5 py-7 sm:px-8 lg:px-12 lg:py-10">
+          {children}
+        </div>
+      </div>
     </div>
   );
 }

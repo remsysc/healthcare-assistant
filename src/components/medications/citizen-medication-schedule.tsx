@@ -124,15 +124,15 @@ export function CitizenMedicationSchedule({ userId }: { userId: string }) {
   return (
     <section
       id="schedule"
-      className="rounded-2xl border border-outline-variant/60 bg-surface-container-lowest p-6 shadow-xs space-y-5"
+      className="civic-sheet rounded-xl p-6 space-y-5"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-outline-variant/50 pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline-soft pb-4">
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-fixed/60 text-primary">
             <BellRing className="h-5 w-5" aria-hidden="true" />
           </div>
           <div>
-            <h2 className="font-display text-lg font-bold text-on-surface">
+            <h2 className="font-display text-xl font-normal text-on-surface">
               Today&apos;s Medication Timeline
             </h2>
             <p className="text-xs text-on-surface-variant">
@@ -161,7 +161,7 @@ export function CitizenMedicationSchedule({ userId }: { userId: string }) {
                 </span>
               ) : null}
             </div>
-            <p className="mt-2 font-display text-2xl font-bold text-on-surface tabular-nums">
+            <p className="mt-2 font-display text-2xl font-medium text-on-surface tabular-nums">
               {schedule.adherence7d.totalCount > 0
                 ? `${schedule.adherence7d.adherenceRate}%`
                 : "—"}
@@ -189,14 +189,14 @@ export function CitizenMedicationSchedule({ userId }: { userId: string }) {
             <span className="font-label text-xs font-semibold text-on-surface-variant">
               30-Day Adherence
             </span>
-            <p className="mt-2 font-display text-2xl font-bold text-on-surface tabular-nums">
+            <p className="mt-2 font-display text-2xl font-medium text-on-surface tabular-nums">
               {schedule.adherence30d.totalCount > 0
                 ? `${schedule.adherence30d.adherenceRate}%`
                 : "—"}
             </p>
             <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-surface-container-high">
               <div
-                className="h-full rounded-full bg-primary-container transition-all"
+                className="h-full rounded-full bg-primary transition-all"
                 style={{
                   width: `${
                     schedule.adherence30d.totalCount > 0
@@ -247,7 +247,7 @@ export function CitizenMedicationSchedule({ userId }: { userId: string }) {
           No active medication doses scheduled today.
         </p>
       ) : (
-        <div className="divide-y divide-outline-variant/50">
+        <div className="divide-y divide-hairline-soft">
           {schedule.dailyDoses.map((dose) => {
             const actionable =
               Boolean(dose.doseLogId) &&
@@ -302,7 +302,7 @@ export function CitizenMedicationSchedule({ userId }: { userId: string }) {
                           !online ? "Unavailable while offline — read-only mode" : undefined
                         }
                         onClick={() => void handleLogDose(dose.doseLogId as string, "TAKEN")}
-                        className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-primary-container px-4 py-2 font-label text-xs font-semibold text-on-primary shadow-xs transition-colors hover:bg-primary disabled:opacity-50"
+                        className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-primary px-4 py-2 font-label text-xs font-semibold text-on-primary shadow-xs transition-colors hover:bg-primary-container disabled:opacity-50"
                       >
                         <Check className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>Taken</span>
@@ -316,7 +316,7 @@ export function CitizenMedicationSchedule({ userId }: { userId: string }) {
                         onClick={() =>
                           void handleLogDose(dose.doseLogId as string, "SNOOZED", 15)
                         }
-                        className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-4 py-2 font-label text-xs font-semibold text-on-surface transition-colors hover:bg-surface-container-low disabled:opacity-50"
+                        className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest px-4 py-2 font-label text-xs font-semibold text-on-surface transition-colors hover:bg-surface-container-low disabled:opacity-50"
                       >
                         <Clock className="h-3.5 w-3.5 text-secondary" aria-hidden="true" />
                         <span>Snooze 15m</span>
@@ -330,7 +330,7 @@ export function CitizenMedicationSchedule({ userId }: { userId: string }) {
                         onClick={() =>
                           void handleLogDose(dose.doseLogId as string, "SKIPPED")
                         }
-                        className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-4 py-2 font-label text-xs font-semibold text-on-surface-variant transition-colors hover:bg-error-container hover:text-on-error-container disabled:opacity-50"
+                        className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest px-4 py-2 font-label text-xs font-semibold text-on-surface-variant transition-colors hover:bg-error-container hover:text-on-error-container disabled:opacity-50"
                       >
                         <SkipForward className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>Skip</span>

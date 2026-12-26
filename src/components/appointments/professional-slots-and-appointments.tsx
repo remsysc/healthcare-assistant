@@ -182,14 +182,14 @@ export function ProfessionalSlotsAndAppointments({
   return (
     <section
       id="slots"
-      className="rounded-2xl border border-outline-variant/60 bg-surface-container-lowest p-6 shadow-xs space-y-5"
+      className="civic-sheet rounded-xl p-6 space-y-5"
     >
-      <div className="flex items-center gap-3 border-b border-outline-variant/50 pb-4">
+      <div className="flex items-center gap-3 border-b border-hairline-soft pb-4">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-fixed/60 text-primary">
           <CalendarClock className="h-5 w-5" aria-hidden="true" />
         </div>
         <div>
-          <h2 className="font-display text-lg font-bold text-on-surface">
+          <h2 className="font-display text-xl font-normal text-on-surface">
             Session Availability &amp; Clinic Queue
           </h2>
           <p className="text-xs text-on-surface-variant">
@@ -200,7 +200,7 @@ export function ProfessionalSlotsAndAppointments({
 
       <form
         onSubmit={handleCreateSlot}
-        className="space-y-3 rounded-xl border border-outline-variant/60 bg-surface-container-low/40 p-4"
+        className="space-y-3 rounded-xl border border-hairline-soft bg-surface-container-low/40 p-4"
       >
         <div className="grid gap-3 sm:grid-cols-3">
           <div>
@@ -216,7 +216,7 @@ export function ProfessionalSlotsAndAppointments({
               required
               value={startTime}
               onChange={(e) => setStartTime(e.target.value)}
-              className="mt-1.5 w-full rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3.5 py-2.5 text-sm text-on-surface focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-container/30"
+              className="mt-1.5 w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2.5 text-sm text-on-surface focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-container/30"
             />
           </div>
           <div>
@@ -232,7 +232,7 @@ export function ProfessionalSlotsAndAppointments({
               required
               value={endTime}
               onChange={(e) => setEndTime(e.target.value)}
-              className="mt-1.5 w-full rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3.5 py-2.5 text-sm text-on-surface focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-container/30"
+              className="mt-1.5 w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2.5 text-sm text-on-surface focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-container/30"
             />
           </div>
           <div>
@@ -248,7 +248,7 @@ export function ProfessionalSlotsAndAppointments({
               placeholder="e.g. Morning Clinic"
               value={label}
               onChange={(e) => setLabel(e.target.value)}
-              className="mt-1.5 w-full rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3.5 py-2.5 text-sm text-on-surface focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-container/30"
+              className="mt-1.5 w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2.5 text-sm text-on-surface focus:border-primary-container focus:outline-none focus:ring-2 focus:ring-primary-container/30"
             />
           </div>
         </div>
@@ -268,7 +268,7 @@ export function ProfessionalSlotsAndAppointments({
               max={100}
               value={capacity}
               onChange={(e) => setCapacity(e.target.value)}
-              className="mt-1.5 w-full rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3.5 py-2.5 text-sm text-on-surface tabular-nums focus:border-primary-container focus:outline-none"
+              className="mt-1.5 w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2.5 text-sm text-on-surface tabular-nums focus:border-primary-container focus:outline-none"
             />
           </div>
           <div>
@@ -282,7 +282,7 @@ export function ProfessionalSlotsAndAppointments({
               id="slot-split"
               value={blockMinutes}
               onChange={(e) => setBlockMinutes(e.target.value)}
-              className="mt-1.5 w-full rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3.5 py-2.5 text-sm text-on-surface focus:border-primary-container focus:outline-none"
+              className="mt-1.5 w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2.5 text-sm text-on-surface focus:border-primary-container focus:outline-none"
             >
               <option value="">Whole session block</option>
               <option value="15">15 minutes</option>
@@ -305,14 +305,14 @@ export function ProfessionalSlotsAndAppointments({
               max={14}
               value={repeatDays}
               onChange={(e) => setRepeatDays(e.target.value)}
-              className="mt-1.5 w-full rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3.5 py-2.5 text-sm text-on-surface tabular-nums focus:border-primary-container focus:outline-none"
+              className="mt-1.5 w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2.5 text-sm text-on-surface tabular-nums focus:border-primary-container focus:outline-none"
             />
           </div>
           <div className="flex items-end">
             <button
               type="submit"
               disabled={busy}
-              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary-container px-4 py-2.5 font-label text-sm font-semibold text-on-primary shadow-xs transition-colors hover:bg-primary disabled:opacity-60"
+              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 font-label text-sm font-semibold text-on-primary shadow-xs transition-colors hover:bg-primary-container disabled:opacity-60"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
               <span>{busy ? "Publishing..." : "Publish slot"}</span>
@@ -361,7 +361,7 @@ export function ProfessionalSlotsAndAppointments({
               {slots.map((slot) => (
                 <div
                   key={slot.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-outline-variant/60 bg-surface-container-low/50 px-4 py-3 text-xs"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-hairline-soft bg-surface-container-low/50 px-4 py-3 text-xs"
                 >
                   <div>
                     <p className="font-semibold text-on-surface tabular-nums">
@@ -380,7 +380,7 @@ export function ProfessionalSlotsAndAppointments({
                       aria-label="Decrease session capacity"
                       disabled={slot.capacity <= Math.max(1, slot.bookedCount)}
                       onClick={() => void handleAdjustCapacity(slot, -1)}
-                      className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-outline-variant/80 bg-surface-container-lowest text-on-surface hover:bg-surface-container-low disabled:opacity-40"
+                      className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface hover:bg-surface-container-low disabled:opacity-40"
                     >
                       <Minus className="h-4 w-4" aria-hidden="true" />
                     </button>
@@ -389,7 +389,7 @@ export function ProfessionalSlotsAndAppointments({
                       aria-label="Increase session capacity"
                       disabled={slot.capacity >= 100}
                       onClick={() => void handleAdjustCapacity(slot, 1)}
-                      className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-outline-variant/80 bg-surface-container-lowest text-on-surface hover:bg-surface-container-low disabled:opacity-40"
+                      className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface hover:bg-surface-container-low disabled:opacity-40"
                     >
                       <Plus className="h-4 w-4" aria-hidden="true" />
                     </button>
@@ -429,7 +429,7 @@ export function ProfessionalSlotsAndAppointments({
                   onClick={() => setQueueView(key)}
                   className={`rounded-lg px-2.5 py-1 font-label text-xs font-semibold transition-colors ${
                     queueView === key
-                      ? "bg-primary-container text-on-primary"
+                      ? "bg-primary text-on-primary"
                       : "border border-outline-variant/80 bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container-low"
                   }`}
                 >
@@ -449,7 +449,7 @@ export function ProfessionalSlotsAndAppointments({
                   className={`space-y-2.5 rounded-xl p-4 text-xs ${
                     appt.status === "IN_PROGRESS"
                       ? "border-2 border-primary bg-primary-fixed/15"
-                      : "border border-outline-variant/60 bg-surface-container-low/50"
+                      : "border border-hairline-soft bg-surface-container-low/50"
                   }`}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -520,7 +520,7 @@ export function ProfessionalSlotsAndAppointments({
                             "Appointment marked CONFIRMED."
                           )
                         }
-                        className="min-h-9 rounded-xl bg-primary-container px-3 py-1.5 font-label text-xs font-semibold text-on-primary hover:bg-primary"
+                        className="min-h-9 rounded-lg bg-primary px-3 py-1.5 font-label text-xs font-semibold text-on-primary hover:bg-primary-container"
                       >
                         Confirm
                       </button>
@@ -554,7 +554,7 @@ export function ProfessionalSlotsAndAppointments({
                             "Appointment returned to CONFIRMED."
                           )
                         }
-                        className="min-h-9 rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-1.5 font-label text-xs font-semibold text-on-surface"
+                        className="min-h-9 rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-1.5 font-label text-xs font-semibold text-on-surface"
                       >
                         Return to queue
                       </button>
@@ -570,7 +570,7 @@ export function ProfessionalSlotsAndAppointments({
                             "No-show reinstated to queue."
                           )
                         }
-                        className="min-h-9 rounded-xl bg-primary-container px-3 py-1.5 font-label text-xs font-semibold text-on-primary hover:bg-primary"
+                        className="min-h-9 rounded-lg bg-primary px-3 py-1.5 font-label text-xs font-semibold text-on-primary hover:bg-primary-container"
                       >
                         Reinstate
                       </button>
@@ -589,7 +589,7 @@ export function ProfessionalSlotsAndAppointments({
                               );
                               setRescheduleSlotId(openSlots[0]?.id ?? "");
                             }}
-                            className="inline-flex min-h-9 items-center gap-1 rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-1.5 font-label text-xs font-semibold text-on-surface"
+                            className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-1.5 font-label text-xs font-semibold text-on-surface"
                           >
                             <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
                             <span>Reschedule</span>
@@ -635,7 +635,7 @@ export function ProfessionalSlotsAndAppointments({
                             `Priority updated to ${e.target.value}.`
                           )
                         }
-                        className="min-h-9 rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-2.5 py-1 text-xs text-on-surface"
+                        className="min-h-9 rounded-lg border border-outline-variant bg-surface-container-lowest px-2.5 py-1 text-xs text-on-surface"
                       >
                         <option value="NORMAL">Normal</option>
                         <option value="PRIORITY">Priority</option>

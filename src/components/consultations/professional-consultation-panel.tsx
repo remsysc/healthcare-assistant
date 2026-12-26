@@ -255,15 +255,15 @@ export function ProfessionalConsultationPanel({
   return (
     <section
       id="consultations"
-      className="rounded-2xl border border-outline-variant/60 bg-surface-container-lowest p-6 shadow-xs space-y-5"
+      className="civic-sheet rounded-xl p-6 space-y-5"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-outline-variant/50 pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline-soft pb-4">
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-fixed/60 text-primary">
             <Stethoscope className="h-5 w-5" aria-hidden="true" />
           </div>
           <div>
-            <h2 className="font-display text-lg font-bold text-on-surface">
+            <h2 className="font-display text-xl font-normal text-on-surface">
               Clinical Vitals &amp; E-Prescription Builder
             </h2>
             <p className="text-xs text-on-surface-variant">
@@ -290,7 +290,7 @@ export function ProfessionalConsultationPanel({
             id="consult-appt"
             value={selectedAppointmentId}
             onChange={(e) => handleAppointmentChange(e.target.value)}
-            className="mt-1.5 w-full rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3.5 py-2.5 text-sm text-on-surface focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none"
+            className="mt-1.5 w-full rounded-lg border border-outline-variant bg-surface-container-low/40 px-3.5 py-2.5 text-sm text-on-surface focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none"
           >
             <option value="">Walk-in consultation (no appointment)</option>
             {appointments.map((appt) => (
@@ -312,7 +312,7 @@ export function ProfessionalConsultationPanel({
             required
             value={selectedPatientId}
             onChange={(e) => setSelectedPatientId(e.target.value)}
-            className="mt-1.5 w-full rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3.5 py-2.5 text-sm text-on-surface focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none"
+            className="mt-1.5 w-full rounded-lg border border-outline-variant bg-surface-container-low/40 px-3.5 py-2.5 text-sm text-on-surface focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none"
           >
             {patients.map((patient) => (
               <option key={patient.id} value={patient.id}>
@@ -326,12 +326,12 @@ export function ProfessionalConsultationPanel({
       {selectedPatient ? (
         <div className="space-y-3">
           <div className="grid gap-3 sm:grid-cols-2">
-            <div className="flex items-start gap-3 rounded-2xl border border-error/25 bg-error-container/70 p-4 text-on-error-container">
+            <div className="flex items-start gap-3 rounded-xl border border-error/25 bg-error-container/70 p-4 text-on-error-container">
               <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-error text-on-error">
                 <AlertTriangle className="h-4 w-4" aria-hidden="true" />
               </div>
               <div className="text-xs">
-                <p className="font-label font-bold uppercase">Allergies</p>
+                <p className="font-label font-medium uppercase">Allergies</p>
                 <p className="mt-0.5 font-medium">
                   {selectedPatient.allergies.length > 0
                     ? selectedPatient.allergies.join(", ")
@@ -339,12 +339,12 @@ export function ProfessionalConsultationPanel({
                 </p>
               </div>
             </div>
-            <div className="flex items-start gap-3 rounded-2xl border border-secondary-fixed-dim bg-secondary-fixed/70 p-4 text-on-secondary-fixed">
+            <div className="flex items-start gap-3 rounded-xl border border-secondary-fixed-dim bg-secondary-fixed/70 p-4 text-on-secondary-fixed">
               <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-secondary text-on-primary">
                 <HeartPulse className="h-4 w-4" aria-hidden="true" />
               </div>
               <div className="text-xs">
-                <p className="font-label font-bold uppercase">Chronic conditions</p>
+                <p className="font-label font-medium uppercase">Chronic conditions</p>
                 <p className="mt-0.5 font-medium">
                   {selectedPatient.chronicConditions.length > 0
                     ? selectedPatient.chronicConditions.join(", ")
@@ -360,7 +360,7 @@ export function ProfessionalConsultationPanel({
                 <p className="font-label font-semibold uppercase text-on-surface-variant">
                   7-day adherence
                 </p>
-                <p className="mt-1 font-display text-base font-bold text-on-surface tabular-nums">
+                <p className="mt-1 font-display text-base font-medium text-on-surface tabular-nums">
                   {patientAdherence.adherence7d.totalCount > 0
                     ? `${patientAdherence.adherence7d.adherenceRate}% (${patientAdherence.adherence7d.takenCount}/${patientAdherence.adherence7d.totalCount} taken)`
                     : "No doses due yet"}
@@ -370,7 +370,7 @@ export function ProfessionalConsultationPanel({
                 <p className="font-label font-semibold uppercase text-on-surface-variant">
                   30-day adherence
                 </p>
-                <p className="mt-1 font-display text-base font-bold text-on-surface tabular-nums">
+                <p className="mt-1 font-display text-base font-medium text-on-surface tabular-nums">
                   {patientAdherence.adherence30d.totalCount > 0
                     ? `${patientAdherence.adherence30d.adherenceRate}% (${patientAdherence.adherence30d.takenCount}/${patientAdherence.adherence30d.totalCount} taken)`
                     : "No doses due yet"}
@@ -384,14 +384,14 @@ export function ProfessionalConsultationPanel({
               <p className="font-label text-xs font-semibold uppercase tracking-wider text-on-surface-variant">
                 Patient Prescriptions ({patientPrescriptions.length})
               </p>
-              <div className="divide-y divide-outline-variant/50 text-xs">
+              <div className="divide-y divide-hairline-soft text-xs">
                 {patientPrescriptions.slice(0, 5).map((rx) => (
                   <div
                     key={rx.id}
                     className="flex flex-wrap items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0"
                   >
                     <div>
-                      <span className="font-mono font-bold text-on-surface tabular-nums">
+                      <span className="font-mono font-medium text-on-surface tabular-nums">
                         {rx.referenceCode}
                       </span>
                       <span
@@ -416,7 +416,7 @@ export function ProfessionalConsultationPanel({
                           onClick={() =>
                             void handleUpdatePrescriptionStatus(rx.id, "COMPLETED")
                           }
-                          className="min-h-11 rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3.5 py-2 font-label text-xs font-semibold text-on-surface hover:bg-surface-container-low"
+                          className="min-h-11 rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2 font-label text-xs font-semibold text-on-surface hover:bg-surface-container-low"
                         >
                           Complete
                         </button>
@@ -454,7 +454,7 @@ export function ProfessionalConsultationPanel({
               placeholder="120"
               value={bpSystolic}
               onChange={(e) => setBpSystolic(e.target.value)}
-              className="min-h-11 w-full rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3 py-2 text-sm text-on-surface tabular-nums focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none"
+              className="min-h-11 w-full rounded-lg border border-outline-variant bg-surface-container-low/40 px-3 py-2 text-sm text-on-surface tabular-nums focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none"
             />
           </div>
           <div className="space-y-1">
@@ -470,7 +470,7 @@ export function ProfessionalConsultationPanel({
               placeholder="80"
               value={bpDiastolic}
               onChange={(e) => setBpDiastolic(e.target.value)}
-              className="min-h-11 w-full rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3 py-2 text-sm text-on-surface tabular-nums focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none"
+              className="min-h-11 w-full rounded-lg border border-outline-variant bg-surface-container-low/40 px-3 py-2 text-sm text-on-surface tabular-nums focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none"
             />
           </div>
           <div className="space-y-1">
@@ -487,7 +487,7 @@ export function ProfessionalConsultationPanel({
               placeholder="36.6"
               value={tempC}
               onChange={(e) => setTempC(e.target.value)}
-              className="min-h-11 w-full rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3 py-2 text-sm text-on-surface tabular-nums focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none"
+              className="min-h-11 w-full rounded-lg border border-outline-variant bg-surface-container-low/40 px-3 py-2 text-sm text-on-surface tabular-nums focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none"
             />
           </div>
           <div className="space-y-1">
@@ -503,7 +503,7 @@ export function ProfessionalConsultationPanel({
               placeholder="72"
               value={heartRate}
               onChange={(e) => setHeartRate(e.target.value)}
-              className="min-h-11 w-full rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3 py-2 text-sm text-on-surface tabular-nums focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none"
+              className="min-h-11 w-full rounded-lg border border-outline-variant bg-surface-container-low/40 px-3 py-2 text-sm text-on-surface tabular-nums focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none"
             />
           </div>
           <div className="space-y-1">
@@ -520,7 +520,7 @@ export function ProfessionalConsultationPanel({
               placeholder="65.0"
               value={weightKg}
               onChange={(e) => setWeightKg(e.target.value)}
-              className="min-h-11 w-full rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3 py-2 text-sm text-on-surface tabular-nums focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none"
+              className="min-h-11 w-full rounded-lg border border-outline-variant bg-surface-container-low/40 px-3 py-2 text-sm text-on-surface tabular-nums focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none"
             />
           </div>
           <div className="space-y-1">
@@ -537,7 +537,7 @@ export function ProfessionalConsultationPanel({
               placeholder="165"
               value={heightCm}
               onChange={(e) => setHeightCm(e.target.value)}
-              className="min-h-11 w-full rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3 py-2 text-sm text-on-surface tabular-nums focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none"
+              className="min-h-11 w-full rounded-lg border border-outline-variant bg-surface-container-low/40 px-3 py-2 text-sm text-on-surface tabular-nums focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none"
             />
           </div>
           <div className="space-y-1">
@@ -553,7 +553,7 @@ export function ProfessionalConsultationPanel({
               readOnly
               placeholder="—"
               value={computedBmi ? `${computedBmi}` : ""}
-              className="min-h-11 w-full rounded-xl border border-outline-variant/50 bg-surface-container-low px-3 py-2 text-sm font-semibold text-on-surface-variant tabular-nums"
+              className="min-h-11 w-full rounded-xl border border-hairline-soft bg-surface-container-low px-3 py-2 text-sm font-semibold text-on-surface-variant tabular-nums"
             />
           </div>
         </div>
@@ -565,7 +565,7 @@ export function ProfessionalConsultationPanel({
             value={chiefComplaint}
             onChange={(e) => setChiefComplaint(e.target.value)}
             placeholder="Chief complaint"
-            className="rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3.5 py-2.5 text-sm text-on-surface placeholder:text-outline focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none"
+            className="rounded-lg border border-outline-variant bg-surface-container-low/40 px-3.5 py-2.5 text-sm text-on-surface placeholder:text-outline focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none"
           />
           <input
             type="text"
@@ -573,7 +573,7 @@ export function ProfessionalConsultationPanel({
             value={diagnosis}
             onChange={(e) => setDiagnosis(e.target.value)}
             placeholder="Diagnosis"
-            className="rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3.5 py-2.5 text-sm text-on-surface placeholder:text-outline focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none"
+            className="rounded-lg border border-outline-variant bg-surface-container-low/40 px-3.5 py-2.5 text-sm text-on-surface placeholder:text-outline focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none"
           />
         </div>
 
@@ -583,10 +583,10 @@ export function ProfessionalConsultationPanel({
           value={clinicalNotes}
           onChange={(e) => setClinicalNotes(e.target.value)}
           placeholder="Clinical notes"
-          className="w-full rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3.5 py-2.5 text-sm text-on-surface placeholder:text-outline focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none"
+          className="w-full rounded-lg border border-outline-variant bg-surface-container-low/40 px-3.5 py-2.5 text-sm text-on-surface placeholder:text-outline focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none"
         />
 
-        <div className="space-y-4 rounded-2xl border border-outline-variant/60 bg-surface-container-low/50 p-5">
+        <div className="space-y-4 rounded-xl border border-hairline-soft bg-surface-container-low/50 p-5">
           <label className="flex cursor-pointer items-center gap-2.5 font-label text-sm font-semibold text-on-surface">
             <input
               type="checkbox"
@@ -602,7 +602,7 @@ export function ProfessionalConsultationPanel({
               {items.map((item, idx) => (
                 <div
                   key={idx}
-                  className="grid gap-2.5 rounded-xl border border-outline-variant/60 bg-surface-container-lowest p-3.5 sm:grid-cols-5"
+                  className="grid gap-2.5 rounded-xl border border-hairline-soft bg-surface-container-lowest p-3.5 sm:grid-cols-5"
                 >
                   <input
                     type="text"
@@ -702,7 +702,7 @@ export function ProfessionalConsultationPanel({
                   placeholder="Prescription notes (optional)"
                   value={rxNotes}
                   onChange={(e) => setRxNotes(e.target.value)}
-                  className="min-w-[220px] flex-1 rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-2 text-xs text-on-surface"
+                  className="min-w-[220px] flex-1 rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2 text-xs text-on-surface"
                 />
               </div>
             </div>
@@ -730,7 +730,7 @@ export function ProfessionalConsultationPanel({
         <button
           type="submit"
           disabled={submitting || !selectedPatientId}
-          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-primary-container px-6 py-3 font-label text-sm font-semibold text-on-primary shadow-xs transition-colors hover:bg-primary disabled:opacity-60"
+          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-primary px-6 py-3 font-label text-sm font-semibold text-on-primary shadow-xs transition-colors hover:bg-primary-container disabled:opacity-60"
         >
           <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
           <span>{submitting ? "Saving consultation..." : "Save consultation"}</span>

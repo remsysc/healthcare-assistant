@@ -50,7 +50,7 @@ export function LoginForm() {
         <div
           role="alert"
           aria-live="polite"
-          className="flex items-start gap-2.5 rounded-xl border border-error/30 bg-error-container/70 p-3.5 text-xs font-semibold text-on-error-container"
+          className="flex items-start gap-2.5 rounded-xl border border-error/30 bg-error-container/75 p-3.5 text-xs font-medium text-on-error-container"
         >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-error" aria-hidden="true" />
           <span>{errorMessage}</span>
@@ -60,7 +60,7 @@ export function LoginForm() {
       <div className="space-y-1.5">
         <label
           htmlFor="login-email"
-          className="block font-label text-xs font-semibold text-on-surface"
+          className="block font-label text-xs font-bold text-on-surface"
         >
           Email address
         </label>
@@ -78,7 +78,7 @@ export function LoginForm() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="juan.delacruz@email.com"
-            className="min-h-11 w-full rounded-xl border border-outline-variant/80 bg-surface-container-low/40 py-2.5 pl-10 pr-4 text-sm text-on-surface placeholder:text-outline transition-all focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary-container/30"
+            className="min-h-11 w-full rounded-lg border border-outline-variant bg-surface-container-lowest py-2.5 pl-10 pr-4 text-sm text-on-surface placeholder:text-outline transition-all focus:border-primary focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary/25"
           />
         </div>
       </div>
@@ -86,7 +86,7 @@ export function LoginForm() {
       <div className="space-y-1.5">
         <label
           htmlFor="login-password"
-          className="block font-label text-xs font-semibold text-on-surface"
+          className="block font-label text-xs font-bold text-on-surface"
         >
           Password
         </label>
@@ -104,7 +104,7 @@ export function LoginForm() {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder="Enter your password"
-            className="min-h-11 w-full rounded-xl border border-outline-variant/80 bg-surface-container-low/40 py-2.5 pl-10 pr-12 text-sm text-on-surface placeholder:text-outline transition-all focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary-container/30"
+            className="min-h-11 w-full rounded-lg border border-outline-variant bg-surface-container-lowest py-2.5 pl-10 pr-12 text-sm text-on-surface placeholder:text-outline transition-all focus:border-primary focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary/25"
           />
           <button
             type="button"
@@ -125,7 +125,7 @@ export function LoginForm() {
       <button
         type="submit"
         disabled={pending}
-        className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary-container px-5 py-3 font-label text-sm font-semibold text-on-primary shadow-xs transition-all hover:bg-primary active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
+        className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 font-label text-sm font-medium text-on-primary transition-all hover:bg-primary-container active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
       >
         <span>{pending ? "Signing in..." : "Sign in"}</span>
         <ArrowRight className="h-4 w-4" aria-hidden="true" />

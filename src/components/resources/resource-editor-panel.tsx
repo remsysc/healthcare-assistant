@@ -98,14 +98,14 @@ export function ResourceEditorPanel() {
   return (
     <section
       id="resource-editor"
-      className="rounded-2xl border border-outline-variant/60 bg-surface-container-lowest p-6 shadow-xs space-y-5"
+      className="civic-sheet rounded-xl p-6 space-y-5"
     >
-      <div className="flex items-center gap-3 border-b border-outline-variant/50 pb-4">
+      <div className="flex items-center gap-3 border-b border-hairline-soft pb-4">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-fixed/60 text-primary">
           <BookPlus className="h-5 w-5" aria-hidden="true" />
         </div>
         <div>
-          <h2 className="font-display text-lg font-bold text-on-surface">
+          <h2 className="font-display text-xl font-normal text-on-surface">
             Educational resource authoring
           </h2>
           <p className="text-xs text-on-surface-variant">
@@ -116,7 +116,7 @@ export function ResourceEditorPanel() {
 
       <form
         onSubmit={handleCreate}
-        className="space-y-3 rounded-2xl border border-outline-variant/50 bg-surface-container-low/50 p-5"
+        className="space-y-3 rounded-xl border border-hairline-soft bg-surface-container-low/50 p-5"
       >
         <div className="grid gap-3 sm:grid-cols-3">
           <input
@@ -125,7 +125,7 @@ export function ResourceEditorPanel() {
             placeholder="Guide title"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            className="rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3.5 py-2.5 text-xs text-on-surface"
+            className="rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2.5 text-xs text-on-surface"
           />
           <select
             aria-label="Guide category"
@@ -139,7 +139,7 @@ export function ResourceEditorPanel() {
                   | "GENERAL"
               )
             }
-            className="rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3.5 py-2.5 text-xs text-on-surface"
+            className="rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2.5 text-xs text-on-surface"
           >
             <option value="FIRST_AID">First Aid</option>
             <option value="CPR">CPR</option>
@@ -163,7 +163,7 @@ export function ResourceEditorPanel() {
           placeholder="Short summary"
           value={summary}
           onChange={(e) => setSummary(e.target.value)}
-          className="w-full rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3.5 py-2.5 text-xs text-on-surface"
+          className="w-full rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2.5 text-xs text-on-surface"
         />
 
         <div className="space-y-2.5">
@@ -181,7 +181,7 @@ export function ResourceEditorPanel() {
                     )
                   )
                 }
-                className="rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3.5 py-2.5 text-xs text-on-surface"
+                className="rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2.5 text-xs text-on-surface"
               />
               <input
                 type="text"
@@ -195,7 +195,7 @@ export function ResourceEditorPanel() {
                     )
                   )
                 }
-                className="rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3.5 py-2.5 text-xs text-on-surface"
+                className="rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2.5 text-xs text-on-surface"
               />
             </div>
           ))}
@@ -205,7 +205,7 @@ export function ResourceEditorPanel() {
           <button
             type="button"
             onClick={() => setSteps((prev) => [...prev, { title: "", detail: "" }])}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3.5 py-2 font-label text-xs font-semibold text-on-surface hover:bg-surface-container-low"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest px-3.5 py-2 font-label text-xs font-semibold text-on-surface hover:bg-surface-container-low"
           >
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Add step</span>
@@ -213,7 +213,7 @@ export function ResourceEditorPanel() {
           <button
             type="submit"
             disabled={busy}
-            className="min-h-10 rounded-xl bg-primary-container px-5 py-2 font-label text-xs font-semibold text-on-primary shadow-xs hover:bg-primary disabled:opacity-60"
+            className="min-h-10 rounded-lg bg-primary px-5 py-2 font-label text-xs font-semibold text-on-primary shadow-xs hover:bg-primary-container disabled:opacity-60"
           >
             {busy ? "Saving..." : "Save guide"}
           </button>
@@ -231,7 +231,7 @@ export function ResourceEditorPanel() {
         </p>
       ) : null}
 
-      <div className="divide-y divide-outline-variant/50">
+      <div className="divide-y divide-hairline-soft">
         {resources.map((res) => (
           <div
             key={res.id}
@@ -257,7 +257,7 @@ export function ResourceEditorPanel() {
               <button
                 type="button"
                 onClick={() => void togglePublish(res)}
-                className="min-h-9 rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-1.5 font-label text-xs font-semibold text-on-surface hover:bg-surface-container-low"
+                className="min-h-9 rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-1.5 font-label text-xs font-semibold text-on-surface hover:bg-surface-container-low"
               >
                 {res.isPublished ? "Unpublish" : "Publish"}
               </button>

@@ -36,12 +36,12 @@ export function ClaimProfileForm() {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
-      <div className="flex items-start gap-3.5 border-b border-outline-variant/50 pb-4">
+      <div className="flex items-start gap-3.5 border-b border-hairline-soft pb-4">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-fixed/60 text-primary">
           <KeyRound className="h-5 w-5" aria-hidden="true" />
         </div>
         <div>
-          <h2 className="font-display text-lg font-bold text-on-surface">
+          <h2 className="font-display text-xl font-normal text-on-surface">
             Claim Walk-In Record
           </h2>
           <p className="mt-0.5 text-xs leading-relaxed text-on-surface-variant">
@@ -77,7 +77,7 @@ export function ClaimProfileForm() {
             value={patientCode}
             onChange={(e) => setPatientCode(e.target.value)}
             placeholder="BHC-2026-0002"
-            className="w-full rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3.5 py-2.5 font-mono text-sm uppercase text-on-surface tabular-nums focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary-container/30"
+            className="w-full rounded-lg border border-outline-variant bg-surface-container-low/40 px-3.5 py-2.5 font-mono text-sm uppercase text-on-surface tabular-nums focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary-container/30"
           />
         </div>
 
@@ -95,7 +95,7 @@ export function ClaimProfileForm() {
             value={claimCode}
             onChange={(e) => setClaimCode(e.target.value)}
             placeholder="ABCD1234"
-            className="w-full rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3.5 py-2.5 font-mono text-sm uppercase tracking-wider text-on-surface tabular-nums focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary-container/30"
+            className="w-full rounded-lg border border-outline-variant bg-surface-container-low/40 px-3.5 py-2.5 font-mono text-sm uppercase tracking-wider text-on-surface tabular-nums focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary-container/30"
           />
         </div>
       </div>
@@ -103,7 +103,7 @@ export function ClaimProfileForm() {
       <button
         type="submit"
         disabled={pending}
-        className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary-container px-5 py-3 font-label text-sm font-semibold text-on-primary shadow-xs transition-colors hover:bg-primary disabled:cursor-not-allowed disabled:opacity-60"
+        className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary px-5 py-3 font-label text-sm font-semibold text-on-primary shadow-xs transition-colors hover:bg-primary-container disabled:cursor-not-allowed disabled:opacity-60"
       >
         <Link2 className="h-4 w-4" aria-hidden="true" />
         <span>{pending ? "Linking record..." : "Claim patient record"}</span>

@@ -22,7 +22,7 @@ export const APPOINTMENT_STATUS_META: Record<
   },
   IN_PROGRESS: {
     label: "In Progress",
-    pillClass: "bg-secondary-fixed text-on-secondary-fixed",
+    pillClass: "bg-surface-container-high text-on-surface-variant",
     dotClass: "bg-secondary",
   },
   COMPLETED: {
