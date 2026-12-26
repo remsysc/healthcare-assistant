@@ -234,18 +234,18 @@ export function BhwWalkInPanel({
       {issuedBanner ? (
         <section
           aria-live="polite"
-          className="rounded-2xl border border-tertiary/30 bg-tertiary-fixed/60 p-5 text-on-tertiary-fixed shadow-xs"
+          className="rounded-xl border border-tertiary/30 bg-tertiary-fixed/60 p-5 text-on-tertiary-fixed shadow-xs"
         >
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="flex items-start gap-3">
               <KeyRound className="mt-0.5 h-5 w-5 shrink-0 text-tertiary" aria-hidden="true" />
               <div>
-                <h2 className="font-display text-base font-bold">
+                <h2 className="font-display text-base font-medium">
                   One-time walk-in claim code issued
                 </h2>
                 <p className="mt-0.5 text-xs">
                   Give this code to the patient for{" "}
-                  <span className="font-mono font-bold tabular-nums">
+                  <span className="font-mono font-medium tabular-nums">
                     {issuedBanner.patientCode}
                   </span>
                   . It is shown once and expires on{" "}
@@ -264,13 +264,13 @@ export function BhwWalkInPanel({
           </div>
 
           <div className="mt-4 flex flex-wrap items-center gap-3">
-            <code className="rounded-xl border border-outline-variant/60 bg-surface-container-lowest px-4 py-2 font-mono text-base font-bold tracking-widest text-primary tabular-nums">
+            <code className="rounded-xl border border-hairline-soft bg-surface-container-lowest px-4 py-2 font-mono text-base font-medium tracking-widest text-primary tabular-nums">
               {issuedBanner.claimCode}
             </code>
             <button
               type="button"
               onClick={() => handleCopyCode(issuedBanner.claimCode)}
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-primary-container px-4 py-2 font-label text-xs font-semibold text-on-primary shadow-xs transition-colors hover:bg-primary"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-primary px-4 py-2 font-label text-xs font-semibold text-on-primary shadow-xs transition-colors hover:bg-primary-container"
             >
               {copiedCode ? (
                 <>
@@ -288,13 +288,13 @@ export function BhwWalkInPanel({
         </section>
       ) : null}
 
-      <section className="rounded-2xl border border-outline-variant/60 bg-surface-container-lowest p-6 shadow-xs space-y-5">
-        <div className="flex items-center gap-3 border-b border-outline-variant/50 pb-4">
+      <section className="civic-sheet rounded-xl p-6 space-y-5">
+        <div className="flex items-center gap-3 border-b border-hairline-soft pb-4">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-fixed/60 text-primary">
             <UserPlus className="h-5 w-5" aria-hidden="true" />
           </div>
           <div>
-            <h2 className="font-display text-lg font-bold text-on-surface">
+            <h2 className="font-display text-xl font-normal text-on-surface">
               Register walk-in patient
             </h2>
             <p className="text-xs text-on-surface-variant">
@@ -320,7 +320,7 @@ export function BhwWalkInPanel({
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 placeholder="Lola Rosa Mendoza"
-                className="w-full rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3.5 py-2.5 text-sm text-on-surface focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary-container/30"
+                className="w-full rounded-lg border border-outline-variant bg-surface-container-low/40 px-3.5 py-2.5 text-sm text-on-surface focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary-container/30"
               />
             </div>
 
@@ -337,7 +337,7 @@ export function BhwWalkInPanel({
                 required
                 value={birthDate}
                 onChange={(e) => setBirthDate(e.target.value)}
-                className="w-full rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3 py-2.5 text-sm text-on-surface focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary-container/30"
+                className="w-full rounded-lg border border-outline-variant bg-surface-container-low/40 px-3 py-2.5 text-sm text-on-surface focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none focus:ring-2 focus:ring-primary-container/30"
               />
             </div>
           </div>
@@ -354,7 +354,7 @@ export function BhwWalkInPanel({
                 id="walkin-sex"
                 value={sex}
                 onChange={(e) => setSex(e.target.value as "MALE" | "FEMALE" | "OTHER")}
-                className="w-full rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3 py-2.5 text-sm text-on-surface focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none"
+                className="w-full rounded-lg border border-outline-variant bg-surface-container-low/40 px-3 py-2.5 text-sm text-on-surface focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none"
               >
                 <option value="FEMALE">Female</option>
                 <option value="MALE">Male</option>
@@ -375,7 +375,7 @@ export function BhwWalkInPanel({
                 value={bloodType}
                 onChange={(e) => setBloodType(e.target.value)}
                 placeholder="O+"
-                className="w-full rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3 py-2.5 text-sm text-on-surface focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none"
+                className="w-full rounded-lg border border-outline-variant bg-surface-container-low/40 px-3 py-2.5 text-sm text-on-surface focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none"
               />
             </div>
 
@@ -392,7 +392,7 @@ export function BhwWalkInPanel({
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="+63917..."
-                className="w-full rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3 py-2.5 text-sm text-on-surface focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none"
+                className="w-full rounded-lg border border-outline-variant bg-surface-container-low/40 px-3 py-2.5 text-sm text-on-surface focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none"
               />
             </div>
           </div>
@@ -411,7 +411,7 @@ export function BhwWalkInPanel({
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
                 placeholder="Purok 3, Brgy. San Isidro, Cabuyao"
-                className="min-h-11 w-full rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3 py-2.5 text-sm text-on-surface focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none"
+                className="min-h-11 w-full rounded-lg border border-outline-variant bg-surface-container-low/40 px-3 py-2.5 text-sm text-on-surface focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none"
               />
             </div>
 
@@ -428,7 +428,7 @@ export function BhwWalkInPanel({
                 value={allergiesText}
                 onChange={(e) => setAllergiesText(e.target.value)}
                 placeholder="Penicillin, Sulfa"
-                className="w-full rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3 py-2.5 text-sm text-on-surface focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none"
+                className="w-full rounded-lg border border-outline-variant bg-surface-container-low/40 px-3 py-2.5 text-sm text-on-surface focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none"
               />
             </div>
           </div>
@@ -447,7 +447,7 @@ export function BhwWalkInPanel({
                 value={conditionsText}
                 onChange={(e) => setConditionsText(e.target.value)}
                 placeholder="Hypertension"
-                className="w-full rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3 py-2.5 text-sm text-on-surface focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none"
+                className="w-full rounded-lg border border-outline-variant bg-surface-container-low/40 px-3 py-2.5 text-sm text-on-surface focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none"
               />
             </div>
 
@@ -463,7 +463,7 @@ export function BhwWalkInPanel({
                 type="text"
                 value={emergencyContactName}
                 onChange={(e) => setEmergencyContactName(e.target.value)}
-                className="w-full rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3 py-2.5 text-sm text-on-surface focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none"
+                className="w-full rounded-lg border border-outline-variant bg-surface-container-low/40 px-3 py-2.5 text-sm text-on-surface focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none"
               />
             </div>
 
@@ -479,7 +479,7 @@ export function BhwWalkInPanel({
                 type="tel"
                 value={emergencyContactPhone}
                 onChange={(e) => setEmergencyContactPhone(e.target.value)}
-                className="w-full rounded-xl border border-outline-variant/80 bg-surface-container-low/40 px-3 py-2.5 text-sm text-on-surface focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none"
+                className="w-full rounded-lg border border-outline-variant bg-surface-container-low/40 px-3 py-2.5 text-sm text-on-surface focus:border-primary-container focus:bg-surface-container-lowest focus:outline-none"
               />
             </div>
           </div>
@@ -487,7 +487,7 @@ export function BhwWalkInPanel({
           <button
             type="submit"
             disabled={pendingCreate}
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary-container px-5 py-3 font-label text-sm font-semibold text-on-primary shadow-xs transition-colors hover:bg-primary disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary px-5 py-3 font-label text-sm font-semibold text-on-primary shadow-xs transition-colors hover:bg-primary-container disabled:cursor-not-allowed disabled:opacity-60"
           >
             <UserPlus className="h-4 w-4" aria-hidden="true" />
             <span>
@@ -497,9 +497,9 @@ export function BhwWalkInPanel({
         </form>
       </section>
 
-      <section className="rounded-2xl border border-outline-variant/60 bg-surface-container-lowest p-6 shadow-xs space-y-4">
-        <div className="border-b border-outline-variant/50 pb-4">
-          <h2 className="font-display text-lg font-bold text-on-surface">
+      <section className="civic-sheet rounded-xl p-6 space-y-4">
+        <div className="border-b border-hairline-soft pb-4">
+          <h2 className="font-display text-xl font-normal text-on-surface">
             Recent patient profiles
           </h2>
           <p className="mt-0.5 text-xs text-on-surface-variant">
@@ -525,11 +525,11 @@ export function BhwWalkInPanel({
             return (
               <div
                 key={patient.id}
-                className="rounded-xl border border-outline-variant/60 bg-surface-container-low/40 p-4"
+                className="rounded-xl border border-hairline-soft bg-surface-container-low/40 p-4"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded-lg bg-surface-container-high px-2.5 py-0.5 font-mono text-xs font-bold text-on-surface tabular-nums">
+                    <span className="rounded-lg bg-surface-container-high px-2.5 py-0.5 font-mono text-xs font-medium text-on-surface tabular-nums">
                       {patient.patientCode}
                     </span>
                     <span className="text-sm font-semibold text-on-surface">
@@ -571,7 +571,7 @@ export function BhwWalkInPanel({
                     <button
                       type="button"
                       onClick={() => (isEditing ? setEditingId(null) : startEditing(patient))}
-                      className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-1.5 font-label text-xs font-semibold text-on-surface transition-colors hover:bg-surface-container-low"
+                      className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-1.5 font-label text-xs font-semibold text-on-surface transition-colors hover:bg-surface-container-low"
                     >
                       <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>{isEditing ? "Cancel" : "Edit profile"}</span>
@@ -589,7 +589,7 @@ export function BhwWalkInPanel({
                 {isEditing ? (
                   <form
                     onSubmit={(e) => handleSaveEdit(e, patient.id)}
-                    className="mt-3 space-y-2.5 border-t border-outline-variant/50 pt-3"
+                    className="mt-3 space-y-2.5 border-t border-hairline-soft pt-3"
                   >
                     <div className="grid gap-2.5 sm:grid-cols-3">
                       <input
@@ -599,7 +599,7 @@ export function BhwWalkInPanel({
                         value={editFullName}
                         onChange={(e) => setEditFullName(e.target.value)}
                         placeholder="Full name"
-                        className="rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-2 text-xs text-on-surface"
+                        className="rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2 text-xs text-on-surface"
                       />
                       <input
                         type="text"
@@ -607,7 +607,7 @@ export function BhwWalkInPanel({
                         value={editBloodType}
                         onChange={(e) => setEditBloodType(e.target.value)}
                         placeholder="Blood type"
-                        className="rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-2 text-xs text-on-surface"
+                        className="rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2 text-xs text-on-surface"
                       />
                       <input
                         type="tel"
@@ -615,7 +615,7 @@ export function BhwWalkInPanel({
                         value={editPhone}
                         onChange={(e) => setEditPhone(e.target.value)}
                         placeholder="Phone"
-                        className="rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-2 text-xs text-on-surface"
+                        className="rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2 text-xs text-on-surface"
                       />
                     </div>
                     <div className="grid gap-2.5 sm:grid-cols-3">
@@ -625,7 +625,7 @@ export function BhwWalkInPanel({
                         value={editAddress}
                         onChange={(e) => setEditAddress(e.target.value)}
                         placeholder="Address"
-                        className="rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-2 text-xs text-on-surface"
+                        className="rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2 text-xs text-on-surface"
                       />
                       <input
                         type="text"
@@ -633,7 +633,7 @@ export function BhwWalkInPanel({
                         value={editAllergies}
                         onChange={(e) => setEditAllergies(e.target.value)}
                         placeholder="Allergies (comma-separated)"
-                        className="rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-2 text-xs text-on-surface"
+                        className="rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2 text-xs text-on-surface"
                       />
                       <input
                         type="text"
@@ -641,7 +641,7 @@ export function BhwWalkInPanel({
                         value={editConditions}
                         onChange={(e) => setEditConditions(e.target.value)}
                         placeholder="Chronic conditions"
-                        className="rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-2 text-xs text-on-surface"
+                        className="rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2 text-xs text-on-surface"
                       />
                     </div>
                     <div className="grid gap-2.5 sm:grid-cols-2">
@@ -651,7 +651,7 @@ export function BhwWalkInPanel({
                         value={editEcName}
                         onChange={(e) => setEditEcName(e.target.value)}
                         placeholder="Emergency contact name"
-                        className="rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-2 text-xs text-on-surface"
+                        className="rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2 text-xs text-on-surface"
                       />
                       <input
                         type="tel"
@@ -659,13 +659,13 @@ export function BhwWalkInPanel({
                         value={editEcPhone}
                         onChange={(e) => setEditEcPhone(e.target.value)}
                         placeholder="Emergency contact phone"
-                        className="rounded-xl border border-outline-variant/80 bg-surface-container-lowest px-3 py-2 text-xs text-on-surface"
+                        className="rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2 text-xs text-on-surface"
                       />
                     </div>
                     <button
                       type="submit"
                       disabled={pendingEdit}
-                      className="min-h-9 rounded-xl bg-primary-container px-4 py-2 font-label text-xs font-semibold text-on-primary hover:bg-primary disabled:opacity-60"
+                      className="min-h-9 rounded-lg bg-primary px-4 py-2 font-label text-xs font-semibold text-on-primary hover:bg-primary-container disabled:opacity-60"
                     >
                       {pendingEdit ? "Saving..." : "Save profile changes"}
                     </button>

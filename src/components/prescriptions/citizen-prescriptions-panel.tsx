@@ -76,14 +76,14 @@ export function CitizenPrescriptionsPanel({ userId }: { userId: string }) {
   return (
     <section
       id="prescriptions"
-      className="rounded-2xl border border-outline-variant/60 bg-surface-container-lowest p-6 shadow-xs space-y-5"
+      className="civic-sheet rounded-xl p-6 space-y-5"
     >
-      <div className="flex items-center justify-between gap-2 border-b border-outline-variant/50 pb-4">
+      <div className="flex items-center justify-between gap-2 border-b border-hairline-soft pb-4">
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-fixed/60 text-primary">
             <FileText className="h-5 w-5" aria-hidden="true" />
           </div>
-          <h2 className="font-display text-lg font-bold text-on-surface">
+          <h2 className="font-display text-xl font-normal text-on-surface">
             Active Prescriptions
           </h2>
         </div>
@@ -105,12 +105,12 @@ export function CitizenPrescriptionsPanel({ userId }: { userId: string }) {
           No prescriptions recorded yet.
         </p>
       ) : (
-        <div className="divide-y divide-outline-variant/50">
+        <div className="divide-y divide-hairline-soft">
           {prescriptions.map((rx) => (
             <div key={rx.id} className="space-y-3.5 py-4 first:pt-0 last:pb-0">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <span className="font-mono text-xs font-bold text-primary tabular-nums">
+                  <span className="font-mono text-xs font-medium text-primary tabular-nums">
                     {rx.referenceCode}
                   </span>
                   <div className="mt-1 space-y-1 text-xs text-on-surface-variant">
@@ -152,7 +152,7 @@ export function CitizenPrescriptionsPanel({ userId }: { userId: string }) {
                 href={`/api/v1/prescriptions/${rx.id}/pdf`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary-container px-4 py-2.5 font-label text-sm font-semibold text-on-primary shadow-xs transition-colors hover:bg-primary"
+                className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 font-label text-sm font-semibold text-on-primary shadow-xs transition-colors hover:bg-primary-container"
               >
                 <FileDown className="h-4 w-4" aria-hidden="true" />
                 <span>PDF Copy</span>
